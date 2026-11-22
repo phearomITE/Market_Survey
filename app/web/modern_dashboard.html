@@ -1878,6 +1878,10 @@
       return { prod, w, l, t, n, cwAvg, lwAvg, compAvg, delta, winPct, tiePct, losePct };
     }
 
+    function initMapDashboardTab() {
+      renderDashMapDashboard();
+    }
+
     function renderDashMapDashboard() {
       initDashMapInteractions();
       populateDashLocationDropdowns();
@@ -2489,8 +2493,6 @@
         "GT": document.getElementById("pill-gt")
       };
       Object.keys(pills).forEach(k => {
-        if (!pills[k]) return;
-        if (!pills[k]) return;
         if (!pills[k]) return;
         if (k === channel) {
           pills[k].className = "px-3 py-1.5 rounded-lg font-medium transition-all bg-slate-900 text-white shadow-xs";

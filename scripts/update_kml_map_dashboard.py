@@ -1100,6 +1100,10 @@ NEW_MAP_DASHBOARD_JS = r"""    // ==================== VIEW 4: INTERACTIVE KML M
       return { prod, w, l, t, n, cwAvg, lwAvg, compAvg, delta, winPct, tiePct, losePct };
     }
 
+    function initMapDashboardTab() {
+      renderDashMapDashboard();
+    }
+
     function renderDashMapDashboard() {
       initDashMapInteractions();
       populateDashLocationDropdowns();
@@ -1718,10 +1722,12 @@ def strip_horeca(html: str, is_standalone_dashboard: bool = False) -> str:
             'productSummary: "CB LITE: 10/10 • WURKZ: 9/10",',
         )
         html = re.sub(r',\s*"HORECA":\s*document\.getElementById\("pill-horeca"\)', "", html)
-        html = html.replace(
-            "Object.keys(pills).forEach(k => {",
-            "Object.keys(pills).forEach(k => {\n        if (!pills[k]) return;",
-        )
+        html = re.sub(r'(\s*if \(!pills\[k\]\) return;)+', '\n        if (!pills[k]) return;', html)
+        if 'if (!pills[k]) return;' not in html:
+            html = html.replace(
+                "Object.keys(pills).forEach(k => {",
+                "Object.keys(pills).forEach(k => {\n        if (!pills[k]) return;",
+            )
     return html
 
 
