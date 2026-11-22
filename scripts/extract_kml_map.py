@@ -26,9 +26,9 @@ PRO_NAMES = {
 DEALERS_BY_REGION = {
     "R1": ["CA1", "CA2", "CA3", "CA4", "CA5", "CA6", "CA7", "CA8", "CA9", "PTM6"],
     "R2": ["BTI6", "CPH2", "KDL1", "KHT3", "KRV5", "KSV5", "KTB1", "PKB4", "PMR5", "SVA7", "SVR4", "TAK2"],
-    "R3": ["CUK7", "KCG4", "KKG3", "TPG2", "KPS7", "KPT2", "KSM1", "KSP3", "KTL6", "KTR4", "PNP6", "SRA5"],
-    "R4": ["BTB1", "BVL6", "KRG7", "MRS5", "PLN4", "PPT3", "PUS5", "VVG1"],
-    "R5": ["BMC2", "CHK6", "KTH2", "KTM8", "PPR8", "PUK7", "SRP1"],
+    "R3": ["CUK7", "KKG3", "KPS7", "KPT2", "KSM1", "KSP3", "KTR4", "PNP6", "SRA5", "TPG2"],
+    "R4": ["BTB1", "BVL6", "KCG4", "KTL6", "MRS5", "PLN4", "PUS5", "VVG1"],
+    "R5": ["BMC2", "CHK6", "KRG7", "KTH2", "KTM8", "PPR8", "PPT3", "PUK7", "SRP1"],
     "R6": ["BTY8", "KCM1", "MMT3", "STT4", "TKM2"],
     "R7": ["BKE7", "KRT1", "KSA5", "MDK2", "RTK4", "SNL6", "STR3"],
     "R8": ["AVG4", "CKS1", "PVH3", "SMR5"],

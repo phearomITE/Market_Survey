@@ -1,12 +1,11 @@
 """Upgrade Map Dashboard in survey_preview.html & modern_dashboard.html:
-1. Embed Map_KML.kml dissolved 65 Dealer Territories & 25 Provinces (app/web/kml_territories.json).
-2. Remove all 4 yellow-circled overlay boxes from the map canvas (callouts, movement card, legend box).
-3. Replace the red-circled Region View buttons with 5 cascading filters:
-   Region -> Dealer -> Province + Category Product -> Product (+ Zoom controls).
+1. Embed Map_KML.kml dissolved 65 Dealer Territories & 25 Provinces (exact official R1-R8 mapping).
+2. Small, crisp, minimal outlet points (no giant overlapping blobs or hub rings).
+3. Short, clean single-row filter bar: Region, Dealer, Province, Category, Product.
+4. Premium, minimal white dashboard UI with Framer-Motion-style smooth spring animations.
 """
 from __future__ import annotations
 
-import json
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -22,237 +21,205 @@ WEB_DASHBOARD = ROOT / "app" / "web" / "modern_dashboard.html"
 
 NEW_VIEW_MAP_HTML = """    <!-- ==================== VIEW 4: INTERACTIVE WIN / LOSE MAP DASHBOARD ==================== -->
     <section id="view-map" class="hidden space-y-5 spring-in">
-      <!-- Clean White Executive Dashboard Wrapper -->
-      <div class="bg-white text-slate-900 rounded-3xl p-4 sm:p-6 border border-slate-200/90 shadow-xl space-y-5">
+      <!-- Clean & Premium White Executive Dashboard Container -->
+      <div class="bg-gradient-to-b from-white via-white to-slate-50/70 text-slate-900 rounded-3xl p-4 sm:p-6 border border-slate-200/80 shadow-[0_20px_50px_-24px_rgba(15,23,42,0.14)] space-y-5">
 
-        <!-- 1. Executive Header & Action Bar -->
+        <!-- 1. Minimal Executive Header & Quick Export -->
         <div class="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-slate-100">
           <div class="flex items-center gap-3.5">
-            <div class="w-11 h-11 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center justify-center shrink-0 shadow-xs">
-              <span class="text-xl">🗺️</span>
+            <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-emerald-500 to-[#0d6832] text-white flex items-center justify-center shrink-0 shadow-sm">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"/>
+              </svg>
             </div>
             <div>
               <div class="flex flex-wrap items-center gap-2">
-                <h2 class="text-base sm:text-lg font-extrabold text-slate-900 tracking-tight">Own Product Win &amp; Lose Geospatial Dashboard</h2>
-                <span id="dash-map-region-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                  Map_KML.kml • 65 Dealers • 34 Outlets
+                <h2 class="text-base sm:text-lg font-extrabold text-slate-900 tracking-tight">Own Product Win / Lose Map Dashboard</h2>
+                <span id="dash-map-region-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200/80">
+                  65 Dealers • 34 Outlets
                 </span>
               </div>
               <p class="text-xs text-slate-500 mt-0.5">
-                Official <strong>Map_KML.kml</strong> Cambodia dealer territory map comparing <strong>CB LITE</strong>, <strong>CAMBODIA WATER 500ml</strong>, <strong>EXPREZ Can</strong> &amp; <strong>WURKZ</strong> vs. top competitors
+                Cambodia KML Territory Analytics • <strong>CB LITE</strong>, <strong>CAMBODIA WATER 500ml</strong>, <strong>EXPREZ Can</strong> &amp; <strong>WURKZ</strong>
               </p>
             </div>
           </div>
 
           <div class="flex flex-wrap items-center gap-2">
+            <select id="dash-source-sel" onchange="onDashSourceChange(this.value)"
+              class="rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200/90 px-3 py-2 text-xs font-semibold text-slate-700 focus:outline-none focus:border-emerald-600 transition-colors cursor-pointer">
+              <option value="template">Sample (34 Outlets)</option>
+              <option value="live">Live Week Data</option>
+            </select>
             <button type="button" onclick="downloadDashboardMapPNG()"
-              class="tap-spring px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-100 cursor-pointer flex items-center gap-1.5">
+              class="tap-spring px-3.5 py-2 rounded-xl text-xs font-semibold bg-white text-slate-700 border border-slate-200 hover:border-emerald-300 hover:text-emerald-700 shadow-xs cursor-pointer flex items-center gap-1.5">
               <span>🖼️</span>
-              <span>Export Map PNG</span>
+              <span>PNG</span>
             </button>
             <button type="button" onclick="downloadReportExcel()"
-              class="tap-spring px-3.5 py-2 rounded-xl text-xs font-bold text-white shadow-sm cursor-pointer flex items-center gap-1.5"
+              class="tap-spring px-3.5 py-2 rounded-xl text-xs font-bold text-white shadow-sm hover:opacity-95 cursor-pointer flex items-center gap-1.5"
               style="background-color: #0d6832;">
               <span>📥</span>
-              <span>Download 2-Sheet Excel (.xlsx)</span>
+              <span>Excel (.xlsx)</span>
             </button>
           </div>
         </div>
 
-        <!-- 2. Head-to-Head Product Matchup Selector Cards (Click any card to filter map) -->
-        <div>
-          <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
-            <span class="text-xs font-extrabold uppercase tracking-wider text-slate-500">
-              Head-to-Head Product Movement Matchups (Click card to filter map &amp; analytics)
-            </span>
-            <span class="text-[11px] text-slate-400 font-medium">
-              Aligned 1:1 with Excel Sheet 1 &amp; Sheet 2 Movement Table
-            </span>
+        <!-- 2. Short & Clean 5-Filter Bar (Region · Dealer · Province · Category · Product) -->
+        <div class="bg-slate-50/80 backdrop-blur-xs p-3 rounded-2xl border border-slate-200/70 flex flex-wrap items-end gap-2.5">
+          <div class="flex-1 min-w-[96px]">
+            <label for="dash-region-sel" class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Region</label>
+            <select id="dash-region-sel" onchange="onDashRegionChange(this.value)"
+              class="w-full rounded-xl bg-white border border-slate-200/90 px-2.5 py-2 text-xs font-semibold text-slate-800 shadow-2xs focus:outline-none focus:border-emerald-600 transition-all cursor-pointer">
+              <option value="ALL">All</option>
+              <option value="R1">R1</option>
+              <option value="R2">R2</option>
+              <option value="R3">R3</option>
+              <option value="R4">R4</option>
+              <option value="R5">R5</option>
+              <option value="R6">R6</option>
+              <option value="R7">R7</option>
+              <option value="R8">R8</option>
+            </select>
           </div>
-          <div id="dash-matchup-cards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3"></div>
+
+          <div class="flex-1 min-w-[104px]">
+            <label for="dash-dealer-sel" class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Dealer</label>
+            <select id="dash-dealer-sel" onchange="onDashDealerChange(this.value)"
+              class="w-full rounded-xl bg-white border border-slate-200/90 px-2.5 py-2 text-xs font-semibold text-slate-800 shadow-2xs focus:outline-none focus:border-emerald-600 transition-all cursor-pointer">
+              <option value="ALL">All</option>
+            </select>
+          </div>
+
+          <div class="flex-1 min-w-[130px]">
+            <label for="dash-province-sel" class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Province</label>
+            <select id="dash-province-sel" onchange="onDashProvinceChange(this.value)"
+              class="w-full rounded-xl bg-white border border-slate-200/90 px-2.5 py-2 text-xs font-semibold text-slate-800 shadow-2xs focus:outline-none focus:border-emerald-600 transition-all cursor-pointer">
+              <option value="ALL">All</option>
+            </select>
+          </div>
+
+          <div class="flex-1 min-w-[116px]">
+            <label for="dash-cat-sel" class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Category</label>
+            <select id="dash-cat-sel" onchange="onDashCategoryChange(this.value)"
+              class="w-full rounded-xl bg-white border border-slate-200/90 px-2.5 py-2 text-xs font-semibold text-slate-800 shadow-2xs focus:outline-none focus:border-emerald-600 transition-all cursor-pointer">
+              <option value="ALL">All</option>
+              <option value="BEER">BEER</option>
+              <option value="BEVERAGE">BEVERAGE</option>
+              <option value="WATER">WATER</option>
+            </select>
+          </div>
+
+          <div class="flex-1 min-w-[140px]">
+            <label for="dash-prod-sel" class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Product</label>
+            <select id="dash-prod-sel" onchange="onDashProductDropdownChange(this.value)"
+              class="w-full rounded-xl bg-white border border-slate-200/90 px-2.5 py-2 text-xs font-semibold text-slate-800 shadow-2xs focus:outline-none focus:border-emerald-600 transition-all cursor-pointer">
+              <option value="all">All</option>
+              <option value="0">CB LITE</option>
+              <option value="1">CAMBODIA WATER 500ml</option>
+              <option value="2">EXPREZ Can</option>
+              <option value="3">WURKZ</option>
+            </select>
+          </div>
+
+          <button type="button" onclick="resetDashboardMapFilters()" title="Reset Filters"
+            class="tap-spring px-3 py-2 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-slate-600 text-xs font-bold shadow-2xs cursor-pointer shrink-0">
+            ↺ Reset
+          </button>
         </div>
 
-        <!-- 3. Executive 5 KPI Summary Cards -->
+        <!-- 3. Elegant 5 KPI Analytics Cards (Framer-Motion-style Staggered Spring) -->
         <div id="dash-kpi-cards" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3"></div>
 
-        <!-- 4. Main Interactive Map Stage (8 Cols) + Live Outlet Inspector & Analytics (4 Cols) -->
+        <!-- 4. Head-to-Head Product Matchup Cards -->
+        <div id="dash-matchup-cards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3"></div>
+
+        <!-- 5. Main Interactive KML Map (8 Cols) + Clean Analytics Sidebar (4 Cols) -->
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
 
-          <!-- Left 8 Cols: Interactive Cambodia KML Territory Bubble Map Stage -->
-          <div class="lg:col-span-8 rounded-2xl border border-slate-200 bg-slate-100/70 overflow-hidden shadow-sm flex flex-col">
-
-            <!-- Map Top Filter Bar (Replaces old Region View buttons: Region, Dealer, Province, Category Product, Product + Zoom) -->
-            <div class="bg-white px-3.5 py-3 border-b border-slate-200 space-y-2.5 text-xs">
-              <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
-                <div>
-                  <label for="dash-region-sel" class="block text-[10px] font-extrabold uppercase tracking-wide text-slate-500 mb-1">Region</label>
-                  <select id="dash-region-sel" onchange="onDashRegionChange(this.value)"
-                    class="w-full rounded-xl bg-slate-50 border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-800 focus:outline-none focus:border-emerald-600 focus:bg-white">
-                    <option value="ALL">All Regions (R1–R8)</option>
-                    <option value="R1">R1 (Phnom Penh / PTM6)</option>
-                    <option value="R2">R2 (Kandal / Takeo / PV)</option>
-                    <option value="R3">R3 (Kampot / SHV / KSP)</option>
-                    <option value="R4">R4 (Battambang / Pursat)</option>
-                    <option value="R5">R5 (Siem Reap / BMC / KT)</option>
-                    <option value="R6">R6 (Kampong Cham / TKM)</option>
-                    <option value="R7">R7 (Kratie / STR / RTK / MDK)</option>
-                    <option value="R8">R8 (Preah Vihear / OMC)</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label for="dash-dealer-sel" class="block text-[10px] font-extrabold uppercase tracking-wide text-slate-500 mb-1">Dealer</label>
-                  <select id="dash-dealer-sel" onchange="onDashDealerChange(this.value)"
-                    class="w-full rounded-xl bg-slate-50 border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-800 focus:outline-none focus:border-emerald-600 focus:bg-white">
-                    <option value="ALL">All 65 Dealers</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label for="dash-province-sel" class="block text-[10px] font-extrabold uppercase tracking-wide text-slate-500 mb-1">Province</label>
-                  <select id="dash-province-sel" onchange="onDashProvinceChange(this.value)"
-                    class="w-full rounded-xl bg-slate-50 border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-800 focus:outline-none focus:border-emerald-600 focus:bg-white">
-                    <option value="ALL">All 25 Provinces</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label for="dash-cat-sel" class="block text-[10px] font-extrabold uppercase tracking-wide text-slate-500 mb-1">Category Product</label>
-                  <select id="dash-cat-sel" onchange="onDashCategoryChange(this.value)"
-                    class="w-full rounded-xl bg-slate-50 border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-800 focus:outline-none focus:border-emerald-600 focus:bg-white">
-                    <option value="ALL">All Categories</option>
-                    <option value="BEER">BEER</option>
-                    <option value="BEVERAGE">BEVERAGE</option>
-                    <option value="WATER">WATER</option>
-                  </select>
-                </div>
-
-                <div class="col-span-2 sm:col-span-1">
-                  <label for="dash-prod-sel" class="block text-[10px] font-extrabold uppercase tracking-wide text-slate-500 mb-1">Product</label>
-                  <select id="dash-prod-sel" onchange="onDashProductDropdownChange(this.value)"
-                    class="w-full rounded-xl bg-slate-50 border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-800 focus:outline-none focus:border-emerald-600 focus:bg-white">
-                    <option value="all">All 4 Key Products</option>
-                    <option value="0">CB LITE (vs GB SNOW)</option>
-                    <option value="1">CAMBODIA WATER 500ml (vs Vital)</option>
-                    <option value="2">EXPREZ Can (vs Idol Can 330ml)</option>
-                    <option value="3">WURKZ (vs Boostrong)</option>
-                  </select>
-                </div>
-              </div>
-
-              <!-- Secondary Compact Row: Source, Outcome, Search, and Map Zoom Controls -->
-              <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
-                <div class="flex flex-wrap items-center gap-2 flex-1 min-w-[240px]">
-                  <select id="dash-source-sel" onchange="onDashSourceChange(this.value)"
-                    class="rounded-lg bg-slate-50 border border-slate-200 px-2.5 py-1 text-[11px] font-semibold text-slate-700">
-                    <option value="template">R1-PTM6 Benchmark (34 Outlets)</option>
-                    <option value="live">Live Current-Week Submissions</option>
-                  </select>
-                  <select id="dash-result-sel" onchange="onDashResultChange(this.value)"
-                    class="rounded-lg bg-slate-50 border border-slate-200 px-2.5 py-1 text-[11px] font-semibold text-slate-700">
-                    <option value="ALL">All Outcomes</option>
-                    <option value="Win">● Win Only</option>
-                    <option value="Lose">● Lose Only</option>
-                    <option value="Tie">● Tie Only</option>
-                  </select>
-                  <input type="text" id="dash-search-inp" oninput="onDashSearchInput(this.value)"
-                    placeholder="🔍 Search outlet or dealer..."
-                    class="flex-1 min-w-[140px] max-w-[220px] rounded-lg bg-slate-50 border border-slate-200 px-2.5 py-1 text-[11px] font-medium text-slate-800 focus:outline-none focus:border-emerald-600 focus:bg-white" />
-                </div>
-
-                <div class="flex items-center gap-1.5 shrink-0">
-                  <button type="button" onclick="zoomDashMap(1.25)" title="Zoom In"
-                    class="tap-spring w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-800 font-bold flex items-center justify-center cursor-pointer">
-                    ＋
-                  </button>
-                  <button type="button" onclick="zoomDashMap(0.8)" title="Zoom Out"
-                    class="tap-spring w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-800 font-bold flex items-center justify-center cursor-pointer">
-                    －
-                  </button>
-                  <button type="button" onclick="resetDashboardMapFilters()" title="Reset Filters & Map View"
-                    class="tap-spring px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700 text-[11px] font-semibold cursor-pointer">
-                    ↺ Reset
-                  </button>
-                </div>
-              </div>
-            </div>
-
-            <!-- Clean Unobstructed KML Map Canvas (Zero Overlay Cards) -->
-            <div class="relative w-full bg-[#e8ecf0] select-none overflow-hidden" style="aspect-ratio: 2048 / 1760;">
+          <!-- Left 8 Cols: Ultra-Clean Cambodia KML Territory Map -->
+          <div class="lg:col-span-8 rounded-2xl border border-slate-200/80 bg-white overflow-hidden shadow-[0_8px_30px_-14px_rgba(15,23,42,0.10)] flex flex-col">
+            <!-- Map Canvas with Floating Minimal Zoom Controls -->
+            <div class="relative w-full bg-[#eef2f6] select-none overflow-hidden" style="aspect-ratio: 2048 / 1760;">
               <canvas id="dash-map-canvas" width="1600" height="1375"
                 class="w-full h-full block cursor-grab active:cursor-grabbing"></canvas>
 
-              <!-- Floating Hover Tooltip (shown only when hovering an outlet bubble) -->
+              <!-- Minimal Floating Glass Zoom Pill (Top-Right) -->
+              <div class="absolute top-3 right-3 z-10 flex flex-col gap-1 bg-white/90 backdrop-blur-md p-1 rounded-xl border border-slate-200/80 shadow-md">
+                <button type="button" onclick="zoomDashMap(1.25)" title="Zoom In"
+                  class="tap-spring w-7 h-7 rounded-lg hover:bg-slate-100 text-slate-700 font-bold text-sm flex items-center justify-center cursor-pointer">＋</button>
+                <button type="button" onclick="zoomDashMap(0.8)" title="Zoom Out"
+                  class="tap-spring w-7 h-7 rounded-lg hover:bg-slate-100 text-slate-700 font-bold text-sm flex items-center justify-center cursor-pointer">－</button>
+                <button type="button" onclick="resetDashboardMapFilters()" title="Reset View"
+                  class="tap-spring w-7 h-7 rounded-lg hover:bg-slate-100 text-slate-600 font-bold text-xs flex items-center justify-center cursor-pointer border-t border-slate-100">↺</button>
+              </div>
+
+              <!-- Floating Hover Tooltip -->
               <div id="dash-map-tooltip"
-                class="hidden pointer-events-none absolute z-20 bg-slate-900/95 text-white rounded-xl px-3 py-2 text-[11px] shadow-xl border border-slate-700 max-w-[260px]">
+                class="hidden pointer-events-none absolute z-20 bg-slate-900/95 backdrop-blur-sm text-white rounded-xl px-3 py-2 text-[11px] shadow-xl border border-slate-700/80 max-w-[260px]">
               </div>
             </div>
 
-            <!-- Clean Map Footer Bar: Inline Color Legend & KML Layer Toggles -->
-            <div class="bg-white px-3.5 py-2.5 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-600">
-              <div class="flex flex-wrap items-center gap-3">
-                <span class="inline-flex items-center gap-1.5 font-bold text-emerald-700">
-                  <span class="w-3 h-3 rounded-full bg-[#2ea043] border-2 border-[#14692f]"></span> Win (CMFB)
+            <!-- Minimal Map Footer Legend -->
+            <div class="bg-white px-4 py-2.5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
+              <div class="flex flex-wrap items-center gap-3.5">
+                <span class="inline-flex items-center gap-1.5 font-semibold text-slate-700">
+                  <span class="w-2.5 h-2.5 rounded-full bg-[#16a34a] ring-2 ring-emerald-200"></span> Win
                 </span>
-                <span class="inline-flex items-center gap-1.5 font-bold text-rose-700">
-                  <span class="w-3 h-3 rounded-full bg-[#c0392b] border-2 border-[#7a1818]"></span> Lose (Competitor)
+                <span class="inline-flex items-center gap-1.5 font-semibold text-slate-700">
+                  <span class="w-2.5 h-2.5 rounded-full bg-[#dc2626] ring-2 ring-rose-200"></span> Lose
                 </span>
-                <span class="inline-flex items-center gap-1.5 font-bold text-amber-700">
-                  <span class="w-3 h-3 rounded-full bg-[#f5b400] border-2 border-[#a06e00]"></span> Tie
+                <span class="inline-flex items-center gap-1.5 font-semibold text-slate-700">
+                  <span class="w-2.5 h-2.5 rounded-full bg-[#f59e0b] ring-2 ring-amber-200"></span> Tie
                 </span>
-                <span class="text-slate-300">|</span>
-                <label class="inline-flex items-center gap-1.5 cursor-pointer font-semibold">
-                  <input type="checkbox" id="dash-chk-halos" checked onchange="toggleDashMapLayer('halos', this.checked)" class="rounded text-emerald-600" />
-                  <span>Cluster Halo Rings</span>
-                </label>
-                <label class="inline-flex items-center gap-1.5 cursor-pointer font-semibold">
-                  <input type="checkbox" id="dash-chk-dealers" checked onchange="toggleDashMapLayer('dealers', this.checked)" class="rounded text-emerald-600" />
-                  <span>KML Dealer Codes</span>
+                <span class="text-slate-200">|</span>
+                <label class="inline-flex items-center gap-1.5 cursor-pointer font-medium text-slate-600">
+                  <input type="checkbox" id="dash-chk-dealers" checked onchange="toggleDashMapLayer('dealers', this.checked)" class="rounded accent-emerald-600" />
+                  <span>Dealer Codes</span>
                 </label>
               </div>
-              <span class="text-slate-400">Map_KML.kml (65 Dealers) • Scroll/drag to zoom &amp; pan</span>
+              <span class="text-[11px] text-slate-400">Scroll to zoom • Drag to pan • Click point to inspect</span>
             </div>
           </div>
 
-          <!-- Right 4 Cols: Selected Outlet Inspector + Stacked Product Win/Lose + Province Leaderboard -->
+          <!-- Right 4 Cols: Minimal Glass Analytics Cards -->
           <div class="lg:col-span-4 space-y-4">
 
-            <!-- Selected Outlet Live Inspector Card -->
-            <div class="rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-xs">
-              <div class="bg-[#0d6832] text-white px-3.5 py-2.5 flex items-center justify-between">
-                <div class="flex items-center gap-2">
-                  <span>📍</span>
-                  <span class="text-xs font-bold">Outlet Geo-Inspector</span>
-                </div>
-                <span class="text-[10px] text-emerald-100">Click map bubble or table row</span>
+            <!-- Selected Outlet Inspector Card -->
+            <div class="rounded-2xl border border-slate-200/80 bg-white overflow-hidden shadow-[0_8px_24px_-14px_rgba(15,23,42,0.08)]">
+              <div class="px-4 py-2.5 border-b border-slate-100 flex items-center justify-between">
+                <span class="text-xs font-extrabold text-slate-800 flex items-center gap-1.5">
+                  <span class="w-2 h-2 rounded-full bg-emerald-500"></span> Outlet Inspector
+                </span>
+                <span class="text-[10px] font-medium text-slate-400">Selected Point</span>
               </div>
-              <div id="dash-outlet-inspector" class="p-3.5"></div>
+              <div id="dash-outlet-inspector" class="p-4"></div>
             </div>
 
-            <!-- Stacked Horizontal Win / Tie / Lose Distribution by Product -->
-            <div class="rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-xs">
-              <div class="bg-slate-900 text-white px-3.5 py-2.5 flex items-center justify-between">
-                <span class="text-xs font-bold">Product Win / Lose Share (%)</span>
-                <span class="text-[10px] text-slate-300">Filtered Outlets</span>
+            <!-- Product Win / Lose Share Bars -->
+            <div class="rounded-2xl border border-slate-200/80 bg-white overflow-hidden shadow-[0_8px_24px_-14px_rgba(15,23,42,0.08)]">
+              <div class="px-4 py-2.5 border-b border-slate-100 flex items-center justify-between">
+                <span class="text-xs font-extrabold text-slate-800">Win / Lose Share (%)</span>
+                <span class="text-[10px] font-medium text-slate-400">4 Key Matchups</span>
               </div>
-              <div id="dash-product-bars" class="p-3.5 space-y-3"></div>
+              <div id="dash-product-bars" class="p-4 space-y-3"></div>
             </div>
 
-            <!-- Province Win / Lose Leaderboard (Click to Filter Province) -->
-            <div class="rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-xs">
-              <div class="bg-[#0d6832] text-white px-3.5 py-2.5 flex items-center justify-between">
-                <span class="text-xs font-bold">Province Win / Lose Leaderboard</span>
-                <span class="text-[10px] text-emerald-100">Click row to filter</span>
+            <!-- Province Leaderboard -->
+            <div class="rounded-2xl border border-slate-200/80 bg-white overflow-hidden shadow-[0_8px_24px_-14px_rgba(15,23,42,0.08)]">
+              <div class="px-4 py-2.5 border-b border-slate-100 flex items-center justify-between">
+                <span class="text-xs font-extrabold text-slate-800">By Province</span>
+                <span class="text-[10px] font-medium text-slate-400">Click to focus</span>
               </div>
-              <div class="max-h-[265px] overflow-y-auto">
+              <div class="max-h-[250px] overflow-y-auto">
                 <table class="w-full border-collapse text-[11px]">
-                  <thead class="sticky top-0 bg-slate-100 text-slate-700 font-bold border-b border-slate-200 z-10">
+                  <thead class="sticky top-0 bg-slate-50/95 text-slate-500 font-bold border-b border-slate-100 z-10">
                     <tr>
-                      <th class="py-1.5 px-2.5 text-left">Province</th>
-                      <th class="py-1.5 px-1 text-center text-emerald-700">W</th>
-                      <th class="py-1.5 px-1 text-center text-rose-700">L</th>
-                      <th class="py-1.5 px-1 text-center text-amber-700">T</th>
-                      <th class="py-1.5 px-2 text-center">Win Rate</th>
+                      <th class="py-2 px-3 text-left">Province</th>
+                      <th class="py-2 px-1 text-center text-emerald-600">W</th>
+                      <th class="py-2 px-1 text-center text-rose-600">L</th>
+                      <th class="py-2 px-1 text-center text-amber-600">T</th>
+                      <th class="py-2 px-2.5 text-center">Win %</th>
                     </tr>
                   </thead>
                   <tbody id="dash-province-tbody"></tbody>
@@ -263,34 +230,36 @@ NEW_VIEW_MAP_HTML = """    <!-- ==================== VIEW 4: INTERACTIVE WIN / L
           </div>
         </div>
 
-        <!-- 5. Bottom Interactive Outlet Win / Lose Data Table -->
-        <div class="rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-xs">
-          <div class="bg-slate-900 text-white px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+        <!-- 6. Clean Bottom Mapped Outlets Table -->
+        <div class="rounded-2xl border border-slate-200/80 bg-white overflow-hidden shadow-[0_8px_24px_-14px_rgba(15,23,42,0.08)]">
+          <div class="px-4 py-3 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
             <div class="flex items-center gap-2">
-              <span class="text-xs sm:text-sm font-bold">Mapped Outlets — Head-to-Head Product Win / Lose Matrix</span>
-              <span id="dash-table-count-badge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+              <span class="text-xs sm:text-sm font-extrabold text-slate-900">Outlet Win / Lose Matrix</span>
+              <span id="dash-table-count-badge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200/80">
                 34 Outlets
               </span>
             </div>
-            <span class="text-[11px] text-slate-300">Click any outlet row to focus &amp; inspect on the Cambodia KML map</span>
+            <input type="text" id="dash-search-inp" oninput="onDashSearchInput(this.value)"
+              placeholder="🔍 Search outlet, dealer, province..."
+              class="w-full sm:w-56 rounded-xl bg-slate-50 border border-slate-200/90 px-3 py-1.5 text-xs font-medium text-slate-800 focus:outline-none focus:border-emerald-600 focus:bg-white transition-all" />
           </div>
 
-          <div class="max-h-[360px] overflow-y-auto overflow-x-auto">
+          <div class="max-h-[340px] overflow-y-auto overflow-x-auto">
             <table class="w-full border-collapse text-xs">
-              <thead class="sticky top-0 bg-slate-100 text-slate-700 text-[10px] font-bold border-b border-slate-200 z-10">
+              <thead class="sticky top-0 bg-slate-50/95 text-slate-500 text-[10px] font-bold uppercase tracking-wider border-b border-slate-100 z-10">
                 <tr>
-                  <th class="py-2 px-2 text-center">#</th>
-                  <th class="py-2 px-2.5 text-left">Outlet Name</th>
-                  <th class="py-2 px-2 text-center">Region / Dealer</th>
-                  <th class="py-2 px-2 text-center">Province</th>
-                  <th class="py-2 px-2 text-center">GPS (Lat, Lon)</th>
-                  <th class="py-2 px-2 text-center">CB LITE<br/><span class="font-normal text-slate-400">vs GB SNOW</span></th>
-                  <th class="py-2 px-2 text-center">CAMBODIA WATER 500ml<br/><span class="font-normal text-slate-400">vs Vital 500mL</span></th>
-                  <th class="py-2 px-2 text-center">EXPREZ Can<br/><span class="font-normal text-slate-400">vs Idol Can 330ml</span></th>
-                  <th class="py-2 px-2 text-center">WURKZ<br/><span class="font-normal text-slate-400">vs Boostrong</span></th>
-                  <th class="py-2 px-1.5 text-center text-emerald-700">Wins</th>
-                  <th class="py-2 px-1.5 text-center text-rose-700">Loses</th>
-                  <th class="py-2 px-2 text-center">Overall Result</th>
+                  <th class="py-2.5 px-2.5 text-center">#</th>
+                  <th class="py-2.5 px-3 text-left">Outlet</th>
+                  <th class="py-2.5 px-2 text-center">Region / Dealer</th>
+                  <th class="py-2.5 px-2 text-center">Province</th>
+                  <th class="py-2.5 px-2 text-center">GPS</th>
+                  <th class="py-2.5 px-2 text-center">CB LITE</th>
+                  <th class="py-2.5 px-2 text-center">WATER 500</th>
+                  <th class="py-2.5 px-2 text-center">EXPREZ Can</th>
+                  <th class="py-2.5 px-2 text-center">WURKZ</th>
+                  <th class="py-2.5 px-1.5 text-center text-emerald-600">W</th>
+                  <th class="py-2.5 px-1.5 text-center text-rose-600">L</th>
+                  <th class="py-2.5 px-2.5 text-center">Result</th>
                 </tr>
               </thead>
               <tbody id="dash-outlet-tbody"></tbody>
@@ -304,21 +273,21 @@ NEW_VIEW_MAP_HTML = """    <!-- ==================== VIEW 4: INTERACTIVE WIN / L
 
 NEW_MAP_DASHBOARD_JS = """    // ==================== VIEW 4: INTERACTIVE KML MAP DASHBOARD CONTROLLER ====================
     const KML_REGION_TINTS = {
-      R1: "#f0fdf4",
+      R1: "#f3faf6",
       R2: "#f8fafc",
-      R3: "#f0f9ff",
-      R4: "#fefce8",
-      R5: "#faf5ff",
-      R6: "#fff7ed",
-      R7: "#f0fdfa",
-      R8: "#fdf2f8"
+      R3: "#f4f9fd",
+      R4: "#fdfcf4",
+      R5: "#faf6fe",
+      R6: "#fff9f2",
+      R7: "#f2fbf9",
+      R8: "#fdf5f9"
     };
 
     const PRODUCT_CATEGORIES_MAP = [
-      { idx: 0, cat: "BEER",     label: "CB LITE (vs GB SNOW)" },
-      { idx: 1, cat: "WATER",    label: "CAMBODIA WATER 500ml (vs Vital)" },
-      { idx: 2, cat: "BEVERAGE", label: "EXPREZ Can (vs Idol Can 330ml)" },
-      { idx: 3, cat: "BEVERAGE", label: "WURKZ (vs Boostrong)" }
+      { idx: 0, cat: "BEER",     label: "CB LITE" },
+      { idx: 1, cat: "WATER",    label: "CAMBODIA WATER 500ml" },
+      { idx: 2, cat: "BEVERAGE", label: "EXPREZ Can" },
+      { idx: 3, cat: "BEVERAGE", label: "WURKZ" }
     ];
 
     let dashState = {
@@ -335,7 +304,6 @@ NEW_MAP_DASHBOARD_JS = """    // ==================== VIEW 4: INTERACTIVE KML MA
       zoom: 1.0,
       panX: 0.0,
       panY: 0.0,
-      showHalos: true,
       showDealerLabels: true,
       renderedBubbles: []
     };
@@ -384,7 +352,6 @@ NEW_MAP_DASHBOARD_JS = """    // ==================== VIEW 4: INTERACTIVE KML MA
         });
       });
       if (best) return best;
-      // Fallback: nearest dealer centroid
       let near = { dealer: "PTM6", region: "R1", provinces: ["Phnom Penh"] }, bestD = Infinity;
       KML_TERRITORIES.dealers.forEach(([dlr, reg, provs, rings]) => {
         const [cx, cy] = kmlRingCentroid(rings[0], sc);
@@ -415,20 +382,20 @@ NEW_MAP_DASHBOARD_JS = """    // ==================== VIEW 4: INTERACTIVE KML MA
       const pSel = document.getElementById("dash-province-sel");
       const prodSel = document.getElementById("dash-prod-sel");
 
-      // Dealers filtered by Region
+      // Short Dealer list filtered by Region
       const dealers = KML_TERRITORIES.dealers
         .filter(([, reg]) => dashState.region === "ALL" || reg === dashState.region)
-        .map(([dlr, reg]) => ({ dlr, reg }))
-        .sort((a, b) => a.dlr.localeCompare(b.dlr));
+        .map(([dlr]) => dlr)
+        .sort();
 
       if (dSel) {
-        dSel.innerHTML = `<option value="ALL">All Dealers (${dealers.length})</option>` +
-          dealers.map(d => `<option value="${escapeAttr(d.dlr)}">${escapeAttr(d.dlr)} (${escapeAttr(d.reg)})</option>`).join("");
-        if (dealers.some(d => d.dlr === dashState.dealer)) dSel.value = dashState.dealer;
+        dSel.innerHTML = `<option value="ALL">All</option>` +
+          dealers.map(d => `<option value="${escapeAttr(d)}">${escapeAttr(d)}</option>`).join("");
+        if (dealers.includes(dashState.dealer)) dSel.value = dashState.dealer;
         else { dashState.dealer = "ALL"; dSel.value = "ALL"; }
       }
 
-      // Provinces filtered by Region & Dealer
+      // Short Province list filtered by Region & Dealer
       const provSet = new Set();
       KML_TERRITORIES.dealers.forEach(([dlr, reg, provs]) => {
         if (dashState.region !== "ALL" && reg !== dashState.region) return;
@@ -438,16 +405,16 @@ NEW_MAP_DASHBOARD_JS = """    // ==================== VIEW 4: INTERACTIVE KML MA
       const provList = provSet.size ? [...provSet].sort() : KML_TERRITORIES.provinces.map(p => p[0]).sort();
 
       if (pSel) {
-        pSel.innerHTML = `<option value="ALL">All Provinces (${provList.length})</option>` +
+        pSel.innerHTML = `<option value="ALL">All</option>` +
           provList.map(n => `<option value="${escapeAttr(n)}">${escapeAttr(n)}</option>`).join("");
         if (provList.includes(dashState.province)) pSel.value = dashState.province;
         else { dashState.province = "ALL"; pSel.value = "ALL"; }
       }
 
-      // Products filtered by Category Product
+      // Short Product list filtered by Category
       const matchingProds = PRODUCT_CATEGORIES_MAP.filter(p => dashState.category === "ALL" || p.cat === dashState.category);
       if (prodSel) {
-        prodSel.innerHTML = `<option value="all">${dashState.category === "ALL" ? "All 4 Key Products" : `All ${dashState.category} Products`}</option>` +
+        prodSel.innerHTML = `<option value="all">All</option>` +
           matchingProds.map(p => `<option value="${p.idx}">${escapeAttr(p.label)}</option>`).join("");
         if (dashState.productFilter !== "all" && matchingProds.some(p => String(p.idx) === String(dashState.productFilter))) {
           prodSel.value = String(dashState.productFilter);
@@ -500,7 +467,7 @@ NEW_MAP_DASHBOARD_JS = """    // ==================== VIEW 4: INTERACTIVE KML MA
       const spanY = ((maxLat - minLat) / (MAP_LAT1 - MAP_LAT0)) * H;
       const zx = (W * 0.72) / Math.max(spanX, 120);
       const zy = (H * 0.72) / Math.max(spanY, 120);
-      dashState.zoom = Math.min(3.6, Math.max(1.15, Math.min(zx, zy)));
+      dashState.zoom = Math.min(3.8, Math.max(1.15, Math.min(zx, zy)));
       const bx = ((cxLon - MAP_LON0) / (MAP_LON1 - MAP_LON0)) * W;
       const by = ((MAP_LAT1 - cyLat) / (MAP_LAT1 - MAP_LAT0)) * H;
       dashState.panX = W / 2 - bx;
@@ -642,7 +609,7 @@ NEW_MAP_DASHBOARD_JS = """    // ==================== VIEW 4: INTERACTIVE KML MA
       dashState.zoom = 1.0;
       dashState.panX = 0;
       dashState.panY = 0;
-      ["dash-region-sel", "dash-cat-sel", "dash-result-sel"].forEach(id => {
+      ["dash-region-sel", "dash-cat-sel"].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.value = "ALL";
       });
@@ -650,7 +617,7 @@ NEW_MAP_DASHBOARD_JS = """    // ==================== VIEW 4: INTERACTIVE KML MA
       if (sInp) sInp.value = "";
       populateDashCascadingDropdowns();
       refreshMapDashboard();
-      showToast("↺ Map Dashboard filters & zoom reset");
+      showToast("↺ Filters & map view reset");
     }
 
     function zoomDashMap(factor) {
@@ -661,7 +628,6 @@ NEW_MAP_DASHBOARD_JS = """    // ==================== VIEW 4: INTERACTIVE KML MA
     }
 
     function toggleDashMapLayer(layer, checked) {
-      if (layer === "halos") dashState.showHalos = checked;
       if (layer === "dealers") dashState.showDealerLabels = checked;
       drawInteractiveDashboardMap();
     }
@@ -675,7 +641,7 @@ NEW_MAP_DASHBOARD_JS = """    // ==================== VIEW 4: INTERACTIVE KML MA
         const W = 1600, H = 1375;
         const ox = ((target.lon - MAP_LON0) / (MAP_LON1 - MAP_LON0)) * W;
         const oy = ((MAP_LAT1 - target.lat) / (MAP_LAT1 - MAP_LAT0)) * H;
-        dashState.zoom = Math.max(dashState.zoom, 2.3);
+        dashState.zoom = Math.max(dashState.zoom, 2.5);
         dashState.panX = W / 2 - ox;
         dashState.panY = H / 2 - oy;
       }
@@ -692,17 +658,78 @@ NEW_MAP_DASHBOARD_JS = """    // ==================== VIEW 4: INTERACTIVE KML MA
       if (badge) {
         const scope = dashState.dealer !== "ALL"
           ? `${dashState.region}-${dashState.dealer}`
-          : (dashState.region !== "ALL" ? dashState.region : "Map_KML.kml • 65 Dealers");
+          : (dashState.region !== "ALL" ? dashState.region : "65 Dealers");
         badge.textContent = `${scope} • ${filtered.length} / ${allOutlets.length} Outlets`;
       }
 
-      renderDashMatchupCards(data, allOutlets);
       renderDashKpiCards(filtered);
+      renderDashMatchupCards(data, allOutlets);
       renderDashOutletInspector(data, allOutlets, filtered);
       renderDashProductBars(filtered);
       renderDashProvinceLeaderboard(allOutlets);
       renderDashOutletTable(filtered);
       drawInteractiveDashboardMap();
+    }
+
+    function renderDashKpiCards(filtered) {
+      const el = document.getElementById("dash-kpi-cards");
+      if (!el) return;
+      const nWin = filtered.filter(o => o._res === "Win").length;
+      const nLose = filtered.filter(o => o._res === "Lose").length;
+      const nTie = filtered.filter(o => o._res === "Tie").length;
+      const nMapped = nWin + nLose + nTie;
+      const winPct = nMapped > 0 ? Math.round((nWin / nMapped) * 100) : 0;
+      const losePct = nMapped > 0 ? Math.round((nLose / nMapped) * 100) : 0;
+      const tiePct = nMapped > 0 ? Math.round((nTie / nMapped) * 100) : 0;
+
+      el.innerHTML = `
+        <div class="rounded-2xl p-4 border border-slate-200/80 bg-white shadow-[0_6px_20px_-12px_rgba(15,23,42,0.08)] hover:-translate-y-0.5 transition-all duration-300 spring-in stagger-1">
+          <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Outlets Mapped</div>
+          <div class="text-2xl sm:text-3xl font-extrabold text-slate-900 my-1 tabular-nums">${nMapped}</div>
+          <div class="w-full bg-slate-100 h-1.5 rounded-full overflow-hidden"><div class="bg-slate-800 h-1.5 rounded-full transition-all duration-700" style="width: 100%"></div></div>
+          <div class="text-[11px] text-slate-400 mt-1.5 font-medium">KML GPS Verified</div>
+        </div>
+
+        <div onclick="onDashResultChange(dashState.resultFilter === 'Win' ? 'ALL' : 'Win')"
+          class="tap-spring rounded-2xl p-4 border ${dashState.resultFilter === 'Win' ? 'border-emerald-500 ring-2 ring-emerald-200' : 'border-slate-200/80'} bg-white shadow-[0_6px_20px_-12px_rgba(15,23,42,0.08)] hover:-translate-y-0.5 transition-all duration-300 cursor-pointer spring-in stagger-1">
+          <div class="flex items-center justify-between">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-700">Win Outlets</span>
+            <span class="text-[10px] font-extrabold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">${winPct}%</span>
+          </div>
+          <div class="text-2xl sm:text-3xl font-extrabold text-[#16a34a] my-1 tabular-nums">${nWin}</div>
+          <div class="w-full bg-emerald-100/70 h-1.5 rounded-full overflow-hidden"><div class="bg-[#16a34a] h-1.5 rounded-full transition-all duration-700" style="width: ${winPct}%"></div></div>
+          <div class="text-[11px] text-slate-400 mt-1.5 font-medium">CMFB leads</div>
+        </div>
+
+        <div onclick="onDashResultChange(dashState.resultFilter === 'Lose' ? 'ALL' : 'Lose')"
+          class="tap-spring rounded-2xl p-4 border ${dashState.resultFilter === 'Lose' ? 'border-rose-500 ring-2 ring-rose-200' : 'border-slate-200/80'} bg-white shadow-[0_6px_20px_-12px_rgba(15,23,42,0.08)] hover:-translate-y-0.5 transition-all duration-300 cursor-pointer spring-in stagger-2">
+          <div class="flex items-center justify-between">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-rose-700">Lose Outlets</span>
+            <span class="text-[10px] font-extrabold text-rose-700 bg-rose-50 px-2 py-0.5 rounded-full">${losePct}%</span>
+          </div>
+          <div class="text-2xl sm:text-3xl font-extrabold text-[#dc2626] my-1 tabular-nums">${nLose}</div>
+          <div class="w-full bg-rose-100/70 h-1.5 rounded-full overflow-hidden"><div class="bg-[#dc2626] h-1.5 rounded-full transition-all duration-700" style="width: ${losePct}%"></div></div>
+          <div class="text-[11px] text-slate-400 mt-1.5 font-medium">Competitor leads</div>
+        </div>
+
+        <div onclick="onDashResultChange(dashState.resultFilter === 'Tie' ? 'ALL' : 'Tie')"
+          class="tap-spring rounded-2xl p-4 border ${dashState.resultFilter === 'Tie' ? 'border-amber-500 ring-2 ring-amber-200' : 'border-slate-200/80'} bg-white shadow-[0_6px_20px_-12px_rgba(15,23,42,0.08)] hover:-translate-y-0.5 transition-all duration-300 cursor-pointer spring-in stagger-2">
+          <div class="flex items-center justify-between">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-amber-700">Tie Outlets</span>
+            <span class="text-[10px] font-extrabold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full">${tiePct}%</span>
+          </div>
+          <div class="text-2xl sm:text-3xl font-extrabold text-[#d97706] my-1 tabular-nums">${nTie}</div>
+          <div class="w-full bg-amber-100/70 h-1.5 rounded-full overflow-hidden"><div class="bg-[#f59e0b] h-1.5 rounded-full transition-all duration-700" style="width: ${tiePct}%"></div></div>
+          <div class="text-[11px] text-slate-400 mt-1.5 font-medium">Equal score</div>
+        </div>
+
+        <div class="rounded-2xl p-4 bg-gradient-to-br from-[#0f7a3c] to-[#084d25] text-white shadow-md hover:-translate-y-0.5 transition-all duration-300 col-span-2 sm:col-span-1 spring-in stagger-3">
+          <div class="text-[10px] font-bold uppercase tracking-wider text-emerald-200">CMFB Win Rate</div>
+          <div class="text-2xl sm:text-3xl font-extrabold text-white my-1 tabular-nums">${winPct}%</div>
+          <div class="w-full bg-white/20 h-1.5 rounded-full overflow-hidden"><div class="bg-emerald-300 h-1.5 rounded-full transition-all duration-700" style="width: ${winPct}%"></div></div>
+          <div class="text-[11px] text-emerald-100/90 mt-1.5 font-medium">Top: WURKZ &amp; EXPREZ</div>
+        </div>
+      `;
     }
 
     function renderDashMatchupCards(data, allOutlets) {
@@ -718,19 +745,18 @@ NEW_MAP_DASHBOARD_JS = """    // ==================== VIEW 4: INTERACTIVE KML MA
 
       let html = `
         <div onclick="setDashProductFilter('all')"
-          class="tap-spring rounded-2xl p-3.5 border-2 cursor-pointer transition-all ${
-            isAllActive ? 'border-[#0d6832] bg-emerald-50/70 shadow-md' : 'border-slate-200 bg-white hover:border-emerald-300'
+          class="tap-spring rounded-2xl p-3.5 border cursor-pointer transition-all duration-300 hover:-translate-y-0.5 ${
+            isAllActive ? 'border-[#0d6832] bg-emerald-50/50 ring-1 ring-[#0d6832]/30 shadow-sm' : 'border-slate-200/80 bg-white hover:border-emerald-300'
           }">
-          <div class="flex items-center justify-between gap-1 mb-1.5">
-            <span class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded-full">All 4 Products</span>
-            <span class="text-[11px] font-extrabold text-slate-700">${allPct}% Win</span>
+          <div class="flex items-center justify-between gap-1 mb-1">
+            <span class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-700">All 4 Products</span>
+            <span class="text-[11px] font-extrabold text-slate-800">${allPct}% W</span>
           </div>
-          <div class="text-xs font-extrabold text-slate-900 mb-1">Combined Portfolio</div>
-          <div class="text-[11px] text-slate-500 mb-2">CB LITE • WATER • EXPREZ • WURKZ</div>
-          <div class="flex items-center justify-between text-[11px] font-bold pt-1.5 border-t border-slate-100">
-            <span class="text-emerald-700">W: ${allW}</span>
-            <span class="text-rose-700">L: ${allL}</span>
-            <span class="text-amber-700">T: ${allT}</span>
+          <div class="text-xs font-extrabold text-slate-900">Overall Portfolio</div>
+          <div class="flex items-center justify-between text-[11px] font-bold pt-2 mt-2 border-t border-slate-100">
+            <span class="text-emerald-600">W ${allW}</span>
+            <span class="text-rose-600">L ${allL}</span>
+            <span class="text-amber-600">T ${allT}</span>
           </div>
         </div>
       `;
@@ -747,78 +773,30 @@ NEW_MAP_DASHBOARD_JS = """    // ==================== VIEW 4: INTERACTIVE KML MA
 
         html += `
           <div onclick="setDashProductFilter(${active ? "'all'" : idx})"
-            class="tap-spring rounded-2xl p-3.5 border-2 cursor-pointer transition-all ${
-              active ? 'border-[#0d6832] bg-emerald-50/70 shadow-md' : 'border-slate-200 bg-white hover:border-emerald-300'
+            class="tap-spring rounded-2xl p-3.5 border cursor-pointer transition-all duration-300 hover:-translate-y-0.5 ${
+              active ? 'border-[#0d6832] bg-emerald-50/50 ring-1 ring-[#0d6832]/30 shadow-sm' : 'border-slate-200/80 bg-white hover:border-emerald-300'
             }">
-            <div class="flex items-center justify-between gap-1 mb-1.5">
-              <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${
-                ownLeads ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'
+            <div class="flex items-center justify-between gap-1 mb-1">
+              <span class="px-1.5 py-0.5 rounded-md text-[10px] font-extrabold ${
+                ownLeads ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'
               }">
-                ${ownLeads ? '● CMFB WIN' : '● COMP LEAD'} (${c.ownMove} : ${c.compMove})
+                ${c.ownMove} : ${c.compMove}
               </span>
-              <span class="text-[10px] font-bold text-slate-500">Comp Win: ${c.win}</span>
+              <span class="text-[10px] font-semibold text-slate-400">Comp Win ${c.win}</span>
             </div>
-            <div class="text-xs font-extrabold text-[#0d6832] truncate">${escapeAttr(m.own)}</div>
-            <div class="text-[11px] text-slate-500 mb-2 truncate">vs <strong>${escapeAttr(c.comp)}</strong></div>
-            <div class="flex items-center justify-between text-[11px] font-bold pt-1.5 border-t border-slate-100">
-              <span class="text-emerald-700">W: ${w}</span>
-              <span class="text-rose-700">L: ${l}</span>
-              <span class="text-amber-700">T: ${t}</span>
-              <span class="text-slate-800">${pct}%</span>
+            <div class="text-xs font-extrabold text-slate-900 truncate">${escapeAttr(m.own)}</div>
+            <div class="text-[10.5px] text-slate-400 truncate">vs ${escapeAttr(c.comp)}</div>
+            <div class="flex items-center justify-between text-[11px] font-bold pt-2 mt-1.5 border-t border-slate-100">
+              <span class="text-emerald-600">W ${w}</span>
+              <span class="text-rose-600">L ${l}</span>
+              <span class="text-amber-600">T ${t}</span>
+              <span class="text-slate-700">${pct}%</span>
             </div>
           </div>
         `;
       });
 
       el.innerHTML = html;
-    }
-
-    function renderDashKpiCards(filtered) {
-      const el = document.getElementById("dash-kpi-cards");
-      if (!el) return;
-      const nWin = filtered.filter(o => o._res === "Win").length;
-      const nLose = filtered.filter(o => o._res === "Lose").length;
-      const nTie = filtered.filter(o => o._res === "Tie").length;
-      const nMapped = nWin + nLose + nTie;
-      const winPct = nMapped > 0 ? Math.round((nWin / nMapped) * 100) : 0;
-      const losePct = nMapped > 0 ? Math.round((nLose / nMapped) * 100) : 0;
-      const tiePct = nMapped > 0 ? Math.round((nTie / nMapped) * 100) : 0;
-
-      el.innerHTML = `
-        <div class="rounded-2xl p-4 border border-slate-200 bg-white shadow-xs">
-          <div class="text-[11px] font-bold text-slate-400 uppercase">Outlets Mapped</div>
-          <div class="text-2xl sm:text-3xl font-extrabold text-slate-900 my-1">${nMapped}</div>
-          <div class="w-full bg-slate-100 h-1.5 rounded-full overflow-hidden"><div class="bg-slate-800 h-1.5 rounded-full" style="width: 100%"></div></div>
-          <div class="text-[11px] text-slate-500 mt-1.5 font-medium">GPS + KML Territory Matched</div>
-        </div>
-        <div onclick="onDashResultChange(dashState.resultFilter === 'Win' ? 'ALL' : 'Win'); document.getElementById('dash-result-sel').value = dashState.resultFilter;"
-          class="tap-spring rounded-2xl p-4 border border-emerald-200 bg-emerald-50/40 shadow-xs cursor-pointer">
-          <div class="flex items-center justify-between"><span class="text-[11px] font-bold text-emerald-800 uppercase">Win Outlets</span><span class="text-[11px] font-extrabold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full">${winPct}%</span></div>
-          <div class="text-2xl sm:text-3xl font-extrabold text-[#0b8043] my-1">${nWin}</div>
-          <div class="w-full bg-emerald-100 h-1.5 rounded-full overflow-hidden"><div class="bg-[#0b8043] h-1.5 rounded-full" style="width: ${winPct}%"></div></div>
-          <div class="text-[11px] text-emerald-800/80 mt-1.5 font-medium">CMFB movement leads</div>
-        </div>
-        <div onclick="onDashResultChange(dashState.resultFilter === 'Lose' ? 'ALL' : 'Lose'); document.getElementById('dash-result-sel').value = dashState.resultFilter;"
-          class="tap-spring rounded-2xl p-4 border border-rose-200 bg-rose-50/40 shadow-xs cursor-pointer">
-          <div class="flex items-center justify-between"><span class="text-[11px] font-bold text-rose-800 uppercase">Lose Outlets</span><span class="text-[11px] font-extrabold text-rose-700 bg-rose-100 px-2 py-0.5 rounded-full">${losePct}%</span></div>
-          <div class="text-2xl sm:text-3xl font-extrabold text-[#c62828] my-1">${nLose}</div>
-          <div class="w-full bg-rose-100 h-1.5 rounded-full overflow-hidden"><div class="bg-[#c62828] h-1.5 rounded-full" style="width: ${losePct}%"></div></div>
-          <div class="text-[11px] text-rose-800/80 mt-1.5 font-medium">Competitor movement leads</div>
-        </div>
-        <div onclick="onDashResultChange(dashState.resultFilter === 'Tie' ? 'ALL' : 'Tie'); document.getElementById('dash-result-sel').value = dashState.resultFilter;"
-          class="tap-spring rounded-2xl p-4 border border-amber-200 bg-amber-50/40 shadow-xs cursor-pointer">
-          <div class="flex items-center justify-between"><span class="text-[11px] font-bold text-amber-800 uppercase">Tie Outlets</span><span class="text-[11px] font-extrabold text-amber-800 bg-amber-100 px-2 py-0.5 rounded-full">${tiePct}%</span></div>
-          <div class="text-2xl sm:text-3xl font-extrabold text-[#b7791f] my-1">${nTie}</div>
-          <div class="w-full bg-amber-100 h-1.5 rounded-full overflow-hidden"><div class="bg-[#f5b400] h-1.5 rounded-full" style="width: ${tiePct}%"></div></div>
-          <div class="text-[11px] text-amber-800/80 mt-1.5 font-medium">Equal movement score</div>
-        </div>
-        <div class="rounded-2xl p-4 border border-slate-200 bg-gradient-to-br from-emerald-900 to-[#0d6832] text-white shadow-xs col-span-2 sm:col-span-1">
-          <div class="text-[11px] font-bold text-emerald-200 uppercase">CMFB Win Rate</div>
-          <div class="text-2xl sm:text-3xl font-extrabold text-white my-1">${winPct}%</div>
-          <div class="w-full bg-emerald-950/60 h-1.5 rounded-full overflow-hidden"><div class="bg-emerald-300 h-1.5 rounded-full" style="width: ${winPct}%"></div></div>
-          <div class="text-[11px] text-emerald-100 mt-1.5 font-medium">Strongest: WURKZ &amp; EXPREZ Can</div>
-        </div>
-      `;
     }
 
     function renderDashOutletInspector(data, allOutlets, filtered) {
@@ -831,26 +809,26 @@ NEW_MAP_DASHBOARD_JS = """    // ==================== VIEW 4: INTERACTIVE KML MA
       }
       const res = computeOutletResult(o.pairs, dashState.productFilter);
       const resBadge = res === "Win"
-        ? `<span class="px-2.5 py-1 rounded-full text-xs font-extrabold bg-[#d6f0de] text-[#0b8043]">● WIN</span>`
+        ? `<span class="px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-emerald-50 text-emerald-700 border border-emerald-200">● WIN</span>`
         : res === "Lose"
-          ? `<span class="px-2.5 py-1 rounded-full text-xs font-extrabold bg-[#f9d9d9] text-[#c62828]">● LOSE</span>`
-          : `<span class="px-2.5 py-1 rounded-full text-xs font-extrabold bg-[#fdf0c8] text-[#b7791f]">● TIE</span>`;
+          ? `<span class="px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-rose-50 text-rose-700 border border-rose-200">● LOSE</span>`
+          : `<span class="px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-amber-50 text-amber-700 border border-amber-200">● TIE</span>`;
 
       const pairRows = MAP_MATCHUPS.map((m, i) => {
         const v = o.pairs[i];
         const c = data.comparisons[i] || { ownMove: m.tOwnMove, compMove: m.tCompMove, comp: m.comp };
         const pill = v === "W"
-          ? `<span class="px-2 py-0.5 rounded bg-[#d6f0de] text-[#0b8043] font-extrabold text-[10px]">WIN (W)</span>`
+          ? `<span class="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 font-extrabold text-[10px]">WIN</span>`
           : v === "L"
-            ? `<span class="px-2 py-0.5 rounded bg-[#f9d9d9] text-[#c62828] font-extrabold text-[10px]">LOSE (L)</span>`
+            ? `<span class="px-2 py-0.5 rounded-md bg-rose-50 text-rose-700 font-extrabold text-[10px]">LOSE</span>`
             : v === "T"
-              ? `<span class="px-2 py-0.5 rounded bg-[#fdf0c8] text-[#b7791f] font-extrabold text-[10px]">TIE (T)</span>`
-              : `<span class="text-slate-400 text-[10px]">No Data</span>`;
+              ? `<span class="px-2 py-0.5 rounded-md bg-amber-50 text-amber-700 font-extrabold text-[10px]">TIE</span>`
+              : `<span class="text-slate-400 text-[10px]">—</span>`;
         return `
           <div class="flex items-center justify-between gap-2 py-1.5 border-b border-slate-100 last:border-b-0 text-xs">
             <div>
               <div class="font-bold text-slate-800">${escapeAttr(m.own)}</div>
-              <div class="text-[10px] text-slate-500">vs ${escapeAttr(c.comp)} (Report Move ${c.ownMove}:${c.compMove})</div>
+              <div class="text-[10px] text-slate-400">vs ${escapeAttr(c.comp)} (${c.ownMove}:${c.compMove})</div>
             </div>
             ${pill}
           </div>
@@ -858,16 +836,15 @@ NEW_MAP_DASHBOARD_JS = """    // ==================== VIEW 4: INTERACTIVE KML MA
       }).join("");
 
       el.innerHTML = `
-        <div class="flex items-start justify-between gap-2 pb-2.5 mb-2.5 border-b border-slate-100">
+        <div class="flex items-start justify-between gap-2 pb-3 mb-2 border-b border-slate-100">
           <div>
             <div class="text-sm font-extrabold text-slate-900">${escapeAttr(o.name)}</div>
-            <div class="text-[11px] text-slate-500 mt-0.5">
-              <span class="px-1.5 py-0.5 rounded bg-slate-100 font-bold text-slate-800">${escapeAttr(o.region)}-${escapeAttr(o.dealer)}</span> •
-              <span class="font-semibold text-emerald-700">${escapeAttr(o.province)}</span> • ${escapeAttr(o.type)}
+            <div class="text-[11px] text-slate-500 mt-0.5 flex flex-wrap items-center gap-1.5">
+              <span class="px-1.5 py-0.5 rounded bg-slate-100 font-bold text-slate-700 text-[10px]">${escapeAttr(o.region)}-${escapeAttr(o.dealer)}</span>
+              <span class="font-semibold text-emerald-700">${escapeAttr(o.province)}</span>
+              <span>• ${escapeAttr(o.type)}</span>
             </div>
-            <div class="text-[10px] font-mono text-slate-400 mt-0.5">
-              GPS: ${o.lat.toFixed(5)}, ${o.lon.toFixed(5)}
-            </div>
+            <div class="text-[10px] font-mono text-slate-400 mt-1">${o.lat.toFixed(5)}, ${o.lon.toFixed(5)}</div>
           </div>
           ${resBadge}
         </div>
@@ -892,18 +869,18 @@ NEW_MAP_DASHBOARD_JS = """    // ==================== VIEW 4: INTERACTIVE KML MA
           <div onclick="setDashProductFilter(${String(dashState.productFilter) === String(i) ? "'all'" : i})"
             class="cursor-pointer group">
             <div class="flex items-center justify-between text-[11px] mb-1">
-              <span class="font-bold text-slate-800 group-hover:text-emerald-700">${escapeAttr(m.own)} <span class="font-normal text-slate-400">vs ${escapeAttr(m.comp)}</span></span>
-              <span class="font-extrabold text-emerald-700">${wPct}% W</span>
+              <span class="font-bold text-slate-800 group-hover:text-emerald-700 transition-colors">${escapeAttr(m.own)}</span>
+              <span class="font-extrabold text-emerald-600 tabular-nums">${wPct}% W</span>
             </div>
-            <div class="w-full h-3 rounded-full bg-slate-100 overflow-hidden flex">
-              <div class="bg-[#2ea043] h-full transition-all" style="width:${wPct}%" title="Win: ${w}"></div>
-              <div class="bg-[#f5b400] h-full transition-all" style="width:${tPct}%" title="Tie: ${t}"></div>
-              <div class="bg-[#c0392b] h-full transition-all" style="width:${lPct}%" title="Lose: ${l}"></div>
+            <div class="w-full h-2 rounded-full bg-slate-100 overflow-hidden flex">
+              <div class="bg-[#16a34a] h-full transition-all duration-500" style="width:${wPct}%"></div>
+              <div class="bg-[#f59e0b] h-full transition-all duration-500" style="width:${tPct}%"></div>
+              <div class="bg-[#dc2626] h-full transition-all duration-500" style="width:${lPct}%"></div>
             </div>
-            <div class="flex justify-between text-[10px] text-slate-500 mt-0.5">
-              <span class="text-emerald-700 font-semibold">Win: ${w}</span>
-              <span class="text-amber-700 font-semibold">Tie: ${t}</span>
-              <span class="text-rose-700 font-semibold">Lose: ${l}</span>
+            <div class="flex justify-between text-[10px] text-slate-400 mt-1 font-medium">
+              <span>Win ${w}</span>
+              <span>Tie ${t}</span>
+              <span>Lose ${l}</span>
             </div>
           </div>
         `;
@@ -933,17 +910,17 @@ NEW_MAP_DASHBOARD_JS = """    // ==================== VIEW 4: INTERACTIVE KML MA
         const active = dashState.province === p.name;
         return `
           <tr onclick="onDashProvinceChange('${p.name === dashState.province ? 'ALL' : escapeAttr(p.name)}')"
-            class="border-b border-slate-100 cursor-pointer transition-colors ${
+            class="border-b border-slate-100/80 cursor-pointer transition-colors ${
               active ? 'bg-emerald-50 font-bold' : 'hover:bg-slate-50'
-            } ${p.tot === 0 ? 'opacity-45' : ''}">
-            <td class="py-1.5 px-2.5 text-slate-800">${escapeAttr(p.name)}</td>
-            <td class="py-1.5 px-1 text-center font-bold text-emerald-700">${p.w}</td>
-            <td class="py-1.5 px-1 text-center font-bold text-rose-700">${p.l}</td>
-            <td class="py-1.5 px-1 text-center font-bold text-amber-700">${p.t}</td>
-            <td class="py-1.5 px-2">
-              <div class="w-14 mx-auto h-4 bg-slate-100 rounded relative overflow-hidden flex items-center justify-center">
-                <div class="absolute inset-y-0 left-0 bg-[#5CB874]" style="width:${pct}%;"></div>
-                <span class="relative z-10 text-[9.5px] font-bold text-slate-900">${pct}%</span>
+            } ${p.tot === 0 ? 'opacity-40' : ''}">
+            <td class="py-1.5 px-3 text-slate-700">${escapeAttr(p.name)}</td>
+            <td class="py-1.5 px-1 text-center font-bold text-emerald-600 tabular-nums">${p.w}</td>
+            <td class="py-1.5 px-1 text-center font-bold text-rose-600 tabular-nums">${p.l}</td>
+            <td class="py-1.5 px-1 text-center font-bold text-amber-600 tabular-nums">${p.t}</td>
+            <td class="py-1.5 px-2.5">
+              <div class="w-12 mx-auto h-3.5 bg-slate-100 rounded-full relative overflow-hidden flex items-center justify-center">
+                <div class="absolute inset-y-0 left-0 bg-emerald-400/80 rounded-full" style="width:${pct}%;"></div>
+                <span class="relative z-10 text-[9px] font-bold text-slate-800">${pct}%</span>
               </div>
             </td>
           </tr>
@@ -958,17 +935,17 @@ NEW_MAP_DASHBOARD_JS = """    // ==================== VIEW 4: INTERACTIVE KML MA
       if (!tbody) return;
 
       const cellBadge = v => {
-        if (v === "W") return `<span class="inline-block w-6 py-0.5 rounded bg-[#d6f0de] text-[#0b8043] font-extrabold text-[10px]">W</span>`;
-        if (v === "L") return `<span class="inline-block w-6 py-0.5 rounded bg-[#f9d9d9] text-[#c62828] font-extrabold text-[10px]">L</span>`;
-        if (v === "T") return `<span class="inline-block w-6 py-0.5 rounded bg-[#fdf0c8] text-[#b7791f] font-extrabold text-[10px]">T</span>`;
-        return `<span class="text-slate-400">—</span>`;
+        if (v === "W") return `<span class="inline-block w-5 py-0.5 rounded-md bg-emerald-50 text-emerald-700 font-extrabold text-[10px]">W</span>`;
+        if (v === "L") return `<span class="inline-block w-5 py-0.5 rounded-md bg-rose-50 text-rose-700 font-extrabold text-[10px]">L</span>`;
+        if (v === "T") return `<span class="inline-block w-5 py-0.5 rounded-md bg-amber-50 text-amber-700 font-extrabold text-[10px]">T</span>`;
+        return `<span class="text-slate-300">—</span>`;
       };
 
       const resPill = r => {
-        if (r === "Win") return `<span class="px-2.5 py-0.5 rounded-full bg-[#d6f0de] text-[#0b8043] font-extrabold text-[10px]">● WIN</span>`;
-        if (r === "Lose") return `<span class="px-2.5 py-0.5 rounded-full bg-[#f9d9d9] text-[#c62828] font-extrabold text-[10px]">● LOSE</span>`;
-        if (r === "Tie") return `<span class="px-2.5 py-0.5 rounded-full bg-[#fdf0c8] text-[#b7791f] font-extrabold text-[10px]">● TIE</span>`;
-        return `<span class="text-slate-400">No data</span>`;
+        if (r === "Win") return `<span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-extrabold text-[10px]">● Win</span>`;
+        if (r === "Lose") return `<span class="px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 font-extrabold text-[10px]">● Lose</span>`;
+        if (r === "Tie") return `<span class="px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 font-extrabold text-[10px]">● Tie</span>`;
+        return `<span class="text-slate-400">—</span>`;
       };
 
       tbody.innerHTML = filtered.map((o, i) => {
@@ -977,23 +954,23 @@ NEW_MAP_DASHBOARD_JS = """    // ==================== VIEW 4: INTERACTIVE KML MA
         const isSel = o._idx === dashState.selectedOutletIdx;
         return `
           <tr onclick="selectDashOutlet(${o._idx}, true)"
-            class="border-b border-slate-100 cursor-pointer transition-colors ${
-              isSel ? 'bg-emerald-50/90 font-semibold' : (i % 2 === 1 ? 'bg-slate-50/60 hover:bg-emerald-50/40' : 'hover:bg-emerald-50/40')
+            class="border-b border-slate-100/80 cursor-pointer transition-colors ${
+              isSel ? 'bg-emerald-50/70' : 'hover:bg-slate-50/90'
             }">
-            <td class="py-2 px-2 text-center font-bold text-slate-500">${o._idx + 1}</td>
-            <td class="py-2 px-2.5 font-bold text-slate-900 whitespace-nowrap">${escapeAttr(o.name)}</td>
+            <td class="py-2 px-2.5 text-center font-semibold text-slate-400 tabular-nums">${o._idx + 1}</td>
+            <td class="py-2 px-3 font-bold text-slate-800 whitespace-nowrap">${escapeAttr(o.name)}</td>
             <td class="py-2 px-2 text-center">
-              <span class="px-1.5 py-0.5 rounded bg-slate-100 font-bold text-slate-800 text-[10px]">${escapeAttr(o.region)}-${escapeAttr(o.dealer)}</span>
+              <span class="px-1.5 py-0.5 rounded-md bg-slate-100 font-bold text-slate-700 text-[10px]">${escapeAttr(o.region)}-${escapeAttr(o.dealer)}</span>
             </td>
-            <td class="py-2 px-2 text-center font-semibold text-emerald-800">${escapeAttr(o.province)}</td>
-            <td class="py-2 px-2 text-center font-mono text-[11px] text-slate-500">${o.lat.toFixed(4)}, ${o.lon.toFixed(4)}</td>
+            <td class="py-2 px-2 text-center font-medium text-slate-600">${escapeAttr(o.province)}</td>
+            <td class="py-2 px-2 text-center font-mono text-[10.5px] text-slate-400">${o.lat.toFixed(4)}, ${o.lon.toFixed(4)}</td>
             <td class="py-2 px-2 text-center">${cellBadge(o.pairs[0])}</td>
             <td class="py-2 px-2 text-center">${cellBadge(o.pairs[1])}</td>
             <td class="py-2 px-2 text-center">${cellBadge(o.pairs[2])}</td>
             <td class="py-2 px-2 text-center">${cellBadge(o.pairs[3])}</td>
-            <td class="py-2 px-1.5 text-center font-extrabold text-[#0b8043]">${w}</td>
-            <td class="py-2 px-1.5 text-center font-extrabold text-[#c62828]">${l}</td>
-            <td class="py-2 px-2 text-center">${resPill(o._res)}</td>
+            <td class="py-2 px-1.5 text-center font-bold text-emerald-600">${w}</td>
+            <td class="py-2 px-1.5 text-center font-bold text-rose-600">${l}</td>
+            <td class="py-2 px-2.5 text-center">${resPill(o._res)}</td>
           </tr>
         `;
       }).join("");
@@ -1020,15 +997,15 @@ NEW_MAP_DASHBOARD_JS = """    // ==================== VIEW 4: INTERACTIVE KML MA
         ];
       };
 
-      // Clean light ocean/background
-      ctx.fillStyle = "#e8ecf0";
+      // Clean minimal canvas background
+      ctx.fillStyle = "#eef2f6";
       ctx.fillRect(0, 0, W, H);
 
-      // 1. Cambodia outer silhouette halo (from Map_KML.kml provinces)
+      // 1. Cambodia outer border silhouette from Map_KML.kml
       ctx.save();
       ctx.lineJoin = "round";
-      ctx.strokeStyle = "#64748b";
-      ctx.lineWidth = 8 * scale * Math.sqrt(z);
+      ctx.strokeStyle = "#94a3b8";
+      ctx.lineWidth = 6 * scale * Math.sqrt(z);
       KML_TERRITORIES.provinces.forEach(([, rings]) => {
         rings.forEach(flat => {
           ctx.beginPath();
@@ -1051,9 +1028,9 @@ NEW_MAP_DASHBOARD_JS = """    // ==================== VIEW 4: INTERACTIVE KML MA
 
         ctx.fillStyle = isHighlighted
           ? "#d1fae5"
-          : (hasGeoFilter ? "#f8fafc" : (KML_REGION_TINTS[reg] || "#fcfdfe"));
-        ctx.strokeStyle = isHighlighted ? "#0d6832" : "#cbd5e1";
-        ctx.lineWidth = (isHighlighted ? 3.2 : 1.5) * scale * Math.sqrt(z);
+          : (hasGeoFilter ? "#f8fafc" : (KML_REGION_TINTS[reg] || "#ffffff"));
+        ctx.strokeStyle = isHighlighted ? "#059669" : "#d8e0e8";
+        ctx.lineWidth = (isHighlighted ? 2.8 : 1.3) * scale * Math.sqrt(z);
 
         rings.forEach(flat => {
           ctx.beginPath();
@@ -1069,15 +1046,15 @@ NEW_MAP_DASHBOARD_JS = """    // ==================== VIEW 4: INTERACTIVE KML MA
 
       // 3. Province Dashed Boundaries from Map_KML.kml
       ctx.strokeStyle = "#94a3b8";
-      ctx.lineWidth = 2.4 * scale * Math.sqrt(z);
-      ctx.setLineDash([12 * scale, 8 * scale]);
+      ctx.lineWidth = 2.0 * scale * Math.sqrt(z);
+      ctx.setLineDash([10 * scale, 7 * scale]);
       KML_TERRITORIES.provinces.forEach(([pName, rings]) => {
         const selP = dashState.province !== "ALL" && dashState.province === pName;
         if (selP) {
           ctx.save();
           ctx.setLineDash([]);
           ctx.strokeStyle = "#0d6832";
-          ctx.lineWidth = 4 * scale * Math.sqrt(z);
+          ctx.lineWidth = 3.5 * scale * Math.sqrt(z);
         }
         rings.forEach(flat => {
           ctx.beginPath();
@@ -1093,10 +1070,10 @@ NEW_MAP_DASHBOARD_JS = """    // ==================== VIEW 4: INTERACTIVE KML MA
       ctx.setLineDash([]);
       ctx.restore();
 
-      // 4. Neighbor Country Labels & Province / Dealer Territory Labels
+      // 4. Neighbor, Province & Dealer Labels
       ctx.save();
       ctx.fillStyle = "#94a3b8";
-      ctx.font = `600 ${Math.round(32 * scale)}px Arial, sans-serif`;
+      ctx.font = `600 ${Math.round(30 * scale)}px Arial, sans-serif`;
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       [
@@ -1120,12 +1097,11 @@ NEW_MAP_DASHBOARD_JS = """    // ==================== VIEW 4: INTERACTIVE KML MA
         const [cx, cy, area] = kmlRingCentroid(bestRing, sc);
         const [x, y] = toPx(cx, cy);
         const small = area < 0.12;
-        ctx.fillStyle = dashState.province === name ? "#0d6832" : "#7e8894";
-        ctx.font = `600 ${Math.round((small ? 17 : 22) * scale * Math.min(1.3, Math.sqrt(z)))}px Arial, sans-serif`;
+        ctx.fillStyle = dashState.province === name ? "#0d6832" : "#94a3b8";
+        ctx.font = `600 ${Math.round((small ? 16 : 20) * scale * Math.min(1.25, Math.sqrt(z)))}px Arial, sans-serif`;
         ctx.fillText(name.toUpperCase(), x, y);
       });
 
-      // KML Dealer Territory Labels
       if (dashState.showDealerLabels) {
         KML_TERRITORIES.dealers.forEach(([dlr, reg, provs, rings]) => {
           let bestRing = rings[0], bestA = 0;
@@ -1137,102 +1113,65 @@ NEW_MAP_DASHBOARD_JS = """    // ==================== VIEW 4: INTERACTIVE KML MA
           if (area < 0.035 && z < 1.8 && dashState.dealer !== dlr) return;
           const [x, y] = toPx(cx, cy);
           const active = dashState.dealer === dlr || (dashState.region === reg && dashState.region !== "ALL");
-          ctx.fillStyle = active ? "#065f46" : "rgba(71, 85, 105, 0.72)";
-          ctx.font = `bold ${Math.round((active ? 19 : 15) * scale * Math.min(1.25, Math.sqrt(z)))}px Arial, sans-serif`;
-          ctx.fillText(dlr, x, y + 18 * scale);
+          ctx.fillStyle = active ? "#065f46" : "rgba(100, 116, 139, 0.72)";
+          ctx.font = `bold ${Math.round((active ? 18 : 14) * scale * Math.min(1.2, Math.sqrt(z)))}px Arial, sans-serif`;
+          ctx.fillText(dlr, x, y + 17 * scale);
         });
       }
       ctx.restore();
 
-      // 5. Concentric Win / Lose / Tie Outlet Bubbles
-      const pal = {
-        Win:  { fill: "rgba(46, 160, 67, 0.56)",  core: "rgba(46, 160, 67, 0.84)",  halo: "rgba(46, 160, 67, 0.22)",  edge: "#14692f" },
-        Lose: { fill: "rgba(192, 57, 43, 0.58)",  core: "rgba(192, 57, 43, 0.84)",  halo: "rgba(192, 57, 43, 0.22)",  edge: "#7a1818" },
-        Tie:  { fill: "rgba(245, 180, 0, 0.60)",  core: "rgba(245, 180, 0, 0.86)",  halo: "rgba(245, 180, 0, 0.24)",  edge: "#a06e00" }
-      };
-
-      if (dashState.showHalos && data.isTemplate && !hasGeoFilter) {
-        const pf = dashState.productFilter;
-        const hubRings = [
-          [104.928, 11.556, 56, (pf === 0 || pf === 1) ? "Lose" : "Win"],
-          [103.856, 13.363, 46, "Lose"],
-          [103.202, 13.096, 44, "Lose"],
-          [105.464, 11.993, 44, pf === 1 ? "Lose" : "Win"],
-          [103.530, 10.609, 38, "Win"],
-          [104.182, 10.610, 38, "Win"]
-        ];
-        hubRings.forEach(([lon, lat, rad, kind]) => {
-          if (dashState.resultFilter !== "ALL" && dashState.resultFilter !== kind) return;
-          const [x, y] = toPx(lon, lat);
-          const p = pal[kind];
-          ctx.beginPath();
-          ctx.arc(x, y, rad * scale * Math.sqrt(z), 0, Math.PI * 2);
-          ctx.fillStyle = p.halo;
-          ctx.fill();
-          ctx.lineWidth = 3.2 * scale;
-          ctx.strokeStyle = p.edge;
-          ctx.stroke();
-        });
-      }
-
-      const rendered = [];
-      filtered.forEach(o => {
-        const p = pal[o._res];
-        if (!p) return;
-        const [x, y] = toPx(o.lon, o.lat);
-        const wCnt = o.pairs.filter(v => v === "W").length;
-        const lCnt = o.pairs.filter(v => v === "L").length;
-        const dom = dashState.productFilter === "all" ? Math.max(wCnt, lCnt) : 2;
-        const rad = (22 + dom * 4) * scale * Math.sqrt(z);
-
-        ctx.beginPath();
-        ctx.arc(x, y, rad, 0, Math.PI * 2);
-        ctx.fillStyle = p.fill;
-        ctx.fill();
-        ctx.lineWidth = 3.5 * scale;
-        ctx.strokeStyle = p.edge;
-        ctx.stroke();
-
-        if (dom >= 3 || dashState.productFilter !== "all") {
-          ctx.beginPath();
-          ctx.arc(x, y, Math.max(6 * scale, rad - 8 * scale), 0, Math.PI * 2);
-          ctx.fillStyle = p.core;
-          ctx.fill();
-          ctx.lineWidth = 2.4 * scale;
-          ctx.strokeStyle = p.edge;
-          ctx.stroke();
-        }
-
-        if (o._idx === dashState.selectedOutletIdx || o._idx === dashState.hoveredOutletIdx) {
-          ctx.beginPath();
-          ctx.arc(x, y, rad + 7 * scale, 0, Math.PI * 2);
-          ctx.lineWidth = 4 * scale;
-          ctx.strokeStyle = "#0f172a";
-          ctx.stroke();
-        }
-
-        rendered.push({ x, y, r: rad, outlet: o });
-      });
-      dashState.renderedBubbles = rendered;
-
-      // 6. City labels on top of bubbles (clean, unobstructed map — zero floating overlay boxes)
+      // 5. City Dots & Labels (drawn below outlet points so small outlet pins stay sharp)
       ctx.save();
       ctx.textAlign = "left";
       ctx.textBaseline = "middle";
       KH_CITIES.forEach(([name, lat, lon, major]) => {
         const [x, y] = toPx(lon, lat);
         ctx.beginPath();
-        ctx.arc(x, y, 5 * scale, 0, Math.PI * 2);
-        ctx.fillStyle = "#1c222a";
+        ctx.arc(x, y, 3.5 * scale, 0, Math.PI * 2);
+        ctx.fillStyle = "#475569";
         ctx.fill();
-        ctx.font = `${major ? "bold " : ""}${Math.round((major ? 38 : 29) * scale)}px Georgia, 'Times New Roman', serif`;
-        ctx.lineWidth = 5 * scale;
-        ctx.strokeStyle = "rgba(255,255,255,0.95)";
-        ctx.strokeText(name, x + 12 * scale, y - 4 * scale);
-        ctx.fillStyle = "#181e26";
-        ctx.fillText(name, x + 12 * scale, y - 4 * scale);
+        ctx.font = `${major ? "bold " : ""}${Math.round((major ? 32 : 24) * scale)}px 'Inter', Arial, sans-serif`;
+        ctx.lineWidth = 4 * scale;
+        ctx.strokeStyle = "rgba(255,255,255,0.92)";
+        ctx.strokeText(name, x + 10 * scale, y - 3 * scale);
+        ctx.fillStyle = "#334155";
+        ctx.fillText(name, x + 10 * scale, y - 3 * scale);
       });
       ctx.restore();
+
+      // 6. Small, Crisp, Minimal Outlet Points (radius ~ 8.5–11.5px at 2048px canvas -> ~6–8px on screen)
+      const pal = {
+        Win:  { fill: "#16a34a", glow: "rgba(22, 163, 74, 0.24)",  edge: "#ffffff" },
+        Lose: { fill: "#dc2626", glow: "rgba(220, 38, 38, 0.24)",  edge: "#ffffff" },
+        Tie:  { fill: "#f59e0b", glow: "rgba(245, 158, 11, 0.28)", edge: "#ffffff" }
+      };
+
+      const rendered = [];
+      filtered.forEach(o => {
+        const p = pal[o._res];
+        if (!p) return;
+        const [x, y] = toPx(o.lon, o.lat);
+        const isFocus = o._idx === dashState.selectedOutletIdx || o._idx === dashState.hoveredOutletIdx;
+        const rad = (isFocus ? 12.5 : 9.2) * scale * Math.pow(z, 0.25);
+
+        // Soft outer glow ring
+        ctx.beginPath();
+        ctx.arc(x, y, rad + (isFocus ? 7 : 3.5) * scale, 0, Math.PI * 2);
+        ctx.fillStyle = p.glow;
+        ctx.fill();
+
+        // Crisp small pin dot with clean white border
+        ctx.beginPath();
+        ctx.arc(x, y, rad, 0, Math.PI * 2);
+        ctx.fillStyle = p.fill;
+        ctx.fill();
+        ctx.lineWidth = (isFocus ? 3.2 : 2.2) * scale;
+        ctx.strokeStyle = isFocus ? "#0f172a" : p.edge;
+        ctx.stroke();
+
+        rendered.push({ x, y, r: Math.max(rad + 5 * scale, 14 * scale), outlet: o });
+      });
+      dashState.renderedBubbles = rendered;
     }
 
     function bindDashMapCanvasEvents() {
@@ -1251,7 +1190,7 @@ NEW_MAP_DASHBOARD_JS = """    // ==================== VIEW 4: INTERACTIVE KML MA
         for (let i = list.length - 1; i >= 0; i--) {
           const b = list[i];
           const dx = cx - b.x, dy = cy - b.y;
-          if (dx * dx + dy * dy <= (b.r + 6) * (b.r + 6)) return { b, rect };
+          if (dx * dx + dy * dy <= b.r * b.r) return { b, rect };
         }
         return null;
       };
@@ -1361,7 +1300,7 @@ def replace_block(text: str, start_marker: str, end_marker: str, replacement: st
 def patch_file(path: Path, kml_str: str, is_standalone_dashboard: bool = False) -> None:
     html = path.read_text(encoding="utf-8")
 
-    # 1. Inject or update KML_TERRITORIES constant right after KH_CITIES
+    # 1. Inject or update KML_TERRITORIES constant
     kml_const_line = f"    const KML_TERRITORIES = {kml_str};"
     if "const KML_TERRITORIES = " in html:
         s = html.index("    const KML_TERRITORIES = ")
@@ -1382,24 +1321,16 @@ def patch_file(path: Path, kml_str: str, is_standalone_dashboard: bool = False) 
             'onclick="downloadReportExcel()"',
             'onclick="window.location.href=\'/survey\'"'
         ).replace(
-            '<span>Download 2-Sheet Excel (.xlsx)</span>',
-            '<span>Open Full Survey &amp; Excel Generator</span>'
+            '<span>Excel (.xlsx)</span>',
+            '<span>Survey &amp; Excel</span>'
         )
-        html = replace_block(
-            html,
-            "    <!-- ==================== VIEW 4: INTERACTIVE WIN / LOSE MAP DASHBOARD ==================== -->",
-            "    </section>",
-            view_html,
-            include_end=True,
-        )
-    else:
-        html = replace_block(
-            html,
-            "    <!-- ==================== VIEW 4: INTERACTIVE WIN / LOSE MAP DASHBOARD ==================== -->",
-            "    </section>",
-            view_html,
-            include_end=True,
-        )
+    html = replace_block(
+        html,
+        "    <!-- ==================== VIEW 4: INTERACTIVE WIN / LOSE MAP DASHBOARD ==================== -->",
+        "    </section>",
+        view_html,
+        include_end=True,
+    )
 
     # 3. Replace VIEW 4 JS controller
     js_start = "    // ==================== VIEW 4: INTERACTIVE"
