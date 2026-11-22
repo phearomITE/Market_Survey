@@ -252,11 +252,11 @@
               <div class="flex flex-wrap items-center gap-2">
                 <h2 class="text-base sm:text-lg font-extrabold text-slate-900 tracking-tight">Own Product Win &amp; Lose Geospatial Dashboard</h2>
                 <span id="dash-map-region-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                  R1-PTM6 • 34 Outlets
+                  Map_KML.kml • 65 Dealers • 34 Outlets
                 </span>
               </div>
               <p class="text-xs text-slate-500 mt-0.5">
-                Interactive Cambodia province bubble map comparing <strong>CB LITE</strong>, <strong>CAMBODIA WATER 500ml</strong>, <strong>EXPREZ Can</strong> &amp; <strong>WURKZ</strong> vs. top competitors
+                Official <strong>Map_KML.kml</strong> Cambodia dealer territory map comparing <strong>CB LITE</strong>, <strong>CAMBODIA WATER 500ml</strong>, <strong>EXPREZ Can</strong> &amp; <strong>WURKZ</strong> vs. top competitors
               </p>
             </div>
           </div>
@@ -276,63 +276,7 @@
           </div>
         </div>
 
-        <!-- 2. Multi-Filter Control Strip -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 bg-slate-50/90 p-3.5 rounded-2xl border border-slate-200/80 text-xs">
-          <div>
-            <label for="dash-source-sel" class="block text-[11px] font-bold text-slate-500 mb-1">Dataset Source</label>
-            <select id="dash-source-sel" onchange="onDashSourceChange(this.value)"
-              class="w-full rounded-xl bg-white border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-800 focus:outline-none focus:border-emerald-600">
-              <option value="template">R1-PTM6 Benchmark (34 Outlets)</option>
-              <option value="live">Live Current-Week Submissions</option>
-            </select>
-          </div>
-
-          <div>
-            <label for="dash-province-sel" class="block text-[11px] font-bold text-slate-500 mb-1">Cambodia Province</label>
-            <select id="dash-province-sel" onchange="onDashProvinceChange(this.value)"
-              class="w-full rounded-xl bg-white border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-800 focus:outline-none focus:border-emerald-600">
-              <option value="ALL">All 25 Provinces</option>
-            </select>
-          </div>
-
-          <div>
-            <label for="dash-type-sel" class="block text-[11px] font-bold text-slate-500 mb-1">Outlet Channel Type</label>
-            <select id="dash-type-sel" onchange="onDashTypeChange(this.value)"
-              class="w-full rounded-xl bg-white border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-800 focus:outline-none focus:border-emerald-600">
-              <option value="ALL">All Outlet Channels</option>
-              <option value="Drink Shop">Drink Shop</option>
-              <option value="Wholesale">Wholesale</option>
-              <option value="Wet Market">Wet Market</option>
-              <option value="Trolley">Trolley</option>
-            </select>
-          </div>
-
-          <div>
-            <label for="dash-result-sel" class="block text-[11px] font-bold text-slate-500 mb-1">Win / Lose Outcome</label>
-            <select id="dash-result-sel" onchange="onDashResultChange(this.value)"
-              class="w-full rounded-xl bg-white border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-800 focus:outline-none focus:border-emerald-600">
-              <option value="ALL">All Outcomes (Win / Lose / Tie)</option>
-              <option value="Win">● Win Outlets Only (CMFB Leads)</option>
-              <option value="Lose">● Lose Outlets Only (Competitor Leads)</option>
-              <option value="Tie">● Tie Outlets Only (Equal Score)</option>
-            </select>
-          </div>
-
-          <div>
-            <label for="dash-search-inp" class="block text-[11px] font-bold text-slate-500 mb-1">Search Outlet / Location</label>
-            <div class="flex items-center gap-1.5">
-              <input type="text" id="dash-search-inp" oninput="onDashSearchInput(this.value)"
-                placeholder="🔍 Outlet, town, province..."
-                class="w-full rounded-xl bg-white border border-slate-200 px-3 py-2 text-xs font-medium text-slate-800 focus:outline-none focus:border-emerald-600" />
-              <button type="button" onclick="resetDashboardMapFilters()" title="Reset all filters"
-                class="tap-spring px-2.5 py-2 rounded-xl bg-white border border-slate-200 text-slate-600 hover:bg-slate-100 text-xs font-bold cursor-pointer shrink-0">
-                ↺
-              </button>
-            </div>
-          </div>
-        </div>
-
-        <!-- 3. Head-to-Head Product Matchup Selector Cards (Click any card to filter map) -->
+        <!-- 2. Head-to-Head Product Matchup Selector Cards (Click any card to filter map) -->
         <div>
           <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
             <span class="text-xs font-extrabold uppercase tracking-wider text-slate-500">
@@ -345,88 +289,149 @@
           <div id="dash-matchup-cards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3"></div>
         </div>
 
-        <!-- 4. Executive 5 KPI Summary Cards -->
+        <!-- 3. Executive 5 KPI Summary Cards -->
         <div id="dash-kpi-cards" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3"></div>
 
-        <!-- 5. Main Interactive Map Stage (8 Cols) + Live Outlet Inspector & Product Chart (4 Cols) -->
+        <!-- 4. Main Interactive Map Stage (8 Cols) + Live Outlet Inspector & Analytics (4 Cols) -->
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
 
-          <!-- Left 8 Cols: Interactive Cambodia Bubble Map Stage -->
+          <!-- Left 8 Cols: Interactive Cambodia KML Territory Bubble Map Stage -->
           <div class="lg:col-span-8 rounded-2xl border border-slate-200 bg-slate-100/70 overflow-hidden shadow-sm flex flex-col">
-            <!-- Map Top Toolbar: Regional Focus Presets + Zoom + Layer Toggles -->
-            <div class="bg-white px-3.5 py-2.5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs">
-              <div class="flex flex-wrap items-center gap-1.5">
-                <span class="text-[11px] font-bold text-slate-500 mr-1">Region View:</span>
-                <button type="button" id="dash-reg-all" onclick="setDashMapViewport('all')"
-                  class="tap-spring px-2.5 py-1 rounded-lg text-[11px] font-bold border cursor-pointer bg-emerald-700 text-white border-emerald-700">
-                  🇰🇭 All Cambodia
-                </button>
-                <button type="button" id="dash-reg-pp" onclick="setDashMapViewport('pp')"
-                  class="tap-spring px-2.5 py-1 rounded-lg text-[11px] font-semibold border cursor-pointer bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100">
-                  🏙️ Phnom Penh &amp; Kandal
-                </button>
-                <button type="button" id="dash-reg-nw" onclick="setDashMapViewport('nw')"
-                  class="tap-spring px-2.5 py-1 rounded-lg text-[11px] font-semibold border cursor-pointer bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100">
-                  🧭 North-West (SR / BTB)
-                </button>
-                <button type="button" id="dash-reg-south" onclick="setDashMapViewport('south')"
-                  class="tap-spring px-2.5 py-1 rounded-lg text-[11px] font-semibold border cursor-pointer bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100">
-                  🌊 South Coast (KPT / SHV)
-                </button>
-                <button type="button" id="dash-reg-east" onclick="setDashMapViewport('east')"
-                  class="tap-spring px-2.5 py-1 rounded-lg text-[11px] font-semibold border cursor-pointer bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100">
-                  🌾 East &amp; Mekong
-                </button>
+
+            <!-- Map Top Filter Bar (Replaces old Region View buttons: Region, Dealer, Province, Category Product, Product + Zoom) -->
+            <div class="bg-white px-3.5 py-3 border-b border-slate-200 space-y-2.5 text-xs">
+              <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
+                <div>
+                  <label for="dash-region-sel" class="block text-[10px] font-extrabold uppercase tracking-wide text-slate-500 mb-1">Region</label>
+                  <select id="dash-region-sel" onchange="onDashRegionChange(this.value)"
+                    class="w-full rounded-xl bg-slate-50 border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-800 focus:outline-none focus:border-emerald-600 focus:bg-white">
+                    <option value="ALL">All Regions (R1–R8)</option>
+                    <option value="R1">R1 (Phnom Penh / PTM6)</option>
+                    <option value="R2">R2 (Kandal / Takeo / PV)</option>
+                    <option value="R3">R3 (Kampot / SHV / KSP)</option>
+                    <option value="R4">R4 (Battambang / Pursat)</option>
+                    <option value="R5">R5 (Siem Reap / BMC / KT)</option>
+                    <option value="R6">R6 (Kampong Cham / TKM)</option>
+                    <option value="R7">R7 (Kratie / STR / RTK / MDK)</option>
+                    <option value="R8">R8 (Preah Vihear / OMC)</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label for="dash-dealer-sel" class="block text-[10px] font-extrabold uppercase tracking-wide text-slate-500 mb-1">Dealer</label>
+                  <select id="dash-dealer-sel" onchange="onDashDealerChange(this.value)"
+                    class="w-full rounded-xl bg-slate-50 border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-800 focus:outline-none focus:border-emerald-600 focus:bg-white">
+                    <option value="ALL">All 65 Dealers</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label for="dash-province-sel" class="block text-[10px] font-extrabold uppercase tracking-wide text-slate-500 mb-1">Province</label>
+                  <select id="dash-province-sel" onchange="onDashProvinceChange(this.value)"
+                    class="w-full rounded-xl bg-slate-50 border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-800 focus:outline-none focus:border-emerald-600 focus:bg-white">
+                    <option value="ALL">All 25 Provinces</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label for="dash-cat-sel" class="block text-[10px] font-extrabold uppercase tracking-wide text-slate-500 mb-1">Category Product</label>
+                  <select id="dash-cat-sel" onchange="onDashCategoryChange(this.value)"
+                    class="w-full rounded-xl bg-slate-50 border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-800 focus:outline-none focus:border-emerald-600 focus:bg-white">
+                    <option value="ALL">All Categories</option>
+                    <option value="BEER">BEER</option>
+                    <option value="BEVERAGE">BEVERAGE</option>
+                    <option value="WATER">WATER</option>
+                  </select>
+                </div>
+
+                <div class="col-span-2 sm:col-span-1">
+                  <label for="dash-prod-sel" class="block text-[10px] font-extrabold uppercase tracking-wide text-slate-500 mb-1">Product</label>
+                  <select id="dash-prod-sel" onchange="onDashProductDropdownChange(this.value)"
+                    class="w-full rounded-xl bg-slate-50 border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-800 focus:outline-none focus:border-emerald-600 focus:bg-white">
+                    <option value="all">All 4 Key Products</option>
+                    <option value="0">CB LITE (vs GB SNOW)</option>
+                    <option value="1">CAMBODIA WATER 500ml (vs Vital)</option>
+                    <option value="2">EXPREZ Can (vs Idol Can 330ml)</option>
+                    <option value="3">WURKZ (vs Boostrong)</option>
+                  </select>
+                </div>
               </div>
 
-              <div class="flex items-center gap-1.5">
-                <button type="button" onclick="zoomDashMap(1.25)" title="Zoom In"
-                  class="tap-spring w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-800 font-bold flex items-center justify-center cursor-pointer">
-                  ＋
-                </button>
-                <button type="button" onclick="zoomDashMap(0.8)" title="Zoom Out"
-                  class="tap-spring w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-800 font-bold flex items-center justify-center cursor-pointer">
-                  －
-                </button>
-                <button type="button" onclick="setDashMapViewport('all')" title="Reset Map View"
-                  class="tap-spring px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700 text-[11px] font-semibold cursor-pointer">
-                  Reset
-                </button>
+              <!-- Secondary Compact Row: Source, Outcome, Search, and Map Zoom Controls -->
+              <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
+                <div class="flex flex-wrap items-center gap-2 flex-1 min-w-[240px]">
+                  <select id="dash-source-sel" onchange="onDashSourceChange(this.value)"
+                    class="rounded-lg bg-slate-50 border border-slate-200 px-2.5 py-1 text-[11px] font-semibold text-slate-700">
+                    <option value="template">R1-PTM6 Benchmark (34 Outlets)</option>
+                    <option value="live">Live Current-Week Submissions</option>
+                  </select>
+                  <select id="dash-result-sel" onchange="onDashResultChange(this.value)"
+                    class="rounded-lg bg-slate-50 border border-slate-200 px-2.5 py-1 text-[11px] font-semibold text-slate-700">
+                    <option value="ALL">All Outcomes</option>
+                    <option value="Win">● Win Only</option>
+                    <option value="Lose">● Lose Only</option>
+                    <option value="Tie">● Tie Only</option>
+                  </select>
+                  <input type="text" id="dash-search-inp" oninput="onDashSearchInput(this.value)"
+                    placeholder="🔍 Search outlet or dealer..."
+                    class="flex-1 min-w-[140px] max-w-[220px] rounded-lg bg-slate-50 border border-slate-200 px-2.5 py-1 text-[11px] font-medium text-slate-800 focus:outline-none focus:border-emerald-600 focus:bg-white" />
+                </div>
+
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <button type="button" onclick="zoomDashMap(1.25)" title="Zoom In"
+                    class="tap-spring w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-800 font-bold flex items-center justify-center cursor-pointer">
+                    ＋
+                  </button>
+                  <button type="button" onclick="zoomDashMap(0.8)" title="Zoom Out"
+                    class="tap-spring w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-800 font-bold flex items-center justify-center cursor-pointer">
+                    －
+                  </button>
+                  <button type="button" onclick="resetDashboardMapFilters()" title="Reset Filters & Map View"
+                    class="tap-spring px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700 text-[11px] font-semibold cursor-pointer">
+                    ↺ Reset
+                  </button>
+                </div>
               </div>
             </div>
 
-            <!-- Interactive Canvas Container -->
+            <!-- Clean Unobstructed KML Map Canvas (Zero Overlay Cards) -->
             <div class="relative w-full bg-[#e8ecf0] select-none overflow-hidden" style="aspect-ratio: 2048 / 1760;">
               <canvas id="dash-map-canvas" width="1600" height="1375"
                 class="w-full h-full block cursor-grab active:cursor-grabbing"></canvas>
 
-              <!-- Floating Hover Tooltip -->
+              <!-- Floating Hover Tooltip (shown only when hovering an outlet bubble) -->
               <div id="dash-map-tooltip"
                 class="hidden pointer-events-none absolute z-20 bg-slate-900/95 text-white rounded-xl px-3 py-2 text-[11px] shadow-xl border border-slate-700 max-w-[260px]">
               </div>
             </div>
 
-            <!-- Map Footer Bar: Layer Toggles & Quick Instructions -->
-            <div class="bg-white px-3.5 py-2 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-600">
+            <!-- Clean Map Footer Bar: Inline Color Legend & KML Layer Toggles -->
+            <div class="bg-white px-3.5 py-2.5 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-600">
               <div class="flex flex-wrap items-center gap-3">
+                <span class="inline-flex items-center gap-1.5 font-bold text-emerald-700">
+                  <span class="w-3 h-3 rounded-full bg-[#2ea043] border-2 border-[#14692f]"></span> Win (CMFB)
+                </span>
+                <span class="inline-flex items-center gap-1.5 font-bold text-rose-700">
+                  <span class="w-3 h-3 rounded-full bg-[#c0392b] border-2 border-[#7a1818]"></span> Lose (Competitor)
+                </span>
+                <span class="inline-flex items-center gap-1.5 font-bold text-amber-700">
+                  <span class="w-3 h-3 rounded-full bg-[#f5b400] border-2 border-[#a06e00]"></span> Tie
+                </span>
+                <span class="text-slate-300">|</span>
                 <label class="inline-flex items-center gap-1.5 cursor-pointer font-semibold">
                   <input type="checkbox" id="dash-chk-halos" checked onchange="toggleDashMapLayer('halos', this.checked)" class="rounded text-emerald-600" />
                   <span>Cluster Halo Rings</span>
                 </label>
                 <label class="inline-flex items-center gap-1.5 cursor-pointer font-semibold">
-                  <input type="checkbox" id="dash-chk-callouts" checked onchange="toggleDashMapLayer('callouts', this.checked)" class="rounded text-emerald-600" />
-                  <span>Regional Callout Boxes</span>
-                </label>
-                <label class="inline-flex items-center gap-1.5 cursor-pointer font-semibold">
-                  <input type="checkbox" id="dash-chk-table" checked onchange="toggleDashMapLayer('table', this.checked)" class="rounded text-emerald-600" />
-                  <span>Movement Summary Overlay</span>
+                  <input type="checkbox" id="dash-chk-dealers" checked onchange="toggleDashMapLayer('dealers', this.checked)" class="rounded text-emerald-600" />
+                  <span>KML Dealer Codes</span>
                 </label>
               </div>
-              <span class="text-slate-400">💡 Tip: Click any bubble to inspect outlet • Scroll or drag to zoom/pan</span>
+              <span class="text-slate-400">Map_KML.kml (65 Dealers) • Scroll/drag to zoom &amp; pan</span>
             </div>
           </div>
 
-          <!-- Right 4 Cols: Selected Outlet Inspector + Stacked Product Win/Lose Distribution -->
+          <!-- Right 4 Cols: Selected Outlet Inspector + Stacked Product Win/Lose + Province Leaderboard -->
           <div class="lg:col-span-4 space-y-4">
 
             <!-- Selected Outlet Live Inspector Card -->
@@ -475,7 +480,7 @@
           </div>
         </div>
 
-        <!-- 6. Bottom Interactive Outlet Win / Lose Data Table -->
+        <!-- 5. Bottom Interactive Outlet Win / Lose Data Table -->
         <div class="rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-xs">
           <div class="bg-slate-900 text-white px-4 py-3 flex flex-wrap items-center justify-between gap-2">
             <div class="flex items-center gap-2">
@@ -484,7 +489,7 @@
                 34 Outlets
               </span>
             </div>
-            <span class="text-[11px] text-slate-300">Click any outlet row to focus &amp; inspect on the Cambodia map</span>
+            <span class="text-[11px] text-slate-300">Click any outlet row to focus &amp; inspect on the Cambodia KML map</span>
           </div>
 
           <div class="max-h-[360px] overflow-y-auto overflow-x-auto">
@@ -493,7 +498,7 @@
                 <tr>
                   <th class="py-2 px-2 text-center">#</th>
                   <th class="py-2 px-2.5 text-left">Outlet Name</th>
-                  <th class="py-2 px-2 text-center">Channel</th>
+                  <th class="py-2 px-2 text-center">Region / Dealer</th>
                   <th class="py-2 px-2 text-center">Province</th>
                   <th class="py-2 px-2 text-center">GPS (Lat, Lon)</th>
                   <th class="py-2 px-2 text-center">CB LITE<br/><span class="font-normal text-slate-400">vs GB SNOW</span></th>
@@ -1003,6 +1008,7 @@
     // Initialize Table
     const KH_PROVINCES = [["Bantey Meanchey",[[10303,1425,10300,1421,10294,1419,10294,1415,10290,1408,10291,1402,10287,1400,10278,1393,10277,1386,10272,1379,10273,1377,10259,1371,10255,1367,10258,1363,10262,1361,10258,1361,10256,1358,10253,1356,10248,1357,10244,1356,10236,1358,10233,1354,10236,1351,10236,1348,10269,1348,10269,1338,10274,1341,10298,1336,10299,1338,10303,1340,10317,1341,10322,1339,10335,1338,10339,1336,10341,1336,10339,1342,10341,1346,10340,1348,10342,1353,10340,1357,10342,1358,10340,1359,10341,1361,10339,1362,10341,1363,10340,1364,10341,1366,10344,1369,10342,1371,10343,1375,10341,1378,10342,1377,10342,1380,10344,1382,10342,1384,10344,1392,10339,1394,10333,1403,10326,1396,10320,1394,10317,1400,10319,1402,10319,1405,10321,1411,10311,1412,10308,1414,10303,1425]]],["Battambang",[[10387,1309,10370,1327,10363,1330,10359,1329,10352,1335,10346,1335,10335,1338,10322,1339,10317,1341,10303,1340,10299,1338,10298,1336,10274,1341,10269,1338,10269,1348,10236,1347,10235,1328,10237,1326,10243,1309,10246,1308,10249,1301,10253,1300,10249,1298,10256,1298,10259,1302,10258,1307,10263,1311,10270,1310,10275,1303,10275,1275,10267,1269,10252,1266,10258,1265,10262,1262,10265,1261,10264,1259,10266,1258,10270,1252,10273,1251,10272,1249,10274,1248,10275,1246,10277,1246,10281,1237,10284,1241,10287,1240,10290,1243,10294,1243,10297,1245,10300,1249,10302,1245,10307,1244,10307,1246,10314,1249,10316,1248,10318,1251,10323,1253,10325,1252,10332,1257,10336,1255,10340,1256,10351,1250,10361,1253,10364,1258,10363,1260,10365,1264,10364,1267,10362,1268,10364,1270,10362,1277,10365,1282,10363,1285,10370,1287,10370,1292,10373,1293,10372,1297,10374,1301,10378,1301,10387,1309]]],["Kampong Cham",[[10487,1224,10490,1220,10490,1216,10487,1207,10489,1206,10489,1202,10489,1199,10486,1198,10483,1195,10482,1190,10484,1187,10483,1183,10486,1183,10492,1181,10495,1188,10496,1186,10499,1188,10500,1186,10504,1185,10507,1182,10505,1175,10516,1174,10516,1176,10525,1181,10529,1186,10533,1187,10534,1185,10540,1185,10542,1183,10544,1185,10545,1184,10548,1202,10549,1204,10549,1202,10554,1203,10555,1205,10553,1210,10554,1223,10555,1227,10561,1230,10572,1228,10575,1229,10575,1230,10577,1232,10577,1237,10573,1250,10555,1249,10552,1246,10550,1245,10544,1249,10540,1249,10536,1236,10533,1236,10532,1238,10528,1238,10526,1240,10522,1240,10517,1240,10513,1237,10515,1234,10517,1233,10517,1229,10520,1226,10519,1219,10515,1222,10511,1220,10510,1222,10501,1222,10497,1227,10492,1226,10487,1224]]],["Kampong Chhnang",[[10438,1258,10438,1246,10439,1242,10435,1240,10431,1233,10421,1228,10418,1224,10417,1218,10422,1201,10426,1200,10427,1191,10431,1188,10434,1181,10438,1177,10446,1176,10449,1174,10453,1174,10462,1181,10470,1181,10478,1184,10476,1188,10482,1189,10483,1195,10486,1198,10489,1199,10489,1206,10487,1207,10490,1216,10490,1220,10488,1221,10489,1222,10485,1228,10486,1232,10489,1234,10490,1237,10489,1240,10486,1237,10487,1241,10484,1244,10483,1247,10484,1247,10482,1249,10482,1253,10474,1255,10463,1261,10448,1255,10438,1258]]],["Kampong Speu",[[10404,1144,10406,1137,10404,1133,10405,1127,10402,1121,10404,1121,10404,1117,10416,1115,10421,1109,10431,1110,10434,1114,10437,1113,10440,1115,10443,1113,10452,1113,10454,1111,10463,1108,10468,1109,10471,1132,10479,1142,10472,1144,10468,1142,10466,1144,10469,1165,10475,1182,10462,1181,10453,1174,10449,1174,10446,1176,10438,1177,10432,1183,10431,1188,10427,1191,10426,1200,10422,1201,10420,1208,10418,1204,10415,1205,10409,1204,10409,1198,10405,1196,10406,1192,10399,1190,10397,1194,10394,1194,10392,1193,10392,1190,10389,1189,10388,1185,10383,1184,10378,1185,10379,1179,10377,1177,10378,1171,10380,1168,10379,1162,10391,1155,10394,1152,10400,1153,10403,1150,10405,1150,10406,1146,10404,1144]]],["Kampong Thom",[[10554,1345,10536,1336,10528,1327,10519,1323,10515,1317,10497,1306,10493,1308,10488,1317,10488,1322,10490,1328,10489,1331,10478,1330,10474,1331,10456,1325,10455,1321,10448,1318,10446,1300,10438,1295,10436,1290,10428,1288,10423,1280,10417,1277,10421,1272,10438,1258,10448,1255,10463,1261,10474,1255,10482,1253,10482,1249,10484,1247,10483,1247,10484,1244,10487,1241,10486,1237,10489,1240,10490,1237,10485,1230,10487,1224,10492,1226,10497,1227,10501,1222,10510,1222,10511,1220,10515,1222,10519,1219,10520,1226,10517,1229,10517,1233,10513,1236,10517,1240,10526,1240,10535,1236,10537,1237,10540,1249,10544,1249,10550,1245,10552,1246,10555,1249,10573,1250,10571,1269,10568,1278,10568,1281,10567,1283,10569,1287,10566,1292,10568,1295,10564,1298,10565,1301,10563,1306,10565,1311,10560,1315,10559,1325,10555,1328,10555,1341,10554,1345]]],["Kampot",[[10442,1045,10444,1042,10448,1043,10450,1040,10452,1044,10455,1046,10459,1053,10472,1053,10471,1062,10467,1062,10467,1070,10470,1077,10473,1078,10471,1081,10470,1086,10466,1091,10458,1089,10452,1089,10454,1096,10452,1102,10449,1107,10446,1106,10443,1108,10441,1108,10441,1114,10440,1115,10437,1113,10434,1114,10431,1110,10421,1109,10416,1115,10405,1117,10407,1115,10408,1107,10406,1106,10407,1103,10402,1101,10400,1102,10392,1095,10393,1094,10392,1085,10395,1082,10392,1075,10397,1067,10395,1062,10392,1061,10394,1059,10407,1055,10414,1056,10418,1054,10422,1056,10421,1057,10424,1057,10427,1055,10428,1059,10429,1058,10438,1058,10438,1054,10442,1049,10440,1049,10440,1047,10442,1047,10443,1046,10442,1045]]],["Kandal",[[10504,1090,10508,1096,10511,1096,10510,1092,10519,1091,10519,1108,10524,1114,10528,1125,10525,1139,10530,1142,10528,1146,10524,1146,10520,1152,10513,1154,10514,1155,10511,1157,10510,1162,10513,1165,10513,1169,10516,1171,10516,1174,10505,1175,10505,1179,10507,1181,10504,1185,10500,1186,10499,1188,10496,1186,10495,1188,10494,1183,10491,1181,10486,1183,10483,1182,10484,1187,10481,1189,10477,1189,10478,1184,10474,1183,10475,1180,10469,1165,10466,1144,10468,1142,10472,1144,10477,1142,10477,1143,10478,1142,10479,1142,10473,1135,10476,1134,10480,1135,10485,1134,10487,1135,10494,1133,10493,1125,10498,1122,10499,1117,10503,1116,10499,1101,10503,1099,10504,1090]]],["Kep",[[10432,1044,10431,1043,10433,1043,10432,1044],[10427,1055,10429,1048,10435,1050,10439,1045,10442,1045,10443,1046,10442,1047,10440,1047,10440,1049,10442,1049,10438,1054,10438,1058,10429,1058,10428,1059,10427,1055]]],["Koh Kong",[[10319,1083,10317,1083,10318,1082,10320,1082,10319,1083],[10296,1159,10293,1160,10295,1156,10296,1159],[10308,1090,10307,1091,10307,1089,10309,1089,10308,1090],[10300,1125,10302,1125,10304,1131,10302,1141,10299,1141,10298,1142,10297,1139,10299,1132,10298,1128,10300,1125],[10278,1202,10283,1186,10290,1177,10291,1164,10294,1160,10295,1162,10298,1158,10297,1157,10299,1156,10297,1157,10295,1155,10301,1146,10300,1143,10302,1142,10305,1144,10308,1142,10310,1135,10313,1135,10315,1132,10307,1129,10307,1124,10305,1122,10308,1122,10311,1115,10312,1110,10309,1108,10311,1100,10309,1094,10310,1091,10313,1089,10312,1087,10314,1086,10316,1087,10318,1086,10318,1087,10323,1088,10323,1091,10326,1092,10333,1090,10335,1086,10342,1089,10341,1096,10347,1110,10344,1110,10351,1117,10355,1117,10359,1109,10366,1108,10367,1106,10365,1105,10366,1100,10372,1090,10380,1094,10379,1104,10385,1107,10384,1110,10389,1116,10385,1122,10398,1139,10406,1146,10405,1150,10403,1150,10400,1153,10394,1152,10391,1155,10379,1162,10380,1168,10377,1172,10377,1177,10379,1179,10378,1185,10386,1184,10380,1192,10374,1194,10371,1193,10369,1194,10370,1196,10364,1199,10363,1201,10360,1202,10354,1209,10349,1210,10347,1212,10343,1209,10339,1211,10336,1203,10333,1202,10331,1199,10327,1199,10323,1198,10322,1196,10320,1196,10316,1194,10311,1195,10297,1200,10278,1202]]],["Kratie",[[10559,1323,10560,1315,10565,1311,10563,1306,10565,1301,10564,1298,10568,1295,10566,1292,10569,1287,10567,1283,10568,1281,10568,1278,10571,1269,10573,1249,10577,1237,10577,1232,10575,1230,10572,1227,10583,1226,10585,1220,10586,1222,10589,1221,10593,1222,10595,1220,10599,1220,10598,1219,10601,1218,10602,1215,10605,1216,10606,1213,10604,1208,10611,1208,10613,1205,10615,1205,10617,1203,10618,1201,10617,1197,10618,1195,10620,1197,10626,1195,10631,1196,10637,1195,10640,1198,10643,1197,10645,1199,10649,1197,10652,1198,10653,1197,10663,1197,10664,1196,10664,1197,10665,1196,10666,1199,10668,1196,10672,1197,10680,1208,10680,1219,10674,1227,10661,1231,10657,1241,10636,1253,10643,1272,10659,1283,10661,1290,10655,1296,10646,1301,10642,1302,10634,1311,10635,1317,10643,1317,10641,1321,10637,1323,10635,1329,10635,1340,10627,1341,10622,1336,10613,1337,10609,1335,10603,1326,10602,1323,10600,1321,10597,1323,10595,1315,10587,1312,10580,1313,10569,1321,10559,1323]]],["Mondulkiri",[[10635,1340,10635,1329,10637,1323,10641,1321,10643,1317,10635,1317,10634,1311,10642,1302,10646,1301,10655,1296,10661,1290,10659,1283,10643,1272,10636,1253,10657,1241,10661,1231,10671,1229,10676,1225,10680,1219,10680,1208,10692,1206,10699,1209,10701,1211,10700,1212,10708,1216,10707,1219,10709,1218,10711,1222,10714,1223,10715,1228,10723,1230,10727,1233,10735,1233,10742,1224,10747,1231,10754,1235,10755,1238,10754,1242,10758,1250,10756,1252,10759,1256,10757,1264,10758,1268,10756,1271,10755,1282,10750,1288,10750,1292,10748,1295,10749,1297,10750,1298,10749,1302,10760,1330,10758,1331,10756,1328,10753,1330,10750,1330,10747,1334,10740,1330,10741,1329,10737,1328,10734,1332,10729,1331,10727,1336,10724,1337,10724,1334,10719,1331,10717,1331,10714,1333,10711,1331,10708,1332,10707,1330,10709,1324,10708,1321,10705,1317,10701,1319,10687,1317,10678,1320,10661,1332,10656,1335,10651,1335,10642,1342,10635,1340]]],["Oddar Meanchey",[[10447,1435,10446,1436,10438,1438,10433,1437,10428,1441,10422,1437,10419,1438,10417,1436,10415,1435,10414,1437,10411,1438,10408,1435,10403,1434,10401,1436,10400,1435,10398,1435,10395,1435,10394,1433,10388,1434,10385,1437,10383,1435,10380,1436,10380,1437,10377,1436,10376,1438,10371,1438,10371,1443,10366,1444,10364,1443,10365,1441,10362,1440,10361,1443,10358,1443,10350,1441,10350,1439,10347,1436,10344,1439,10338,1435,10327,1435,10322,1432,10317,1433,10315,1431,10314,1433,10312,1430,10306,1429,10303,1425,10308,1414,10311,1412,10321,1411,10319,1405,10319,1402,10317,1400,10320,1394,10326,1396,10333,1403,10339,1394,10344,1392,10344,1388,10348,1390,10357,1390,10364,1397,10367,1396,10411,1397,10411,1395,10416,1396,10421,1393,10426,1396,10435,1395,10436,1396,10439,1396,10442,1394,10444,1407,10451,1414,10444,1421,10446,1424,10445,1428,10447,1435]]],["Pailin",[[10249,1298,10251,1290,10250,1286,10254,1278,10250,1274,10250,1270,10252,1266,10267,1269,10275,1275,10275,1303,10270,1310,10265,1312,10260,1310,10257,1306,10259,1302,10256,1298,10249,1298]]],["Phnom Penh",[[10471,1157,10473,1154,10477,1152,10474,1145,10478,1147,10480,1143,10482,1144,10486,1142,10488,1144,10492,1143,10492,1148,10495,1149,10497,1146,10503,1148,10503,1152,10504,1154,10495,1156,10493,1163,10497,1171,10494,1172,10492,1172,10490,1167,10486,1167,10484,1171,10482,1171,10481,1167,10475,1166,10473,1158,10471,1157]]],["Preah Sihanouk",[[10288,993,10291,991,10288,993],[10292,993,10294,992,10292,994,10292,993],[10314,1029,10315,1027,10316,1028,10314,1030,10315,1032,10314,1032,10312,1030,10314,1029],[10380,1043,10378,1042,10381,1040,10382,1043,10380,1043],[10323,1071,10325,1070,10326,1065,10332,1070,10331,1071,10329,1070,10328,1073,10326,1072,10326,1077,10323,1078,10322,1077,10319,1077,10318,1074,10320,1074,10321,1070,10323,1071],[10332,1062,10328,1061,10329,1057,10332,1054,10334,1058,10333,1059,10332,1057,10330,1058,10330,1060,10332,1061,10332,1062],[10343,1061,10341,1060,10343,1061],[10348,1063,10349,1063,10348,1063],[10380,1046,10380,1050,10374,1052,10375,1048,10374,1047,10377,1044,10380,1046],[10359,1051,10358,1048,10360,1047,10361,1049,10359,1051],[10356,1050,10355,1050,10356,1050],[10371,1091,10371,1085,10366,1077,10367,1074,10363,1074,10362,1075,10362,1073,10361,1075,10358,1074,10354,1072,10354,1068,10349,1062,10354,1059,10357,1054,10359,1056,10360,1055,10361,1053,10361,1050,10363,1049,10368,1051,10373,1050,10374,1053,10371,1056,10380,1052,10387,1062,10386,1066,10390,1065,10392,1061,10395,1062,10397,1067,10392,1075,10395,1082,10392,1085,10393,1094,10392,1095,10400,1102,10405,1101,10408,1104,10406,1106,10408,1107,10407,1115,10404,1118,10404,1121,10402,1121,10405,1127,10404,1133,10406,1137,10404,1144,10398,1139,10385,1122,10389,1116,10384,1110,10385,1107,10379,1104,10380,1094,10375,1092,10374,1090,10371,1091]]],["Preah Vihear",[[10590,1394,10579,1402,10579,1408,10572,1411,10570,1409,10566,1412,10564,1410,10563,1413,10562,1413,10560,1415,10559,1415,10559,1414,10556,1416,10545,1410,10536,1410,10532,1416,10528,1418,10520,1435,10517,1433,10518,1431,10515,1428,10515,1424,10511,1421,10505,1421,10498,1432,10500,1436,10499,1438,10497,1439,10495,1438,10487,1442,10484,1440,10481,1444,10475,1440,10474,1441,10472,1440,10471,1443,10469,1440,10466,1440,10464,1442,10458,1438,10458,1436,10454,1436,10450,1438,10447,1435,10445,1428,10446,1424,10444,1421,10451,1414,10444,1407,10442,1400,10443,1394,10441,1391,10442,1389,10440,1389,10440,1386,10436,1381,10438,1381,10441,1377,10444,1367,10442,1361,10440,1360,10441,1356,10453,1355,10462,1351,10468,1353,10465,1349,10463,1344,10457,1338,10456,1325,10474,1331,10478,1330,10489,1331,10490,1328,10488,1322,10488,1317,10493,1308,10497,1306,10515,1317,10519,1323,10528,1327,10536,1336,10552,1343,10554,1346,10557,1349,10558,1365,10556,1371,10552,1377,10553,1385,10558,1389,10562,1386,10567,1388,10570,1386,10571,1387,10570,1390,10571,1392,10587,1392,10590,1394]]],["Prey Veng",[[10519,1091,10527,1090,10534,1086,10541,1093,10543,1097,10550,1095,10561,1097,10561,1100,10558,1101,10561,1109,10564,1112,10561,1115,10561,1120,10562,1125,10564,1127,10567,1127,10565,1140,10567,1149,10568,1151,10568,1153,10569,1156,10581,1160,10570,1174,10546,1177,10544,1176,10541,1179,10542,1182,10540,1185,10534,1185,10533,1187,10528,1186,10525,1181,10516,1176,10516,1171,10513,1169,10513,1165,10510,1162,10511,1157,10514,1155,10513,1154,10520,1152,10524,1146,10528,1146,10530,1142,10525,1139,10528,1125,10524,1114,10519,1108,10519,1091]]],["Pursat",[[10417,1277,10387,1309,10378,1301,10374,1301,10372,1297,10373,1293,10370,1292,10370,1287,10363,1285,10365,1282,10362,1277,10364,1270,10362,1268,10364,1267,10365,1264,10363,1260,10364,1258,10361,1253,10351,1250,10340,1256,10336,1255,10332,1257,10325,1252,10323,1253,10318,1251,10316,1248,10314,1249,10307,1246,10307,1244,10302,1245,10300,1249,10297,1245,10294,1243,10290,1243,10287,1240,10284,1241,10281,1237,10278,1240,10275,1239,10273,1236,10271,1215,10277,1207,10278,1202,10300,1200,10311,1195,10316,1194,10320,1196,10322,1196,10323,1198,10327,1199,10331,1199,10333,1202,10336,1203,10339,1211,10343,1209,10347,1212,10349,1210,10354,1209,10360,1202,10363,1201,10364,1199,10370,1196,10369,1194,10371,1193,10379,1193,10386,1184,10392,1190,10392,1193,10394,1194,10397,1194,10399,1190,10402,1190,10406,1192,10405,1196,10409,1198,10409,1204,10415,1205,10418,1204,10420,1208,10417,1218,10419,1226,10422,1229,10431,1233,10435,1240,10439,1242,10438,1246,10438,1258,10421,1272,10417,1277]]],["Ratanakiri",[[10661,1332,10678,1320,10687,1317,10701,1319,10705,1317,10708,1321,10709,1324,10707,1330,10708,1332,10711,1331,10714,1333,10717,1331,10719,1331,10724,1334,10724,1337,10727,1336,10729,1331,10734,1332,10737,1328,10741,1329,10740,1330,10747,1334,10750,1330,10753,1330,10756,1328,10758,1331,10760,1330,10763,1337,10762,1353,10754,1374,10745,1379,10747,1385,10745,1387,10747,1392,10745,1393,10746,1398,10744,1400,10739,1399,10736,1402,10737,1408,10734,1411,10741,1424,10741,1430,10739,1433,10741,1436,10744,1438,10745,1442,10749,1441,10751,1451,10753,1455,10752,1458,10756,1462,10756,1469,10753,1468,10752,1465,10747,1462,10745,1453,10738,1454,10734,1458,10730,1459,10728,1454,10726,1454,10726,1449,10724,1448,10721,1449,10719,1444,10716,1441,10715,1442,10709,1439,10708,1443,10704,1445,10705,1442,10702,1440,10700,1435,10698,1436,10697,1431,10689,1433,10689,1431,10687,1432,10684,1429,10676,1439,10675,1417,10679,1407,10676,1403,10670,1400,10661,1399,10663,1387,10666,1383,10665,1381,10666,1378,10662,1370,10653,1367,10653,1355,10657,1352,10661,1343,10661,1340,10663,1337,10661,1332]]],["Siem Reap",[[10442,1394,10436,1396,10435,1395,10426,1396,10421,1393,10416,1396,10411,1395,10411,1397,10367,1396,10364,1397,10357,1390,10348,1390,10342,1388,10342,1384,10344,1382,10342,1380,10342,1377,10341,1378,10343,1375,10342,1371,10344,1369,10341,1366,10340,1364,10341,1363,10339,1362,10341,1361,10340,1359,10342,1358,10340,1357,10342,1353,10340,1348,10341,1346,10339,1342,10341,1337,10346,1335,10352,1335,10359,1329,10363,1330,10370,1327,10417,1277,10423,1280,10428,1288,10436,1290,10438,1295,10446,1300,10448,1318,10455,1321,10457,1327,10457,1338,10463,1344,10465,1349,10468,1353,10462,1351,10453,1355,10441,1356,10440,1360,10442,1361,10444,1367,10441,1377,10438,1381,10436,1381,10440,1386,10440,1389,10442,1389,10441,1391,10442,1394]]],["Stung Treng",[[10590,1394,10587,1392,10571,1392,10570,1390,10571,1387,10570,1386,10567,1388,10562,1386,10558,1389,10552,1384,10552,1377,10558,1367,10557,1349,10554,1345,10555,1341,10555,1328,10559,1325,10559,1323,10569,1321,10580,1313,10587,1311,10595,1315,10597,1323,10600,1321,10602,1323,10603,1327,10608,1333,10608,1335,10611,1337,10622,1336,10627,1341,10633,1340,10642,1342,10651,1335,10656,1335,10660,1332,10663,1337,10661,1340,10661,1343,10657,1352,10653,1355,10653,1367,10662,1370,10666,1378,10665,1381,10666,1383,10663,1387,10661,1399,10670,1400,10676,1403,10679,1407,10675,1417,10676,1440,10674,1443,10663,1444,10660,1451,10656,1450,10656,1456,10655,1459,10652,1459,10646,1455,10648,1451,10643,1452,10644,1449,10641,1445,10631,1444,10625,1449,10624,1440,10622,1437,10620,1437,10619,1435,10615,1437,10612,1436,10610,1438,10608,1436,10608,1434,10607,1435,10603,1435,10600,1437,10600,1432,10603,1431,10604,1423,10606,1420,10611,1419,10612,1411,10619,1406,10617,1402,10610,1399,10611,1391,10590,1394]]],["Svay Rieng",[[10561,1097,10573,1102,10578,1103,10586,1090,10585,1086,10594,1084,10593,1086,10596,1088,10594,1092,10607,1081,10617,1081,10619,1079,10619,1084,10614,1091,10615,1094,10614,1098,10621,1098,10619,1105,10615,1110,10610,1107,10609,1110,10602,1114,10601,1119,10596,1120,10593,1122,10591,1129,10587,1128,10589,1136,10587,1137,10587,1141,10590,1145,10587,1146,10588,1155,10586,1157,10582,1157,10581,1160,10569,1156,10568,1153,10568,1151,10567,1149,10565,1140,10567,1127,10564,1127,10562,1125,10561,1120,10561,1115,10564,1112,10561,1109,10558,1101,10561,1100,10561,1097]]],["Takeo",[[10471,1053,10475,1052,10487,1052,10496,1064,10510,1072,10503,1089,10504,1093,10503,1099,10499,1101,10503,1116,10498,1118,10498,1122,10494,1124,10493,1127,10494,1133,10489,1135,10480,1135,10476,1134,10473,1135,10471,1130,10468,1109,10463,1108,10454,1111,10452,1113,10446,1112,10441,1114,10441,1108,10443,1108,10446,1106,10449,1107,10452,1102,10454,1096,10452,1089,10458,1089,10466,1091,10470,1086,10471,1081,10473,1078,10470,1077,10467,1070,10467,1062,10471,1062,10471,1053]]],["Tbong Khmum",[[10542,1183,10541,1179,10544,1176,10546,1177,10570,1174,10581,1160,10581,1162,10583,1162,10585,1166,10588,1168,10596,1164,10602,1173,10601,1177,10604,1178,10612,1174,10615,1174,10619,1175,10621,1173,10627,1172,10630,1167,10639,1170,10645,1167,10641,1177,10645,1182,10644,1186,10647,1187,10641,1198,10635,1195,10631,1196,10626,1195,10620,1197,10618,1195,10617,1197,10618,1201,10617,1203,10615,1205,10613,1205,10611,1208,10604,1208,10606,1213,10605,1216,10602,1215,10601,1218,10598,1219,10599,1220,10595,1220,10593,1222,10589,1221,10586,1222,10585,1220,10583,1226,10575,1226,10572,1228,10561,1230,10557,1229,10554,1225,10553,1210,10555,1205,10554,1203,10549,1202,10549,1204,10548,1202,10545,1191,10547,1190,10545,1184,10544,1185,10542,1183]]]];
     const KH_CITIES = [["Phnom Penh",11.5564,104.9282,true],["Siem Reap",13.3633,103.8564,false],["Battambang",13.0957,103.2022,false],["Sihanoukville",10.6093,103.5296,false],["Kampot",10.6104,104.1815,false],["Kampong Cham",11.9934,105.4635,false],["Kratie",12.4881,106.0188,false],["Stung Treng",13.5259,105.9683,false],["Kampong Thom",12.7112,104.8887,false],["Banlung",13.7394,106.9873,false],["Svay Rieng",11.0877,105.7993,false],["Takeo",10.9908,104.785,false],["Pursat",12.5388,103.9192,false]];
+    const KML_TERRITORIES = {"scale":1000,"source":"Map_KML.kml","dealers":[["AVG4","R8",["Oddar Meanchey"],[[103629,14408,103654,14413,103657,14421,103641,14425,103654,14439,103689,14440,103708,14431,103700,14392,103707,14381,103759,14378,103775,14361,103802,14370,103803,14357,103827,14353,103834,14369,103847,14370,103882,14338,103900,14345,103901,14337,103942,14330,103950,14350,103980,14355,103996,14345,104009,14356,104028,14337,104085,14347,104108,14378,104138,14373,104145,14355,104173,14359,104171,14376,104187,14385,104219,14368,104245,14376,104275,14409,104330,14371,104355,14369,104376,14384,104404,14366,104461,14360,104467,14342,104454,14261,104464,14236,104458,14214,104442,14205,104472,14168,104509,14145,104437,14066,104418,13996,104428,13972,104422,13939,104415,13935,104391,13962,104360,13965,104348,13953,104262,13958,104215,13928,104158,13957,104111,13953,104113,13968,103830,13966,103829,14129,103803,14122,103801,14107,103787,14100,103756,14122,103664,14101,103616,14116,103560,14191,103533,14207,103500,14288,103451,14290,103428,14335,103420,14383,103435,14391,103451,14368,103468,14365,103483,14388,103497,14390,103498,14412,103560,14432,103610,14425,103618,14405,103629,14408]]],["BKE7","R7",["Ratanakiri"],[[107329,14131,107341,14132,107335,14108,107374,14084,107358,14016,107386,13990,107443,13998,107455,13980,107453,13930,107473,13918,107470,13891,107454,13871,107473,13853,107456,13828,107462,13816,107451,13795,107536,13741,107617,13526,107628,13366,107603,13303,107585,13305,107567,13284,107533,13300,107498,13296,107465,13335,107455,13318,107403,13298,107405,13286,107369,13277,107338,13315,107292,13309,107269,13359,107234,13370,107240,13401,107230,13409,107240,13418,107142,13495,107135,13604,107095,13611,107082,13639,107091,13689,107080,13707,107083,13734,107111,13746,107118,13760,107139,13762,107137,13783,107150,13784,107173,13826,107159,13827,107163,13861,107151,13893,107167,13915,107155,13935,107168,13973,107164,13998,107184,14001,107233,14044,107295,14124,107329,14131]]],["BMC2","R5",["Banteay Meanchey"],[[103032,14250,103082,14141,103110,14116,103211,14110,103186,14053,103194,14024,103170,13997,103204,13938,103222,13863,103089,13841,103081,13807,103096,13804,103091,13788,103074,13786,103080,13741,103055,13732,103045,13701,103028,13701,103015,13685,103011,13634,103067,13636,103084,13570,103119,13569,103133,13542,103146,13543,103142,13523,103158,13487,103191,13477,103197,13466,103208,13472,103207,13461,103220,13465,103226,13452,103245,13457,103260,13449,103262,13433,103247,13427,103253,13417,103238,13418,103244,13404,103250,13413,103259,13403,103250,13397,103264,13396,103256,13384,103235,13386,103197,13394,103176,13411,103155,13403,103148,13412,103113,13411,103060,13392,103020,13393,103002,13376,102989,13379,102984,13361,102922,13365,102745,13412,102688,13380,102687,13479,102736,13443,102850,13486,102852,13495,102876,13493,102884,13508,102869,13544,102871,13598,102890,13612,102925,13610,102913,13741,102869,13741,102749,13769,102742,13823,102766,13856,102783,13933,102867,14004,102911,14017,102898,14052,102901,14083,102923,14106,102925,14132,102940,14148,102930,14177,102939,14195,102956,14197,102952,14206,102962,14212,102999,14214,103032,14238,103032,14250]]],["BTB1","R4",["Battambang"],[[103256,13384,103352,13382,103395,13358,103417,13369,103464,13346,103524,13350,103554,13331,103560,13312,103580,13313,103593,13294,103647,13294,103668,13274,103683,13286,103706,13268,103685,13217,103703,13174,103707,13115,103623,13107,103570,13138,103459,13090,103281,13046,103292,13006,103229,12986,103221,12892,103167,12832,103040,12769,103038,12733,102987,12751,102951,12751,102951,12804,102961,12819,102950,12852,102960,12852,102970,12877,103001,12868,102968,12904,102886,12903,102849,12927,102841,12953,102811,12965,102752,12965,102751,13027,102696,13102,102703,13106,102706,13095,102790,13039,102829,13038,102846,13002,102921,13025,102999,13026,103084,13051,103081,13087,103042,13104,103042,13134,103102,13141,103134,13130,103167,13139,103176,13171,103158,13201,103159,13231,103213,13276,103284,13287,103265,13360,103275,13362,103256,13384]]],["BTI6","R2",["Kampong Speu","Takeo"],[[104701,11400,104721,11395,104710,11383,104714,11363,104755,11337,104801,11353,104835,11342,104894,11350,104919,11329,104939,11328,104939,11298,104927,11270,104911,11284,104889,11260,104840,11262,104839,11252,104787,11249,104788,11220,104750,11203,104749,11193,104768,11193,104764,11176,104786,11159,104759,11151,104756,11116,104725,11144,104686,11142,104685,11090,104635,11078,104627,11109,104608,11124,104592,11120,104593,11128,104621,11181,104648,11152,104651,11178,104637,11206,104644,11228,104661,11238,104698,11232,104707,11288,104639,11291,104672,11321,104681,11361,104672,11381,104701,11400]]],["BTY8","R6",["Kampong Cham","Kampong Chhnang"],[[104779,12254,104797,12263,104808,12284,104853,12303,104851,12285,104878,12238,104918,12263,104963,12257,104971,12266,105011,12220,105100,12222,105100,12207,105114,12204,105134,12220,105150,12218,105139,12180,105156,12153,105131,12130,105142,12101,105171,12097,105172,12070,105160,12070,105170,12068,105170,12055,105151,12043,105152,12017,105160,12002,105178,12010,105209,11987,105196,11951,105141,11904,105121,11853,105066,11846,105006,11854,104987,11881,104963,11857,104955,11875,104918,11809,104855,11833,104833,11824,104837,11869,104820,11896,104829,11938,104860,11983,104889,11994,104893,12042,104881,12072,104853,12078,104859,12119,104822,12133,104824,12152,104797,12152,104794,12203,104803,12219,104779,12254]]],["BVL6","R4",["Battambang"],[[102771,13404,102922,13365,102984,13361,102989,13379,103002,13376,103030,13397,103060,13392,103113,13411,103148,13412,103155,13403,103176,13411,103198,13394,103266,13381,103284,13287,103213,13276,103159,13231,103158,13201,103176,13171,103167,13139,103134,13130,103102,13141,103042,13134,103042,13104,103081,13087,103084,13051,102999,13026,102921,13025,102846,13002,102829,13038,102790,13039,102706,13095,102734,13094,102732,13105,102744,13100,102746,13114,102758,13107,102764,13121,102708,13199,102689,13199,102688,13380,102745,13412,102771,13404],[102898,13287,102866,13282,102855,13297,102849,13280,102855,13297,102868,13282,102912,13292,102912,13267,102862,13257,102871,13236,102862,13257,102912,13267,102912,13292,102933,13292,102931,13261,102901,13209,102871,13236,102836,13229,102857,13255,102849,13278,102857,13255,102836,13229,102862,13237,102901,13210,102931,13261,102933,13292,102898,13287]]],["CA1","R1",["Kampong Speu","Kandal","Phnom Penh"],[[104772,11887,104800,11853,104846,11692,104877,11647,104894,11638,104879,11621,104894,11638,104920,11615,104900,11614,104904,11631,104886,11608,104872,11641,104856,11650,104836,11635,104823,11579,104805,11583,104785,11611,104772,11594,104735,11582,104744,11668,104729,11689,104695,11670,104748,11792,104725,11824,104782,11839,104770,11852,104764,11881,104772,11887],[104897,11591,104886,11608,104893,11622,104901,11606,104920,11615,104921,11598,104901,11606,104909,11596,104897,11591],[104897,11591,104921,11598,104914,11585,104897,11591]]],["CA2","R1",["Phnom Penh"],[[104927,11573,104953,11558,104919,11527,104898,11548,104906,11571,104927,11573]]],["CA3","R1",["Phnom Penh"],[[104931,11531,104947,11494,104914,11482,104922,11527,104916,11519,104863,11522,104861,11545,104898,11548,104897,11523,104901,11544,104912,11529,104931,11531]]],["CA4","R1",["Phnom Penh"],[[104820,11510,104822,11522,104863,11521,104822,11522,104830,11535,104821,11518,104795,11519,104796,11530,104831,11552,104832,11534,104862,11546,104863,11521,104913,11519,104922,11449,104878,11478,104843,11446,104852,11430,104831,11431,104822,11444,104817,11431,104805,11432,104774,11458,104777,11467,104756,11458,104759,11451,104744,11455,104750,11489,104775,11497,104784,11486,104795,11507,104820,11510]]],["CA5","R1",["Phnom Penh"],[[104842,11640,104856,11650,104870,11642,104896,11590,104921,11589,104931,11573,104906,11571,104898,11548,104862,11545,104864,11568,104824,11569,104842,11640],[104843,11585,104844,11576,104843,11585,104858,11584,104857,11574,104843,11585],[104846,11583,104857,11574,104858,11584,104846,11583]]],["CA6","R1",["Kandal","Phnom Penh"],[[104953,11558,105074,11526,105043,11512,105050,11482,105029,11465,104970,11463,104932,11534,104953,11558]]],["CA7","R1",["Kandal","Phnom Penh"],[[104695,11670,104730,11689,104748,11657,104735,11582,104788,11609,104783,11551,104796,11548,104795,11519,104821,11518,104820,11510,104795,11507,104789,11487,104775,11497,104750,11489,104741,11448,104723,11459,104702,11445,104678,11459,104657,11448,104695,11670]]],["CA8","R1",["Kandal","Phnom Penh"],[[104781,11880,104814,11893,104837,11869,104833,11824,104855,11833,104910,11807,104940,11834,104955,11875,104963,11857,104991,11880,105004,11855,105022,11852,104979,11816,105017,11776,104971,11717,104951,11666,104938,11604,104947,11562,104921,11588,104917,11621,104879,11645,104847,11691,104825,11786,104781,11880]]],["CA9","R1",["Phnom Penh"],[[104801,11531,104795,11549,104783,11551,104788,11609,104802,11586,104823,11579,104819,11542,104801,11531],[104848,11566,104864,11568,104862,11546,104831,11535,104848,11566,104838,11548,104820,11542,104821,11567,104848,11566]]],["CHK6","R5",["Siem Reap"],[[104111,13953,104158,13957,104215,13928,104262,13958,104348,13953,104360,13965,104408,13952,104415,13935,104426,13937,104407,13908,104418,13892,104398,13890,104396,13864,104358,13814,104384,13809,104394,13781,104414,13768,104408,13751,104428,13721,104428,13680,104440,13669,104424,13614,104402,13598,104410,13556,104533,13545,104552,13526,104597,13524,104616,13505,104674,13535,104683,13529,104650,13495,104649,13467,104634,13443,104573,13383,104565,13297,104572,13275,104549,13207,104479,13176,104466,13048,104452,13036,104457,13001,104440,12985,104423,12986,104381,12945,104360,12901,104269,12866,104229,12799,104206,12779,104157,12875,104158,12919,104147,12948,104125,12962,104090,13074,104027,13165,104027,13254,104077,13309,104062,13323,104054,13447,104102,13450,104119,13501,104075,13570,104080,13601,104101,13611,104090,13676,104113,13723,104078,13770,104116,13788,104097,13890,104111,13913,104111,13953]]],["CKS1","R8",["Preah Vihear"],[[104455,14284,104467,14345,104499,14376,104535,14356,104564,14354,104641,14423,104653,14421,104659,14401,104679,14401,104711,14435,104724,14422,104722,14404,104739,14414,104755,14405,104767,14424,104807,14437,104819,14418,104834,14416,104838,14398,104872,14418,104946,14383,104966,14393,104994,14380,105003,14362,104984,14318,105027,14265,105023,14241,105051,14214,105107,14213,105143,14238,105154,14255,105144,14260,105151,14285,105177,14315,105169,14336,105200,14348,105206,14313,105241,14274,105276,14176,105321,14163,105324,14145,105362,14104,105394,14101,105390,14089,105341,14079,105312,14045,105283,14036,105254,14058,105218,14058,105183,14096,105147,14095,104996,14170,105006,14132,104985,14083,104984,14029,104959,14053,104956,14078,104931,14100,104908,14104,104867,14082,104828,14081,104783,14031,104793,13994,104807,13986,104793,13971,104792,13943,104712,13952,104610,13992,104534,14002,104495,14057,104455,14086,104509,14145,104444,14200,104464,14236,104455,14284]]],["CPH2","R2",["Svay Rieng"],[[105935,11213,105963,11196,106010,11191,106023,11140,106074,11099,106090,11101,106101,11074,106150,11102,106174,11074,106206,10977,106144,10978,106151,10941,106138,10916,106188,10840,106189,10791,106165,10812,106073,10811,105945,10917,105956,10884,105930,10863,105936,10839,105848,10864,105864,10899,105797,10993,105807,10998,105820,10983,105842,10992,105851,10999,105844,11008,105850,11026,105869,11025,105891,11050,105848,11078,105829,11156,105897,11168,105935,11213]]],["CUK7","R3",["Kampot"],[[104223,10996,104198,11097,104307,11103,104342,11140,104369,11132,104398,11148,104410,11138,104410,11078,104432,11082,104455,11070,104455,11058,104488,11071,104538,10987,104541,10930,104522,10894,104562,10888,104561,10824,104532,10829,104530,10779,104510,10770,104512,10719,104531,10696,104503,10686,104502,10703,104478,10705,104470,10727,104432,10728,104425,10764,104385,10746,104373,10769,104337,10789,104302,10762,104283,10790,104246,10795,104246,10821,104233,10813,104125,10812,104098,10878,104088,10984,104163,10981,104175,10997,104187,10987,104223,10996]]],["KCG4","R3",["Kampong Chhnang"],[[104627,12607,104744,12551,104820,12531,104828,12521,104815,12486,104842,12473,104828,12465,104843,12450,104841,12433,104862,12430,104861,12371,104895,12395,104894,12343,104862,12325,104851,12299,104808,12284,104797,12263,104780,12257,104803,12219,104794,12203,104803,12163,104749,12114,104745,12088,104714,12067,104642,12058,104614,12043,104600,11971,104496,11972,104421,11946,104424,11876,104433,11866,104413,11840,104412,11801,104439,11761,104377,11768,104323,11827,104325,11854,104312,11879,104267,11912,104256,11949,104258,11996,104217,12020,104197,12095,104185,12106,104185,12153,104225,12154,104269,12130,104319,12141,104456,12124,104468,12127,104461,12135,104472,12148,104511,12156,104517,12205,104498,12238,104499,12256,104399,12253,104391,12290,104369,12295,104365,12338,104338,12354,104353,12399,104393,12420,104380,12456,104389,12512,104482,12508,104478,12514,104495,12502,104514,12459,104570,12425,104569,12437,104579,12414,104571,12446,104520,12492,104583,12451,104595,12460,104595,12485,104510,12526,104518,12566,104567,12592,104627,12607],[104403,12532,104428,12525,104391,12520,104390,12547,104403,12532],[104404,12545,104442,12523,104404,12532,104396,12544,104401,12552,104404,12545],[104432,12522,104448,12512,104419,12522,104432,12522],[104648,12347,104580,12370,104632,12351,104611,12268,104558,12321,104580,12370,104558,12321,104611,12268,104632,12351,104654,12345,104666,12324,104646,12269,104666,12324,104648,12347],[104625,12266,104625,12257,104634,12262,104625,12257,104625,12266],[104406,12254,104397,12133,104319,12141,104268,12131,104225,12155,104185,12153,104171,12177,104180,12242,104211,12283,104264,12300,104283,12323,104314,12326,104339,12354,104365,12338,104370,12292,104391,12290,104390,12264,104406,12254],[104406,12254,104499,12256,104498,12238,104517,12205,104511,12156,104472,12148,104466,12126,104398,12133,104406,12254]]],["KCM1","R6",["Kampong Cham"],[[105199,12212,105315,12141,105350,12101,105377,12111,105423,12188,105538,12166,105530,12103,105547,12051,105529,12031,105492,12024,105485,12038,105455,11914,105418,11897,105342,11931,105214,11929,105213,11948,105196,11951,105209,11989,105178,12010,105160,12002,105152,12017,105151,12043,105170,12055,105170,12068,105160,12070,105172,12070,105171,12097,105142,12101,105131,12130,105156,12153,105139,12180,105150,12218,105193,12189,105199,12212]]],["KDL1","R2",["Kandal","Phnom Penh"],[[104947,11494,104967,11464,105031,11465,105053,11445,105052,11424,105009,11401,105004,11384,105013,11357,105059,11317,105030,11269,105030,11232,105047,11205,105019,11173,104987,11174,104981,11221,104934,11251,104927,11270,104938,11328,104871,11352,104853,11342,104801,11353,104755,11337,104733,11351,104793,11424,104780,11416,104773,11431,104768,11421,104720,11439,104703,11429,104690,11437,104678,11422,104656,11436,104668,11458,104711,11445,104723,11459,104740,11448,104752,11457,104759,11451,104756,11458,104777,11467,104774,11458,104805,11432,104817,11431,104822,11444,104831,11431,104852,11430,104843,11446,104865,11459,104868,11475,104892,11472,104917,11447,104921,11484,104947,11494]]],["KHT3","R2",["Kandal"],[[105136,11242,105161,11243,105164,11228,105152,11204,105161,11123,105143,11093,105199,11094,105184,10961,105189,10904,105155,10923,105102,10921,105118,10947,105112,10962,105080,10955,105079,10936,105054,10930,105037,10897,105043,10927,105031,10990,104991,11007,105027,11161,105012,11161,105020,11182,105047,11205,105036,11241,105136,11242]]],["KKG3","R3",["Koh Kong"],[[103199,11963,103224,11957,103230,11975,103253,11973,103268,11988,103290,11980,103312,11986,103330,12019,103364,12031,103364,12061,103387,12072,103381,12089,103392,12108,103433,12087,103476,12116,103490,12099,103507,12106,103538,12095,103537,12085,103584,12053,103605,12024,103634,12014,103628,11995,103637,11986,103697,11963,103695,11942,103713,11929,103741,11940,103757,11926,103789,11931,103858,11843,103828,11836,103788,11851,103782,11839,103793,11791,103774,11774,103783,11751,103774,11720,103802,11678,103795,11623,103819,11618,103799,11578,103776,11561,103741,11576,103702,11546,103685,11554,103647,11547,103630,11514,103629,11465,103643,11451,103634,11435,103575,11416,103575,11404,103538,11376,103536,11351,103503,11364,103478,11389,103389,11276,103366,11268,103373,11252,103359,11244,103362,11229,103338,11241,103335,11230,103282,11197,103307,11163,103257,11061,103218,11058,103225,11009,103238,10989,103175,10962,103183,10934,103157,10913,103165,10887,103185,10875,103181,10857,103155,10874,103142,10862,103122,10871,103130,10895,103098,10917,103096,10939,103082,10940,103097,10941,103108,10963,103107,11021,103088,11079,103108,11083,103115,11122,103087,11210,103074,11224,103053,11216,103046,11223,103071,11239,103070,11286,103093,11285,103092,11300,103104,11298,103119,11318,103144,11318,103138,11347,103106,11343,103096,11351,103091,11400,103078,11423,103071,11418,103074,11432,103064,11420,103066,11432,103042,11444,103019,11421,103005,11433,103014,11439,103014,11458,102986,11499,102986,11515,102951,11548,102956,11559,102933,11587,102939,11604,102929,11626,102906,11645,102915,11653,102904,11769,102834,11856,102816,11933,102784,11977,102776,12014,102779,12022,102973,12002,103121,11945,103160,11944,103199,11963],[102982,11418,102987,11407,103017,11417,103035,11376,103028,11347,103041,11334,103044,11306,103017,11243,102989,11255,102992,11272,102980,11276,102990,11318,102970,11394,102982,11418],[103084,10898,103091,10889,103067,10890,103073,10906,103084,10898],[103081,10937,103069,10926,103080,10945,103081,10937]]],["KPS7","R3",["Kampong Speu"],[[104609,11468,104615,11462,104629,11471,104635,11460,104647,11469,104642,11457,104678,11422,104690,11437,104703,11429,104720,11439,104768,11421,104773,11431,104780,11416,104793,11424,104731,11349,104710,11372,104721,11395,104700,11400,104672,11381,104681,11361,104672,11321,104639,11291,104707,11284,104698,11232,104661,11238,104639,11221,104648,11152,104621,11181,104593,11130,104592,11120,104608,11124,104627,11109,104630,11079,104539,11107,104514,11131,104486,11123,104429,11128,104398,11148,104369,11132,104338,11138,104325,11158,104341,11215,104330,11256,104346,11267,104362,11318,104399,11321,104426,11347,104472,11319,104496,11364,104493,11435,104579,11413,104590,11422,104579,11445,104603,11454,104609,11468]]],["KPT2","R3",["Kampot"],[[104217,10813,104246,10821,104246,10795,104283,10790,104302,10762,104337,10789,104373,10769,104385,10746,104425,10764,104432,10728,104470,10727,104478,10705,104502,10703,104503,10686,104514,10694,104511,10626,104520,10606,104476,10633,104450,10621,104391,10632,104377,10628,104379,10600,104362,10578,104293,10576,104276,10591,104266,10550,104246,10571,104214,10571,104217,10558,104198,10558,104180,10540,104168,10550,104145,10529,104166,10554,104145,10564,104102,10547,104050,10548,104010,10570,103994,10572,103986,10560,103990,10575,103940,10588,103922,10604,103931,10622,103953,10624,103968,10670,103957,10708,103924,10747,103922,10769,103946,10822,103923,10852,103932,10863,103918,10876,103933,10902,103934,10939,103916,10955,103996,11020,104017,11020,104022,11009,104070,11028,104073,11005,104090,10993,104089,10926,104125,10812,104217,10813]]],["KRG7","R4",["Battambang"],[[102418,13136,102399,13157,102367,13263,102349,13277,102360,13314,102345,13347,102360,13402,102357,13476,102687,13479,102689,13199,102708,13199,102764,13121,102758,13108,102746,13114,102744,13100,102733,13105,102734,13094,102712,13093,102702,13107,102687,13101,102650,13117,102605,13101,102573,13063,102586,13023,102562,12981,102486,12981,102530,13002,102494,13014,102460,13082,102434,13091,102418,13136],[102596,13361,102496,13360,102688,13362,102596,13361]]],["KRT1","R7",["Kratie"],[[106218,13361,106238,13369,106241,13388,106266,13406,106350,13400,106357,13341,106347,13287,106371,13234,106409,13213,106431,13173,106350,13172,106341,13105,106417,13021,106464,13013,106592,12935,106611,12911,106614,12886,106608,12852,106590,12829,106542,12787,106503,12780,106426,12715,106363,12553,106359,12528,106374,12513,106361,12503,106368,12464,106348,12441,106335,12440,106320,12421,106271,12468,106201,12473,106171,12499,106159,12488,106160,12463,106147,12457,106180,12436,106178,12412,106167,12399,106141,12277,106172,12270,106208,12195,106280,12199,106301,12161,106299,12150,106277,12147,106276,12129,106252,12110,106259,12097,106245,12084,106253,12067,106246,12054,106271,12041,106253,12020,106263,12006,106239,12003,106232,11980,106220,11986,106228,11972,106218,11963,106198,11969,106179,11950,106176,11965,106166,11966,106182,12008,106173,12035,106147,12055,106133,12046,106112,12076,106083,12069,106075,12083,106044,12082,106050,12090,106041,12096,106059,12111,106060,12131,106042,12145,106045,12157,106017,12146,106011,12181,105994,12179,105985,12190,105994,12191,105993,12202,105948,12197,105931,12222,105894,12210,105865,12223,105852,12202,105836,12220,105830,12258,105746,12259,105721,12274,105745,12287,105745,12305,105771,12316,105773,12373,105734,12493,105713,12693,105691,12722,105697,12748,105676,12780,105685,12811,105671,12832,105690,12866,105655,12920,105677,12956,105642,12983,105649,13007,105631,13059,105647,13112,105605,13152,105587,13215,105589,13230,105603,13230,105658,13206,105695,13206,105744,13182,105799,13134,105859,13114,105946,13150,105968,13230,106005,13215,106017,13224,106069,13151,106050,13108,106047,13034,106032,13017,106021,12973,106088,12972,106175,12945,106252,12952,106253,13150,106285,13183,106294,13215,106225,13319,106218,13361],[106025,13217,106131,13219,106017,13224,106032,13271,106085,13335,106082,13351,106133,13369,106218,13361,106227,13315,106291,13229,106290,13192,106275,13184,106222,13195,106211,13185,106206,13195,106192,13194,106170,13162,106146,13151,106170,13162,106192,13194,106206,13195,106211,13185,106222,13195,106275,13184,106290,13192,106252,13150,106252,12952,106175,12944,106086,12971,106022,12973,106032,13018,106047,13036,106050,13110,106068,13147,106025,13217]]],["KRV5","R2",["Takeo"],[[104883,10895,104890,10913,104964,10912,105049,10839,105064,10781,105092,10756,105098,10721,104957,10638,104897,10547,104869,10522,104754,10518,104713,10531,104710,10618,104674,10621,104671,10696,104702,10740,104704,10765,104727,10781,104706,10807,104707,10839,104690,10874,104753,10867,104751,10854,104772,10854,104786,10868,104804,10866,104804,10894,104883,10895]]],["KSA5","R7",["Kratie","Mondulkiri"],[[106803,12550,106819,12546,106823,12533,106764,12507,106789,12467,106818,12461,106817,12353,106854,12353,106861,12343,106867,12354,106882,12348,106949,12369,106953,12321,106999,12288,107010,12265,107000,12241,107020,12203,107015,12185,107035,12183,107037,12131,107003,12089,106927,12063,106880,12074,106866,12071,106867,12062,106824,12083,106805,12080,106791,12115,106802,12191,106757,12252,106802,12191,106791,12115,106799,12084,106786,12077,106794,12069,106782,12073,106746,12022,106745,12001,106715,11972,106715,11937,106708,11968,106684,11965,106669,11978,106671,12022,106646,12022,106568,12111,106560,12162,106593,12183,106647,12172,106685,12179,106698,12189,106731,12272,106757,12252,106706,12287,106608,12315,106569,12400,106673,12504,106803,12550]]],["KSM1","R3",["Preah Sihanouk"],[[103233,10780,103257,10772,103250,10766,103261,10721,103290,10723,103296,10700,103316,10708,103298,10678,103280,10680,103266,10652,103246,10704,103210,10706,103202,10735,103182,10737,103194,10771,103221,10765,103233,10780],[103316,10623,103324,10607,103303,10604,103312,10591,103306,10582,103325,10572,103332,10590,103339,10575,103324,10543,103294,10567,103279,10608,103293,10623,103316,10623],[103520,10658,103511,10668,103525,10668,103545,10695,103567,10693,103577,10657,103609,10675,103643,10651,103682,10666,103698,10640,103688,10623,103697,10609,103691,10572,103736,10529,103733,10501,103678,10509,103632,10487,103608,10503,103614,10532,103607,10548,103582,10549,103590,10562,103582,10543,103565,10539,103547,10578,103534,10565,103546,10580,103530,10600,103521,10606,103510,10590,103516,10607,103500,10603,103490,10623,103500,10645,103455,10645,103502,10646,103520,10658],[103753,10520,103796,10502,103797,10457,103770,10441,103732,10475,103747,10483,103741,10518,103753,10520],[103792,10438,103823,10426,103805,10417,103808,10404,103784,10417,103792,10438],[103589,10505,103599,10506,103606,10491,103600,10474,103580,10482,103588,10491,103579,10506,103589,10505],[103564,10497,103560,10487,103547,10495,103564,10497],[103479,10629,103488,10628,103472,10627,103479,10629],[103420,10615,103431,10612,103408,10610,103420,10615],[103293,10623,103302,10617,103312,10626,103323,10610,103303,10605,103306,10581,103325,10572,103331,10590,103339,10580,103324,10543,103311,10545,103284,10586,103279,10610,103293,10623]]],["KSP3","R3",["Kampong Speu"],[[104609,11652,104663,11663,104692,11655,104657,11448,104642,11457,104647,11470,104635,11460,104629,11471,104615,11462,104609,11468,104603,11454,104579,11445,104590,11422,104579,11413,104493,11435,104496,11364,104472,11319,104426,11347,104399,11321,104306,11304,104295,11308,104296,11327,104208,11371,104202,11401,104245,11462,104308,11482,104294,11500,104301,11550,104274,11572,104304,11608,104371,11579,104386,11563,104427,11563,104418,11569,104427,11585,104453,11599,104498,11575,104509,11580,104539,11630,104578,11601,104609,11629,104609,11652]]],["KSV5","R2",["Kandal"],[[105074,11526,105152,11478,105255,11392,105281,11252,105262,11203,105246,11189,105234,11130,105199,11094,105143,11093,105161,11123,105161,11156,105152,11165,105161,11243,105037,11242,105037,11218,105030,11232,105031,11273,105059,11321,105010,11360,105005,11392,105053,11426,105051,11450,105029,11469,105050,11482,105043,11512,105074,11526]]],["KTB1","R2",["Prey Veng"],[[105590,11485,105656,11425,105652,11321,105670,11274,105668,11264,105643,11273,105633,11267,105606,11199,105616,11142,105636,11121,105606,11091,105604,11052,105580,11008,105608,10996,105613,10974,105497,10948,105474,10965,105452,10955,105427,10973,105408,10931,105376,10903,105344,10949,105320,11026,105287,11079,105323,11107,105325,11128,105338,11138,105327,11166,105348,11175,105353,11224,105379,11220,105461,11173,105498,11209,105500,11237,105527,11242,105541,11258,105497,11314,105483,11312,105456,11373,105473,11375,105477,11400,105502,11416,105511,11449,105540,11460,105548,11454,105590,11485]]],["KTH2","R5",["Kampong Thom"],[[105538,13450,105552,13409,105549,13278,105587,13251,105605,13152,105647,13113,105636,13047,105563,13041,105496,12951,105460,12952,105379,13029,105358,12978,105273,12921,105283,12903,105269,12835,105292,12809,105292,12774,105260,12757,105108,12758,105032,12703,105031,12727,104963,12721,104965,12707,104948,12701,104956,12690,104964,12701,104965,12691,104945,12683,104932,12649,104952,12639,104941,12609,104956,12583,104935,12572,104941,12543,104927,12543,104931,12532,104910,12543,104904,12534,104913,12534,104885,12520,104872,12532,104818,12532,104744,12551,104627,12607,104519,12568,104501,12520,104487,12530,104501,12532,104495,12540,104451,12526,104414,12550,104431,12533,104410,12539,104401,12557,104412,12564,104460,12543,104480,12546,104487,12561,104446,12598,104465,12615,104477,12670,104477,12704,104449,12742,104405,12759,104310,12733,104257,12732,104251,12744,104252,12735,104222,12744,104210,12784,104229,12799,104269,12866,104360,12901,104381,12945,104423,12986,104440,12985,104457,13001,104452,13036,104466,13048,104479,13176,104549,13207,104565,13251,104646,13271,104743,13314,104776,13302,104892,13309,104903,13283,104875,13219,104878,13168,104934,13076,104953,13058,104974,13056,105148,13168,105191,13229,105279,13274,105359,13364,105524,13433,105538,13450],[104484,12533,104489,12522,104477,12529,104484,12533]]],["KTL6","R3",["Kampong Chhnang"],[[104797,12152,104824,12152,104822,12133,104859,12119,104853,12078,104881,12072,104895,12018,104885,11988,104860,11983,104846,11951,104832,11945,104821,11886,104810,11894,104764,11881,104782,11839,104726,11825,104705,11809,104622,11806,104595,11791,104553,11742,104533,11737,104488,11735,104467,11755,104435,11762,104412,11801,104413,11840,104433,11866,104424,11876,104421,11946,104496,11972,104600,11971,104614,12043,104725,12072,104747,12091,104749,12114,104797,12152]]],["KTM8","R5",["Kampong Thom"],[[105459,12953,105496,12951,105563,13041,105636,13047,105650,13006,105643,12982,105678,12954,105655,12920,105690,12866,105671,12832,105685,12811,105676,12780,105697,12748,105691,12722,105713,12693,105735,12500,105673,12490,105547,12492,105524,12456,105498,12450,105484,12464,105474,12459,105477,12468,105453,12476,105441,12494,105413,12481,105399,12487,105403,12468,105374,12413,105365,12366,105346,12357,105331,12358,105317,12383,105278,12383,105264,12400,105190,12392,105168,12400,105162,12382,105130,12365,105150,12336,105170,12330,105172,12285,105195,12265,105190,12241,105202,12200,105193,12189,105145,12220,105114,12204,105100,12207,105100,12222,105011,12220,104971,12266,104963,12257,104918,12263,104901,12245,104872,12239,104851,12285,104853,12304,104862,12325,104894,12343,104900,12370,104891,12400,104883,12381,104861,12371,104867,12411,104862,12430,104848,12428,104836,12442,104843,12450,104828,12467,104841,12474,104815,12486,104828,12521,104819,12532,104872,12532,104885,12520,104913,12534,104904,12534,104910,12543,104931,12532,104927,12543,104941,12543,104935,12571,104956,12583,104941,12609,104952,12639,104932,12649,104945,12683,104965,12691,104962,12701,104954,12691,104949,12706,104965,12707,104963,12721,105031,12727,105032,12703,105108,12758,105260,12757,105292,12774,105292,12809,105269,12835,105283,12903,105273,12921,105358,12978,105382,13031,105459,12953]]],["KTR4","R3",["Kampot","Kep"],[[104617,10902,104652,10907,104674,10899,104707,10839,104706,10807,104727,10781,104704,10765,104702,10740,104671,10696,104674,10621,104710,10618,104718,10534,104648,10540,104646,10529,104589,10530,104583,10504,104559,10493,104551,10457,104518,10441,104499,10405,104479,10431,104458,10427,104463,10414,104457,10427,104439,10423,104426,10445,104389,10452,104351,10496,104317,10477,104289,10478,104286,10516,104265,10552,104276,10591,104293,10576,104362,10578,104379,10600,104377,10628,104391,10632,104450,10621,104476,10633,104520,10606,104511,10675,104515,10694,104532,10703,104512,10719,104510,10770,104530,10779,104532,10829,104561,10824,104562,10888,104586,10886,104617,10902],[104323,10444,104332,10433,104315,10433,104323,10444]]],["MDK2","R7",["Mondulkiri"],[[106350,13400,106423,13415,106490,13380,106514,13354,106557,13351,106608,13323,106777,13199,106866,13175,106980,13178,107005,13188,107048,13173,107084,13205,107083,13230,107094,13242,107090,13273,107070,13300,107078,13321,107106,13308,107145,13331,107166,13307,107190,13308,107235,13337,107244,13367,107269,13359,107292,13309,107338,13315,107369,13277,107405,13286,107403,13298,107455,13318,107465,13335,107498,13296,107533,13300,107565,13284,107585,13305,107603,13303,107491,13020,107504,12976,107488,12971,107485,12948,107502,12917,107492,12898,107499,12878,107554,12818,107567,12732,107560,12708,107582,12680,107569,12643,107585,12613,107579,12581,107590,12559,107563,12522,107580,12495,107544,12415,107554,12379,107544,12351,107468,12311,107444,12288,107434,12246,107418,12240,107345,12335,107317,12321,107309,12333,107269,12325,107230,12296,107191,12295,107183,12283,107152,12276,107139,12230,107111,12219,107093,12181,107074,12187,107079,12163,107059,12161,107050,12135,107037,12131,107035,12183,107015,12185,107020,12203,107000,12241,107010,12265,106999,12288,106953,12321,106949,12369,106882,12348,106867,12354,106861,12343,106854,12353,106817,12353,106818,12461,106789,12467,106764,12507,106823,12533,106814,12549,106791,12553,106673,12504,106569,12400,106370,12515,106359,12529,106363,12553,106426,12715,106503,12780,106542,12787,106593,12832,106609,12857,106614,12903,106600,12928,106545,12967,106464,13013,106417,13021,106341,13105,106350,13172,106431,13173,106409,13213,106371,13234,106347,13287,106357,13341,106350,13400]]],["MMT3","R6",["Tboung Khmum"],[[106017,12147,106045,12157,106042,12145,106060,12131,106059,12111,106041,12096,106050,12090,106044,12082,106075,12083,106083,12069,106112,12076,106133,12046,106147,12055,106173,12035,106182,12008,106166,11966,106176,11965,106179,11950,106199,11969,106223,11956,106235,11967,106256,11953,106312,11965,106354,11949,106378,11954,106400,11978,106411,11975,106467,11868,106440,11857,106448,11823,106414,11766,106454,11690,106451,11671,106434,11670,106385,11697,106299,11673,106266,11721,106212,11729,106191,11754,106152,11737,106115,11743,106069,11776,106042,11778,106015,11765,106015,11727,105954,11641,105884,11677,105837,11647,105832,11625,105810,11600,105795,11607,105768,11643,105764,11667,105732,11695,105754,11694,105787,11782,105770,11787,105752,11814,105791,11868,105796,11892,105843,11898,105836,11872,105871,11862,105892,11874,105939,11878,105960,11858,105996,11858,106022,11826,105997,11885,105996,11974,105974,12009,105958,12077,105966,12107,106017,12147]]],["MRS5","R4",["Battambang","Pursat"],[[103570,13138,103623,13107,103707,13115,103717,13072,103743,13041,103772,13027,103769,13015,103746,13011,103791,12975,103794,12958,103785,12947,103796,12909,103811,12898,103835,12915,103844,12900,103863,12897,103877,12867,103905,12861,103900,12822,103865,12789,103862,12702,103834,12669,103806,12556,103770,12506,103743,12518,103693,12519,103683,12526,103686,12545,103634,12571,103611,12526,103563,12521,103523,12504,103403,12557,103362,12551,103361,12560,103326,12568,103329,12559,103308,12562,103302,12546,103285,12550,103242,12521,103237,12721,103239,12523,103183,12505,103160,12481,103137,12489,103103,12463,103072,12460,103068,12437,103021,12447,102997,12485,103002,12504,103035,12524,103039,12560,103079,12603,103091,12635,103082,12658,103089,12674,103076,12689,103060,12682,103034,12740,103040,12769,103167,12832,103221,12892,103229,12986,103292,13006,103281,13046,103459,13090,103570,13138]]],["PKB4","R2",["Takeo"],[[104911,11284,104938,11244,104981,11221,104987,11174,105018,11173,105012,11161,105027,11161,104991,11007,105031,10990,105043,10927,105029,10892,105049,10839,104970,10903,104939,10943,104937,10969,104907,10968,104889,10955,104841,11036,104803,11043,104797,11065,104810,11124,104754,11131,104760,11152,104786,11159,104764,11176,104768,11193,104749,11193,104750,11203,104788,11220,104787,11249,104839,11252,104840,11262,104889,11260,104911,11284]]],["PLN4","R4",["Battambang","Pailin"],[[102633,13114,102666,13116,102696,13102,102751,13027,102752,12965,102811,12965,102841,12953,102849,12927,102886,12903,102968,12904,103001,12868,102970,12877,102960,12852,102950,12852,102961,12819,102951,12804,102951,12751,102987,12751,103045,12730,103060,12682,103076,12689,103090,12669,103069,12649,103042,12651,103027,12639,102932,12640,102895,12585,102821,12554,102814,12514,102856,12516,102908,12436,102873,12397,102837,12412,102810,12371,102784,12401,102784,12426,102766,12456,102745,12458,102740,12482,102720,12487,102728,12512,102714,12507,102696,12520,102662,12582,102645,12585,102646,12610,102617,12615,102580,12653,102533,12653,102510,12670,102510,12692,102497,12704,102500,12740,102532,12768,102536,12784,102529,12818,102515,12823,102515,12841,102499,12854,102509,12895,102487,12946,102396,12934,102496,12953,102501,12961,102486,12981,102562,12981,102586,13023,102573,13062,102579,13074,102605,13101,102635,13106,102633,13114]]],["PMR5","R2",["Prey Veng"],[[105308,11442,105329,11451,105391,11427,105382,11399,105419,11399,105414,11392,105426,11390,105414,11380,105429,11378,105429,11358,105460,11357,105476,11342,105483,11312,105497,11314,105541,11258,105527,11242,105500,11237,105498,11209,105461,11173,105379,11220,105353,11224,105348,11175,105327,11166,105338,11138,105325,11128,105323,11107,105287,11079,105320,11026,105344,10949,105375,10907,105338,10860,105265,10897,105189,10904,105184,10952,105197,11027,105194,11088,105234,11130,105246,11189,105262,11203,105281,11252,105256,11391,105292,11419,105309,11410,105298,11432,105308,11442]]],["PNP6","R3",["Preah Sihanouk"],[[103793,10986,103911,10986,103908,10966,103934,10939,103933,10902,103918,10876,103932,10863,103923,10852,103946,10822,103922,10769,103924,10749,103957,10708,103968,10670,103953,10624,103931,10622,103922,10608,103902,10652,103857,10657,103854,10643,103868,10622,103797,10519,103784,10536,103767,10530,103732,10540,103729,10554,103716,10550,103691,10572,103697,10609,103688,10623,103698,10640,103682,10666,103643,10651,103609,10675,103577,10657,103567,10693,103545,10695,103543,10720,103580,10742,103615,10737,103619,10752,103632,10739,103660,10743,103657,10765,103672,10780,103672,10806,103700,10824,103713,10852,103703,10905,103714,10910,103718,10896,103730,10905,103738,10896,103752,10921,103796,10939,103793,10986],[103891,10939,103817,10902,103787,10916,103760,10823,103690,10745,103675,10745,103680,10726,103675,10744,103689,10744,103766,10835,103816,10820,103817,10779,103828,10779,103836,10760,103826,10752,103858,10728,103808,10731,103767,10720,103724,10741,103684,10724,103724,10741,103767,10720,103808,10731,103857,10726,103858,10734,103826,10752,103835,10760,103829,10778,103816,10781,103815,10819,103825,10824,103823,10840,103861,10857,103861,10879,103883,10905,103891,10939],[103816,10820,103766,10835,103787,10916,103817,10902,103891,10939,103882,10904,103860,10878,103862,10858,103822,10839,103825,10824,103816,10820]]],["PPR8","R5",["Banteay Meanchey"],[[103280,13969,103328,14027,103386,13935,103441,13911,103418,13844,103430,13817,103442,13817,103421,13798,103428,13796,103423,13774,103410,13777,103432,13754,103420,13744,103419,13736,103430,13736,103421,13710,103440,13690,103406,13664,103396,13645,103409,13634,103389,13621,103395,13608,103408,13612,103415,13597,103404,13589,103418,13579,103403,13569,103416,13561,103418,13530,103399,13476,103414,13463,103394,13424,103416,13367,103395,13358,103352,13382,103256,13384,103264,13397,103250,13397,103259,13403,103250,13413,103244,13404,103238,13418,103252,13417,103247,13427,103262,13433,103254,13456,103226,13452,103220,13465,103207,13461,103208,13472,103197,13466,103191,13477,103158,13487,103142,13523,103146,13543,103133,13542,103119,13569,103084,13570,103067,13636,103011,13634,103015,13685,103028,13701,103045,13701,103055,13732,103080,13741,103074,13786,103091,13788,103096,13804,103081,13807,103089,13841,103222,13863,103204,13940,103261,13953,103280,13969]]],["PPT3","R4",["Banteay Meanchey"],[[102742,13823,102749,13769,102869,13741,102913,13741,102915,13650,102929,13636,102928,13617,102923,13607,102890,13612,102871,13598,102869,13544,102884,13508,102876,13493,102852,13495,102850,13486,102736,13443,102696,13479,102358,13476,102363,13507,102334,13541,102340,13560,102365,13577,102397,13567,102421,13571,102439,13560,102480,13573,102527,13565,102563,13579,102580,13606,102626,13609,102636,13600,102657,13738,102716,13774,102732,13774,102723,13793,102742,13823],[102569,13645,102549,13640,102558,13652,102546,13676,102556,13671,102575,13695,102587,13686,102577,13696,102592,13707,102610,13692,102598,13707,102657,13738,102636,13600,102575,13630,102569,13645]]],["PTM6","R1",["Kampong Cham","Kandal","Prey Veng"],[[105196,11951,105213,11948,105214,11929,105226,11923,105264,11934,105339,11931,105401,11905,105385,11879,105320,11884,105324,11866,105284,11858,105287,11845,105268,11840,105253,11812,105233,11800,105272,11756,105270,11697,105284,11698,105284,11656,105301,11656,105280,11634,105288,11616,105278,11596,105291,11578,105287,11489,105298,11476,105294,11463,105306,11462,105308,11442,105298,11432,105309,11410,105292,11419,105256,11391,105247,11407,105152,11478,105072,11527,104949,11560,104938,11604,104970,11714,105017,11776,105008,11794,104981,11806,104986,11827,105022,11852,105103,11845,105120,11853,105143,11908,105196,11951]]],["PUK7","R5",["Siem Reap"],[[103580,13926,103593,13925,103635,13972,103686,13958,103728,13902,103728,13845,103735,13849,103742,13828,103734,13795,103681,13769,103705,13758,103812,13758,103885,13727,103856,13710,103837,13683,103785,13654,103753,13609,103788,13569,103810,13564,103777,13532,103780,13506,103798,13506,103818,13477,103790,13445,103763,13444,103764,13426,103783,13425,103779,13384,103755,13367,103756,13305,103734,13260,103717,13265,103718,13253,103682,13287,103668,13274,103647,13294,103593,13294,103580,13313,103560,13312,103554,13331,103524,13350,103464,13346,103415,13368,103394,13414,103414,13463,103399,13476,103418,13530,103416,13561,103403,13569,103418,13579,103404,13589,103415,13597,103408,13612,103395,13608,103389,13621,103409,13634,103396,13645,103401,13656,103440,13691,103421,13710,103430,13736,103419,13736,103420,13744,103432,13754,103410,13776,103423,13774,103428,13796,103421,13798,103442,13817,103430,13817,103418,13844,103431,13867,103425,13877,103475,13892,103479,13902,103556,13900,103580,13926]]],["PUS5","R4",["Pursat"],[[103790,12492,103768,12504,103806,12556,103834,12669,103862,12702,103865,12789,103900,12822,103909,12848,103913,12838,103924,12846,103932,12821,103954,12841,103957,12812,103974,12803,103996,12794,104003,12812,104016,12781,104034,12790,104054,12784,104061,12796,104066,12783,104089,12802,104094,12783,104109,12786,104110,12772,104111,12785,104120,12781,104108,12748,104116,12739,104127,12745,104121,12720,104128,12738,104141,12740,104128,12730,104121,12693,104132,12695,104129,12682,104135,12697,104156,12693,104155,12657,104145,12657,104173,12638,104185,12606,104180,12592,104187,12606,104209,12574,104246,12570,104261,12558,104285,12561,104322,12534,104386,12509,104380,12456,104393,12420,104353,12399,104339,12355,104314,12326,104284,12323,104263,12299,104211,12283,104180,12241,104171,12196,104075,12266,104057,12302,104025,12312,104029,12341,104012,12354,103997,12389,103969,12353,103938,12410,103905,12381,103889,12382,103851,12441,103797,12459,103804,12473,103790,12492],[104329,12545,104389,12521,104322,12544,104329,12545],[104092,12809,104084,12806,104091,12822,104092,12809]]],["PVH3","R8",["Preah Vihear"],[[104996,14170,105147,14095,105183,14096,105218,14058,105254,14058,105283,14036,105312,14045,105341,14079,105390,14089,105406,14111,105454,14102,105474,14121,105558,14160,105586,14138,105585,14149,105600,14148,105616,14126,105620,14135,105634,14131,105632,14108,105645,14097,105658,14120,105704,14087,105724,14109,105737,14094,105786,14084,105793,14024,105899,13937,105869,13922,105711,13917,105701,13903,105714,13871,105697,13862,105666,13875,105620,13857,105581,13888,105528,13853,105519,13826,105529,13806,105524,13765,105565,13708,105577,13653,105563,13543,105566,13490,105541,13452,105524,13433,105359,13364,105279,13274,105191,13229,105143,13164,104966,13055,104946,13064,104913,13103,104877,13170,104875,13219,104903,13283,104892,13309,104776,13302,104743,13314,104646,13271,104565,13251,104573,13383,104634,13443,104649,13467,104650,13495,104683,13529,104674,13535,104616,13505,104597,13524,104552,13526,104533,13545,104410,13556,104402,13598,104424,13614,104440,13669,104428,13680,104428,13721,104408,13751,104414,13768,104394,13781,104384,13809,104358,13814,104396,13864,104398,13890,104418,13892,104407,13906,104426,13936,104419,14006,104438,14069,104455,14086,104495,14057,104534,14002,104610,13992,104708,13953,104792,13943,104793,13971,104807,13986,104793,13994,104783,14031,104829,14081,104867,14082,104918,14105,104956,14078,104959,14053,104985,14029,104985,14083,105006,14132,104996,14170]]],["RTK4","R7",["Ratanakiri"],[[107448,14528,107465,14617,107492,14622,107519,14648,107526,14682,107556,14686,107549,14658,107560,14623,107517,14585,107532,14546,107507,14508,107514,14498,107489,14407,107461,14406,107450,14419,107440,14382,107409,14363,107408,14347,107391,14326,107407,14298,107410,14265,107400,14249,107408,14236,107345,14136,107295,14124,107233,14044,107184,14001,107164,13998,107168,13973,107155,13935,107167,13915,107151,13893,107163,13861,107159,13827,107173,13826,107150,13784,107137,13783,107139,13762,107118,13760,107079,13722,107091,13696,107087,13660,107079,13655,107085,13629,107095,13611,107135,13604,107142,13495,107240,13418,107230,13407,107240,13401,107235,13337,107189,13308,107163,13309,107145,13331,107106,13308,107078,13321,107070,13300,107090,13273,107094,13242,107083,13230,107084,13205,107048,13173,107005,13188,106980,13178,106866,13175,106777,13199,106608,13323,106608,13342,106625,13346,106628,13357,106622,13388,106604,13407,106613,13428,106600,13437,106570,13520,106552,13545,106530,13553,106531,13670,106586,13683,106618,13703,106663,13779,106653,13810,106664,13829,106633,13866,106637,13889,106625,13908,106615,13993,106655,13986,106668,13997,106702,13996,106756,14026,106788,14073,106751,14172,106760,14235,106747,14361,106756,14387,106770,14381,106798,14326,106834,14311,106839,14293,106850,14293,106868,14318,106894,14313,106895,14334,106967,14314,106979,14335,106971,14340,106977,14360,106996,14355,107015,14397,107046,14416,107038,14447,107077,14426,107079,14403,107094,14392,107121,14397,107151,14422,107164,14415,107194,14443,107207,14488,107238,14478,107258,14492,107261,14542,107276,14541,107282,14570,107299,14588,107340,14585,107376,14540,107448,14528]]],["SMR5","R8",["Oddar Meanchey"],[[103333,14351,103339,14360,103367,14352,103402,14358,103399,14370,103420,14383,103428,14335,103451,14290,103500,14288,103533,14207,103560,14191,103631,14109,103664,14101,103756,14122,103787,14100,103801,14107,103803,14122,103829,14129,103830,13966,103672,13960,103635,13972,103593,13925,103568,13917,103568,13905,103556,13909,103556,13900,103549,13906,103538,13895,103531,13904,103520,13895,103479,13902,103441,13877,103439,13916,103386,13935,103328,14027,103265,13955,103219,13950,103204,13938,103170,13997,103194,14024,103186,14053,103211,14110,103110,14116,103082,14141,103032,14250,103057,14285,103124,14303,103141,14326,103154,14314,103170,14335,103219,14324,103265,14351,103333,14351]]],["SNL6","R7",["Kratie"],[[106320,12421,106368,12464,106361,12503,106374,12513,106564,12408,106521,12380,106499,12351,106433,12350,106434,12331,106408,12314,106408,12302,106408,12314,106434,12331,106433,12350,106499,12351,106520,12380,106564,12408,106611,12312,106731,12272,106686,12179,106647,12172,106593,12183,106559,12162,106568,12111,106646,12022,106671,12022,106669,11978,106655,11990,106650,11982,106660,11965,106643,11975,106635,11961,106626,11975,106530,11969,106536,11975,106522,11980,106492,11969,106456,11989,106433,11972,106412,11973,106409,12033,106425,12042,106433,12076,106491,12090,106487,12108,106509,12110,106524,12089,106564,12109,106522,12089,106509,12110,106485,12107,106491,12132,106481,12145,106461,12154,106421,12145,106322,12206,106316,12212,106338,12225,106344,12279,106367,12291,106344,12279,106338,12225,106316,12212,106421,12145,106461,12154,106481,12145,106491,12132,106481,12117,106491,12090,106433,12076,106426,12042,106409,12032,106411,11975,106400,11978,106378,11954,106353,11949,106312,11965,106255,11953,106235,11967,106219,11958,106228,11972,106220,11986,106232,11980,106239,12003,106263,12006,106253,12020,106271,12035,106245,12056,106253,12067,106245,12085,106259,12097,106252,12110,106275,12127,106277,12147,106299,12150,106301,12161,106280,12199,106208,12195,106172,12270,106141,12277,106180,12436,106147,12457,106160,12463,106157,12485,106171,12499,106201,12473,106271,12468,106320,12421]]],["SRA5","R3",["Kampong Speu","Kampot","Koh Kong","Preah Sihanouk"],[[103725,11566,103747,11576,103777,11561,103799,11578,103819,11618,103861,11573,103914,11551,103938,11516,104002,11530,104039,11495,104112,11511,104192,11480,104248,11529,104258,11528,104261,11511,104290,11509,104308,11482,104245,11462,104202,11401,104210,11373,104186,11382,104154,11367,104133,11310,104103,11320,104086,11366,104050,11386,104062,11369,104040,11329,104051,11270,104021,11208,104041,11207,104044,11174,104162,11146,104201,11099,104196,11080,104207,11070,104223,10996,104187,10987,104175,10997,104163,10981,104088,10984,104070,11028,104022,11009,104017,11020,103996,11020,103916,10956,103911,10986,103793,10986,103796,10939,103752,10921,103738,10896,103730,10905,103719,10895,103658,10998,103665,11023,103648,11052,103660,11059,103660,11080,103623,11089,103609,11078,103552,11168,103514,11169,103474,11144,103442,11101,103466,11105,103469,11094,103450,11074,103411,10962,103425,10892,103408,10893,103387,10876,103368,10880,103353,10865,103348,10886,103311,10915,103258,10924,103217,10895,103212,10881,103183,10871,103157,10913,103183,10934,103175,10962,103238,10989,103225,11009,103218,11058,103257,11061,103307,11163,103282,11197,103335,11230,103338,11241,103362,11229,103359,11244,103373,11252,103366,11268,103389,11276,103478,11389,103503,11364,103538,11352,103538,11376,103575,11404,103575,11416,103602,11419,103641,11448,103629,11465,103629,11510,103647,11547,103685,11554,103702,11546,103725,11566],[104299,11306,104358,11306,104346,11267,104330,11256,104341,11215,104325,11158,104338,11138,104312,11105,104269,11097,104254,11211,104258,11246,104274,11264,104258,11246,104254,11212,104269,11098,104232,11094,104222,11133,104211,11136,104208,11183,104195,11184,104185,11258,104213,11278,104180,11283,104132,11310,104153,11366,104186,11383,104296,11327,104299,11296,104281,11291,104274,11264,104281,11289,104299,11295,104299,11306],[103186,10833,103196,10821,103177,10817,103166,10831,103186,10833],[104232,11094,104187,11107,104160,11147,104038,11179,104040,11208,104022,11205,104052,11271,104041,11333,104062,11369,104050,11386,104086,11365,104103,11320,104119,11322,104160,11291,104213,11278,104185,11258,104195,11184,104208,11184,104211,11136,104222,11133,104232,11094]]],["SRP1","R5",["Siem Reap"],[[103830,13966,104113,13968,104111,13913,104097,13890,104116,13788,104078,13770,104113,13723,104090,13676,104101,13611,104080,13601,104075,13570,104119,13501,104102,13450,104054,13447,104062,13323,104077,13309,104027,13254,104027,13165,103942,13210,103734,13260,103756,13306,103753,13361,103779,13384,103783,13425,103764,13426,103763,13444,103790,13445,103818,13477,103798,13506,103780,13506,103777,13532,103810,13564,103788,13569,103753,13609,103785,13654,103837,13683,103856,13710,103885,13727,103812,13758,103705,13758,103681,13769,103734,13795,103742,13828,103735,13849,103728,13845,103728,13902,103681,13961,103830,13966]]],["STR3","R7",["Stung Treng"],[[106337,14444,106414,14453,106441,14489,106435,14523,106479,14517,106460,14541,106462,14554,106512,14589,106543,14593,106571,14525,106565,14500,106601,14508,106631,14444,106663,14449,106663,14438,106716,14422,106730,14435,106757,14400,106747,14361,106760,14235,106751,14172,106788,14073,106756,14026,106702,13996,106668,13997,106655,13986,106615,13993,106625,13908,106637,13889,106633,13866,106664,13829,106653,13810,106662,13775,106618,13703,106586,13683,106531,13670,106530,13553,106552,13545,106570,13520,106600,13437,106613,13428,106604,13407,106622,13388,106625,13346,106608,13342,106611,13326,106601,13319,106557,13351,106514,13354,106490,13380,106418,13418,106338,13399,106266,13406,106220,13361,106110,13366,106082,13351,106085,13335,106032,13271,106023,13226,106005,13215,105968,13230,105946,13150,105863,13114,105802,13132,105744,13182,105698,13205,105658,13206,105589,13230,105587,13251,105549,13278,105552,13409,105538,13450,105566,13490,105563,13543,105577,13653,105565,13708,105524,13765,105529,13806,105519,13826,105528,13853,105581,13888,105620,13857,105666,13875,105697,13862,105715,13877,105701,13908,105725,13920,105869,13922,105899,13937,106104,13915,106102,13991,106120,13994,106137,14017,106169,14020,106188,14063,106121,14110,106110,14186,106058,14198,106036,14228,106025,14310,106004,14312,105997,14324,106001,14372,106028,14345,106066,14352,106080,14337,106082,14365,106104,14376,106122,14357,106145,14372,106160,14354,106187,14351,106204,14372,106218,14366,106238,14399,106238,14428,106252,14444,106241,14463,106254,14488,106266,14473,106294,14468,106315,14441,106337,14444]]],["STT4","R6",["Kampong Cham"],[[105600,12494,105673,12490,105735,12500,105768,12401,105776,12343,105771,12315,105742,12300,105745,12287,105721,12277,105611,12301,105583,12297,105544,12254,105538,12166,105423,12188,105377,12111,105351,12101,105315,12141,105199,12212,105195,12265,105167,12300,105170,12330,105150,12336,105130,12365,105162,12382,105168,12400,105190,12392,105264,12400,105278,12383,105317,12383,105331,12358,105346,12357,105365,12366,105374,12413,105403,12468,105399,12487,105413,12481,105441,12494,105453,12476,105477,12468,105474,12459,105484,12464,105498,12450,105524,12456,105547,12492,105600,12494]]],["SVA7","R2",["Prey Veng"],[[105321,11776,105387,11758,105386,11690,105406,11680,105441,11714,105488,11718,105519,11683,105517,11670,105500,11661,105557,11662,105606,11599,105657,11602,105653,11649,105662,11671,105647,11692,105672,11711,105714,11710,105721,11724,105732,11695,105764,11667,105768,11643,105810,11598,105746,11588,105743,11578,105689,11561,105677,11534,105685,11509,105665,11487,105669,11455,105656,11425,105590,11485,105548,11454,105540,11460,105511,11449,105502,11416,105477,11400,105473,11375,105456,11373,105457,11360,105429,11358,105429,11378,105414,11380,105426,11390,105414,11392,105419,11399,105382,11399,105391,11427,105329,11451,105308,11442,105304,11467,105293,11464,105293,11557,105278,11601,105288,11616,105280,11634,105301,11656,105284,11656,105284,11698,105270,11697,105269,11739,105272,11756,105319,11732,105321,11776]]],["SVR4","R2",["Svay Rieng"],[[105806,11599,105814,11584,105830,11590,105816,11583,105818,11568,105862,11566,105881,11546,105885,11484,105875,11462,105903,11447,105901,11429,105874,11406,105871,11374,105885,11361,105865,11287,105908,11287,105911,11241,105935,11213,105897,11168,105829,11156,105848,11078,105891,11050,105869,11025,105851,11026,105844,11008,105851,10999,105823,10983,105805,10999,105766,11000,105782,11037,105782,11024,105776,11033,105730,11026,105667,10988,105613,10974,105608,10996,105580,11008,105604,11052,105606,11091,105636,11121,105616,11142,105606,11199,105633,11267,105669,11265,105652,11321,105652,11400,105669,11455,105665,11487,105685,11509,105677,11534,105693,11565,105743,11578,105746,11588,105806,11599]]],["TAK2","R2",["Takeo"],[[104686,11142,104725,11144,104754,11116,104757,11131,104810,11124,104797,11065,104803,11043,104841,11036,104889,10955,104907,10968,104937,10969,104939,10943,104964,10912,104890,10913,104883,10895,104804,10894,104804,10866,104755,10853,104753,10867,104690,10874,104658,10906,104585,10886,104522,10894,104541,10930,104542,10964,104523,11024,104500,11058,104487,11060,104488,11071,104455,11058,104455,11070,104432,11082,104410,11078,104410,11138,104460,11123,104514,11131,104539,11107,104636,11078,104685,11090,104686,11142]]],["TKM2","R6",["Kampong Cham","Prey Veng","Tboung Khmum"],[[105574,12292,105611,12301,105721,12277,105746,12259,105830,12258,105845,12204,105865,12223,105894,12210,105931,12222,105947,12197,105993,12202,105994,12191,105985,12190,105994,12179,106010,12182,106019,12162,106017,12147,105966,12107,105958,12077,105974,12009,105996,11974,105997,11885,106022,11826,105996,11858,105960,11858,105939,11878,105892,11874,105871,11862,105836,11872,105843,11898,105803,11897,105752,11814,105770,11787,105787,11783,105756,11698,105732,11695,105721,11724,105714,11710,105672,11711,105651,11697,105652,11675,105662,11671,105653,11602,105600,11602,105555,11663,105500,11661,105517,11670,105519,11683,105486,11719,105479,11710,105441,11714,105406,11680,105386,11690,105387,11758,105321,11776,105319,11732,105270,11756,105233,11796,105267,11840,105287,11845,105284,11858,105324,11866,105320,11884,105385,11879,105401,11905,105423,11897,105459,11919,105471,12009,105485,12038,105492,12024,105529,12031,105547,12051,105530,12103,105535,12210,105546,12260,105574,12292]]],["TPG2","R3",["Kampong Speu"],[[104200,12077,104220,12015,104258,11996,104256,11949,104267,11912,104312,11879,104325,11854,104323,11827,104376,11768,104465,11756,104488,11735,104516,11734,104553,11742,104595,11791,104622,11806,104730,11815,104748,11792,104692,11655,104626,11660,104609,11652,104609,11629,104578,11601,104539,11630,104509,11580,104498,11575,104453,11599,104427,11585,104418,11569,104427,11563,104386,11563,104371,11579,104304,11608,104274,11573,104301,11550,104294,11500,104281,11516,104261,11511,104258,11528,104248,11529,104192,11480,104112,11511,104039,11495,104002,11530,103938,11516,103911,11553,103861,11573,103818,11619,103795,11623,103802,11678,103774,11721,103783,11751,103774,11774,103793,11791,103784,11849,103831,11836,103875,11849,103873,11862,103892,11885,103921,11898,103917,11931,103943,11944,103974,11935,103993,11902,104019,11901,104042,11922,104059,11921,104050,11957,104073,11969,104078,11984,104088,11982,104093,12039,104150,12051,104181,12038,104200,12077]]],["VVG1","R4",["Battambang","Pursat"],[[102821,12554,102895,12585,102932,12640,103027,12639,103083,12660,103091,12635,103079,12604,103039,12560,103035,12524,103006,12508,102997,12485,103021,12447,103067,12437,103072,12460,103103,12463,103137,12489,103160,12481,103183,12505,103228,12527,103249,12519,103285,12550,103302,12546,103308,12562,103329,12559,103325,12568,103361,12560,103362,12551,103403,12557,103523,12504,103563,12521,103611,12526,103634,12571,103686,12545,103683,12526,103693,12519,103743,12518,103790,12492,103804,12473,103797,12459,103851,12441,103889,12382,103905,12381,103938,12410,103969,12353,103997,12389,104012,12354,104029,12341,104025,12312,104057,12302,104094,12249,104176,12196,104185,12106,104200,12077,104181,12038,104150,12051,104093,12039,104088,11982,104078,11984,104073,11969,104050,11957,104061,11922,104042,11922,104019,11901,103993,11902,103974,11935,103940,11943,103917,11931,103921,11898,103892,11885,103873,11862,103875,11849,103860,11843,103789,11931,103757,11926,103741,11940,103713,11929,103695,11942,103697,11963,103637,11986,103628,11995,103634,12014,103605,12024,103584,12053,103537,12085,103538,12095,103507,12106,103490,12099,103474,12116,103433,12087,103392,12108,103381,12089,103387,12072,103364,12061,103364,12031,103330,12019,103312,11986,103290,11980,103268,11988,103253,11973,103230,11975,103224,11957,103199,11963,103160,11944,103115,11947,102973,12002,102798,12014,102779,12022,102770,12074,102736,12108,102704,12172,102718,12225,102725,12363,102741,12386,102785,12400,102810,12371,102837,12412,102873,12397,102908,12436,102856,12516,102814,12514,102821,12554]]]],"provinces":[["Banteay Meanchey",[[103032,14250,103082,14141,103110,14116,103211,14110,103186,14053,103194,14024,103170,13997,103204,13938,103265,13955,103328,14027,103386,13935,103439,13916,103443,13899,103418,13844,103430,13817,103442,13817,103421,13798,103423,13774,103410,13777,103432,13754,103420,13744,103430,13736,103421,13710,103440,13691,103401,13656,103409,13634,103389,13621,103395,13608,103408,13612,103415,13597,103404,13589,103418,13579,103403,13569,103416,13561,103418,13530,103399,13476,103414,13463,103394,13424,103415,13365,103395,13358,103352,13382,103221,13387,103166,13412,103030,13397,103002,13376,102989,13379,102984,13361,102922,13365,102745,13412,102688,13380,102687,13479,102358,13476,102363,13507,102334,13541,102365,13577,102439,13560,102480,13573,102527,13565,102563,13579,102580,13606,102636,13600,102657,13738,102732,13774,102723,13793,102766,13856,102783,13933,102867,14004,102911,14017,102901,14083,102940,14148,102930,14177,102939,14195,102956,14197,102962,14212,102999,14214,103032,14238,103032,14250],[102569,13645,102549,13640,102558,13652,102546,13676,102556,13671,102575,13695,102587,13686,102577,13696,102592,13707,102610,13692,102598,13707,102657,13738,102636,13600,102575,13630,102569,13645]]],["Battambang",[[102771,13404,102922,13365,102984,13361,102989,13379,103002,13376,103030,13397,103176,13411,103221,13387,103352,13382,103395,13358,103417,13369,103464,13346,103524,13350,103593,13294,103647,13294,103668,13274,103682,13287,103705,13270,103685,13217,103704,13171,103708,13087,103743,13041,103772,13025,103741,13008,103718,12973,103732,12932,103701,12915,103696,12870,103633,12845,103631,12823,103646,12815,103619,12767,103623,12721,103636,12702,103619,12677,103645,12665,103650,12642,103636,12629,103632,12597,103643,12578,103622,12561,103611,12526,103512,12504,103403,12557,103362,12551,103326,12568,103329,12559,103308,12562,103302,12546,103285,12550,103242,12521,103237,12721,103239,12523,103183,12505,103160,12481,103137,12489,103103,12463,103072,12460,103067,12437,103021,12447,102997,12485,102969,12448,102942,12430,102903,12433,102873,12397,102837,12412,102810,12371,102784,12401,102766,12456,102745,12458,102740,12482,102720,12487,102728,12512,102714,12507,102696,12520,102662,12582,102645,12585,102646,12610,102617,12615,102580,12653,102538,12652,102518,12664,102667,12690,102753,12749,102751,13027,102696,13102,102635,13115,102579,13074,102586,13023,102562,12981,102486,12981,102530,13002,102494,13013,102460,13082,102434,13091,102399,13157,102367,13263,102349,13277,102360,13314,102345,13347,102362,13425,102357,13475,102687,13479,102688,13380,102745,13412,102771,13404],[102898,13287,102866,13282,102855,13297,102849,13280,102855,13297,102868,13282,102912,13292,102912,13267,102862,13257,102871,13236,102862,13257,102912,13267,102912,13292,102933,13292,102931,13261,102901,13209,102871,13236,102836,13229,102857,13255,102849,13278,102857,13255,102836,13229,102862,13237,102901,13210,102931,13261,102933,13292,102898,13287],[102596,13361,102496,13360,102688,13362,102596,13361]]],["Kampong Cham",[[105600,12494,105735,12500,105768,12401,105774,12327,105742,12300,105745,12287,105721,12277,105611,12301,105583,12297,105555,12274,105538,12233,105530,12103,105547,12051,105529,12031,105492,12024,105485,12038,105475,12021,105470,11947,105455,11914,105466,11902,105447,11835,105418,11827,105405,11846,105391,11839,105363,11857,105344,11854,105328,11871,105284,11858,105287,11845,105267,11840,105252,11812,105157,11761,105165,11744,105150,11734,105102,11734,105088,11750,105049,11752,105050,11792,105065,11817,105039,11850,105004,11855,104991,11880,104963,11857,104955,11875,104918,11809,104855,11833,104833,11824,104837,11869,104820,11896,104829,11938,104860,11983,104885,11988,104895,12018,104889,12060,104869,12073,104902,12158,104900,12201,104884,12207,104889,12223,104872,12239,104918,12263,104963,12257,104971,12266,105011,12220,105100,12222,105100,12207,105114,12204,105145,12220,105193,12189,105202,12200,105195,12265,105172,12285,105170,12330,105150,12336,105130,12365,105162,12382,105168,12400,105190,12392,105264,12400,105278,12383,105317,12383,105331,12358,105346,12357,105365,12366,105403,12468,105399,12487,105413,12481,105441,12494,105498,12450,105524,12456,105547,12492,105600,12494]]],["Kampong Chhnang",[[104627,12607,104744,12551,104820,12531,104828,12521,104815,12486,104841,12474,104828,12467,104843,12450,104836,12442,104862,12430,104867,12411,104861,12371,104895,12395,104894,12343,104862,12325,104851,12286,104874,12232,104888,12224,104884,12207,104900,12202,104902,12158,104869,12073,104889,12060,104895,12018,104885,11988,104860,11983,104832,11945,104821,11886,104810,11894,104764,11881,104781,11838,104705,11809,104622,11806,104553,11742,104488,11735,104465,11756,104376,11768,104336,11809,104312,11879,104266,11914,104258,11996,104217,12020,104185,12106,104185,12153,104225,12154,104269,12130,104319,12141,104456,12124,104468,12127,104461,12135,104472,12148,104511,12156,104517,12205,104499,12256,104399,12253,104391,12290,104369,12295,104365,12338,104338,12354,104353,12399,104393,12420,104380,12456,104389,12512,104478,12514,104514,12459,104570,12425,104569,12437,104579,12414,104571,12446,104520,12492,104583,12451,104595,12460,104595,12485,104510,12526,104518,12566,104627,12607],[104403,12532,104428,12525,104391,12520,104390,12547,104403,12532],[104404,12545,104442,12523,104404,12532,104396,12544,104404,12545],[104432,12522,104448,12512,104419,12522,104432,12522],[104648,12347,104580,12370,104632,12351,104611,12268,104558,12321,104580,12370,104558,12321,104611,12268,104632,12351,104654,12345,104666,12324,104646,12269,104666,12324,104648,12347],[104625,12266,104625,12257,104634,12262,104625,12257,104625,12266],[104406,12254,104397,12133,104319,12141,104268,12131,104225,12155,104185,12153,104171,12177,104180,12242,104211,12283,104264,12300,104283,12323,104314,12326,104339,12354,104365,12338,104370,12292,104391,12290,104390,12264,104406,12254],[104406,12254,104499,12256,104517,12205,104511,12156,104472,12148,104466,12126,104398,12133,104406,12254]]],["Kampong Speu",[[104200,12077,104220,12015,104258,11996,104267,11912,104312,11879,104323,11827,104376,11768,104465,11756,104488,11735,104533,11737,104622,11806,104705,11809,104733,11827,104751,11821,104687,11641,104656,11436,104678,11422,104690,11437,104703,11429,104720,11439,104792,11420,104711,11321,104686,11170,104685,11090,104635,11078,104539,11107,104515,11131,104429,11128,104398,11148,104369,11132,104342,11140,104312,11105,104269,11097,104254,11211,104258,11246,104274,11264,104258,11246,104254,11212,104269,11098,104232,11094,104222,11133,104211,11136,104208,11183,104195,11184,104185,11258,104213,11278,104132,11309,104153,11366,104186,11383,104296,11327,104299,11296,104281,11291,104274,11264,104281,11291,104299,11296,104296,11327,104190,11382,104153,11366,104133,11310,104103,11320,104086,11366,104050,11386,104041,11435,104065,11459,104053,11495,104025,11501,104002,11530,103938,11516,103911,11553,103861,11573,103818,11619,103795,11623,103802,11678,103774,11721,103783,11751,103774,11774,103793,11791,103784,11849,103831,11836,103875,11849,103892,11885,103921,11898,103917,11931,103943,11944,103974,11935,103993,11902,104019,11901,104042,11922,104059,11921,104050,11957,104088,11982,104093,12039,104150,12051,104181,12038,104200,12077],[104232,11094,104187,11107,104160,11147,104038,11179,104040,11208,104022,11205,104052,11271,104041,11333,104062,11369,104050,11386,104086,11365,104103,11320,104213,11278,104185,11258,104195,11184,104208,11184,104211,11136,104222,11133,104232,11094]]],["Kampong Thom",[[105538,13450,105552,13409,105549,13278,105587,13251,105605,13152,105647,13112,105631,13059,105649,13007,105643,12982,105678,12954,105655,12920,105690,12866,105671,12832,105685,12811,105676,12780,105697,12748,105691,12722,105713,12693,105735,12500,105547,12492,105524,12456,105498,12450,105441,12494,105413,12481,105399,12487,105403,12468,105365,12366,105346,12357,105331,12358,105317,12383,105278,12383,105264,12400,105190,12392,105168,12400,105162,12382,105130,12365,105150,12336,105170,12330,105172,12285,105195,12265,105202,12200,105193,12189,105145,12220,105114,12204,105100,12207,105100,12222,105011,12220,104971,12266,104963,12257,104918,12263,104872,12239,104853,12304,104862,12325,104894,12343,104900,12370,104891,12400,104883,12381,104861,12371,104867,12411,104862,12430,104836,12442,104843,12450,104828,12467,104841,12474,104815,12486,104828,12521,104820,12531,104744,12551,104627,12607,104519,12568,104501,12520,104487,12530,104501,12532,104495,12540,104456,12525,104414,12550,104431,12533,104411,12539,104401,12557,104410,12564,104453,12543,104480,12546,104487,12561,104446,12598,104465,12615,104477,12670,104477,12704,104451,12740,104405,12759,104310,12733,104222,12744,104210,12784,104269,12866,104360,12901,104381,12945,104423,12986,104457,13001,104452,13036,104466,13048,104479,13176,104549,13207,104565,13251,104646,13271,104743,13314,104776,13302,104892,13309,104903,13283,104875,13219,104878,13168,104934,13076,104974,13056,105148,13168,105191,13229,105279,13274,105359,13364,105524,13433,105538,13450]]],["Kampot",[[104397,11147,104410,11138,104410,11078,104432,11082,104455,11070,104455,11058,104488,11071,104523,11024,104542,10964,104541,10930,104522,10894,104585,10886,104632,10905,104673,10899,104707,10839,104706,10807,104727,10781,104704,10765,104702,10740,104671,10696,104674,10621,104710,10618,104718,10534,104648,10540,104646,10529,104589,10530,104583,10504,104559,10493,104551,10457,104518,10441,104499,10405,104479,10431,104458,10427,104463,10414,104416,10444,104426,10457,104416,10474,104401,10470,104408,10483,104399,10487,104422,10493,104413,10520,104385,10542,104379,10575,104293,10576,104276,10591,104266,10550,104246,10571,104214,10571,104217,10558,104198,10558,104180,10540,104168,10550,104145,10529,104166,10554,104145,10564,104099,10547,104050,10548,103995,10572,103986,10560,103990,10575,103940,10588,103921,10607,103931,10622,103953,10624,103968,10670,103957,10708,103924,10747,103922,10769,103946,10822,103923,10852,103932,10863,103918,10876,103933,10902,103934,10939,103916,10955,103996,11020,104017,11020,104022,11009,104073,11029,104059,11061,104077,11073,104071,11148,104053,11171,104158,11149,104186,11108,104215,11094,104307,11103,104341,11140,104369,11132,104397,11147]]],["Kandal",[[104781,11880,104814,11893,104837,11869,104833,11824,104855,11833,104910,11807,104940,11834,104955,11875,104963,11857,104991,11880,105004,11855,105039,11850,105067,11812,105050,11792,105049,11752,105088,11750,105102,11734,105160,11736,105157,11708,105134,11699,105121,11670,105132,11651,105103,11624,105113,11570,105134,11549,105128,11535,105199,11523,105237,11462,105270,11449,105279,11458,105297,11425,105256,11391,105281,11252,105246,11189,105234,11130,105194,11088,105189,10904,105155,10923,105102,10921,105118,10947,105112,10962,105080,10955,105079,10936,105054,10930,105036,10899,105043,10927,105031,10990,104991,11007,105027,11161,105012,11161,105018,11173,104987,11174,104981,11221,104934,11251,104938,11328,104871,11352,104853,11342,104801,11353,104755,11337,104733,11351,104793,11424,104780,11416,104773,11431,104768,11421,104720,11439,104703,11429,104690,11437,104678,11422,104656,11436,104687,11641,104751,11800,104751,11821,104737,11826,104782,11839,104764,11881,104781,11880],[104855,11677,104840,11716,104823,11715,104814,11674,104749,11664,104735,11582,104713,11574,104728,11544,104768,11519,104763,11492,104746,11484,104744,11455,104759,11451,104777,11467,104774,11458,104805,11432,104822,11444,104831,11431,104873,11422,104881,11436,104923,11429,104921,11484,104947,11494,104976,11462,105029,11465,105050,11482,105029,11484,105026,11516,105042,11539,104976,11546,104946,11563,104932,11622,104968,11711,104947,11733,104917,11736,104900,11672,104855,11677]]],["Kep",[[104398,10526,104413,10520,104422,10493,104399,10487,104408,10483,104401,10470,104416,10474,104426,10457,104416,10446,104389,10452,104351,10496,104317,10477,104289,10478,104286,10516,104265,10552,104276,10591,104293,10576,104379,10575,104398,10526],[104323,10444,104332,10433,104315,10433,104323,10444]]],["Koh Kong",[[103199,11963,103224,11957,103230,11975,103253,11973,103268,11988,103312,11986,103330,12019,103364,12031,103364,12061,103387,12072,103381,12089,103392,12108,103433,12087,103471,12116,103492,12098,103507,12106,103535,12096,103605,12024,103634,12014,103637,11986,103697,11963,103696,11940,103719,11928,103741,11940,103757,11926,103789,11931,103858,11843,103828,11836,103784,11849,103793,11791,103774,11774,103783,11751,103774,11721,103802,11678,103795,11623,103818,11619,103861,11573,103911,11553,103938,11516,104002,11530,104025,11501,104056,11490,104063,11456,103976,11389,103852,11224,103887,11157,103840,11096,103846,11072,103792,11041,103796,10939,103752,10921,103738,10896,103706,10906,103658,10998,103665,11023,103648,11052,103660,11059,103660,11080,103623,11089,103609,11078,103549,11168,103501,11165,103442,11101,103466,11105,103469,11094,103450,11074,103411,10962,103425,10892,103387,10876,103368,10880,103353,10865,103348,10886,103311,10915,103258,10924,103212,10881,103183,10872,103182,10857,103153,10874,103142,10862,103122,10871,103130,10895,103098,10917,103096,10939,103082,10940,103097,10941,103108,10963,103107,11021,103088,11079,103108,11083,103115,11122,103087,11210,103074,11224,103046,11223,103071,11239,103070,11286,103093,11285,103092,11300,103145,11324,103134,11350,103108,11342,103096,11351,103091,11400,103071,11418,103074,11432,103064,11420,103066,11432,103042,11444,103019,11421,103005,11434,103014,11458,102986,11515,102951,11548,102929,11626,102906,11645,102915,11653,102904,11769,102834,11856,102816,11933,102784,11977,102776,12014,102779,12022,102973,12002,103121,11945,103160,11944,103199,11963],[102982,11418,102987,11407,103017,11417,103035,11376,103028,11347,103044,11306,103017,11243,102989,11255,102992,11272,102980,11276,102990,11318,102970,11394,102982,11418],[103186,10833,103196,10821,103177,10817,103166,10831,103186,10833],[103084,10898,103091,10889,103067,10890,103073,10906,103084,10898],[103081,10937,103069,10926,103080,10945,103081,10937]]],["Kratie",[[106218,13361,106238,13369,106241,13388,106266,13406,106350,13400,106357,13341,106347,13287,106371,13234,106409,13213,106431,13173,106350,13172,106341,13105,106417,13021,106463,13013,106527,12977,106612,12908,106609,12857,106593,12832,106542,12787,106503,12780,106428,12717,106403,12676,106359,12529,106497,12438,106564,12408,106499,12351,106433,12350,106434,12331,106408,12314,106408,12302,106408,12314,106434,12331,106433,12350,106499,12351,106564,12408,106611,12312,106731,12272,106686,12179,106647,12172,106593,12183,106559,12162,106568,12111,106646,12022,106671,12022,106669,11978,106655,11990,106650,11982,106658,11964,106643,11975,106635,11961,106626,11975,106530,11969,106536,11975,106522,11980,106492,11969,106456,11989,106433,11972,106412,11973,106409,12033,106425,12042,106433,12076,106491,12090,106487,12108,106509,12110,106524,12089,106564,12109,106522,12089,106509,12110,106485,12107,106491,12132,106481,12145,106461,12154,106421,12145,106322,12206,106316,12212,106338,12225,106344,12279,106367,12291,106344,12279,106338,12225,106316,12212,106421,12145,106461,12154,106481,12145,106491,12090,106433,12076,106426,12042,106409,12032,106411,11975,106354,11949,106312,11965,106256,11953,106235,11967,106223,11956,106199,11969,106179,11950,106166,11966,106182,12008,106173,12035,106147,12055,106133,12046,106112,12076,106083,12069,106075,12083,106044,12082,106060,12131,106042,12145,106045,12157,106017,12146,106011,12181,105985,12190,105993,12202,105948,12197,105931,12222,105894,12210,105865,12223,105852,12202,105836,12220,105830,12258,105746,12259,105721,12274,105745,12287,105745,12305,105771,12316,105773,12373,105734,12493,105713,12693,105691,12722,105697,12748,105676,12780,105685,12811,105671,12832,105690,12866,105655,12920,105677,12956,105642,12983,105649,13007,105631,13059,105647,13112,105605,13152,105589,13230,105698,13205,105799,13134,105858,13114,105946,13150,105968,13230,106005,13215,106017,13224,106069,13151,106050,13108,106047,13034,106021,12973,106088,12972,106175,12945,106252,12952,106253,13150,106285,13183,106294,13215,106225,13319,106218,13361],[106669,11978,106671,12022,106646,12022,106568,12111,106560,12162,106593,12183,106685,12179,106736,12271,106802,12191,106791,12115,106799,12084,106715,11972,106716,11938,106708,11968,106684,11965,106669,11978],[106025,13217,106131,13219,106017,13224,106032,13271,106085,13335,106082,13351,106133,13369,106218,13361,106227,13315,106291,13229,106290,13192,106275,13184,106222,13195,106211,13185,106192,13194,106170,13162,106146,13151,106170,13162,106192,13194,106211,13185,106222,13195,106275,13184,106290,13192,106252,13150,106252,12952,106175,12944,106086,12971,106022,12973,106047,13036,106050,13110,106068,13147,106025,13217]]],["Mondulkiri",[[106350,13400,106423,13415,106490,13380,106514,13354,106557,13351,106608,13323,106777,13199,106866,13175,107005,13188,107048,13173,107084,13205,107094,13242,107090,13273,107070,13300,107078,13321,107106,13308,107145,13331,107166,13307,107190,13308,107235,13337,107244,13367,107269,13359,107292,13309,107338,13315,107369,13277,107405,13286,107403,13298,107455,13318,107465,13335,107498,13296,107533,13300,107565,13284,107585,13305,107603,13303,107491,13020,107504,12976,107488,12971,107485,12948,107502,12917,107492,12898,107499,12878,107554,12818,107567,12732,107560,12708,107582,12680,107569,12643,107590,12559,107563,12522,107580,12495,107544,12415,107554,12379,107544,12351,107468,12311,107444,12288,107434,12246,107418,12240,107346,12334,107317,12321,107309,12333,107269,12325,107231,12296,107202,12298,107152,12276,107139,12230,107111,12219,107093,12181,107074,12187,107079,12163,107059,12161,107050,12135,107002,12089,106916,12062,106880,12074,106867,12062,106800,12083,106791,12115,106802,12191,106762,12250,106706,12287,106608,12315,106566,12407,106359,12528,106403,12676,106428,12717,106503,12780,106542,12787,106593,12832,106609,12857,106614,12900,106600,12928,106550,12964,106464,13013,106417,13021,106341,13105,106350,13172,106431,13173,106409,13213,106371,13234,106347,13287,106357,13341,106350,13400]]],["Oddar Meanchey",[[103629,14408,103654,14413,103641,14425,103654,14439,103689,14440,103708,14431,103707,14381,103759,14378,103775,14361,103802,14370,103803,14357,103827,14353,103847,14370,103882,14338,103900,14345,103942,14330,103950,14350,103980,14355,103996,14345,104009,14356,104028,14337,104085,14347,104108,14378,104138,14373,104145,14355,104173,14359,104171,14376,104187,14385,104219,14368,104245,14376,104275,14409,104330,14371,104355,14369,104376,14384,104404,14366,104461,14360,104454,14261,104464,14236,104442,14205,104509,14145,104437,14066,104418,13996,104428,13972,104422,13939,104391,13962,104360,13965,104348,13953,104262,13958,104215,13928,104158,13957,104111,13953,104113,13968,103672,13960,103635,13972,103593,13925,103568,13917,103568,13905,103538,13895,103531,13904,103520,13895,103479,13902,103441,13877,103439,13916,103386,13935,103328,14027,103265,13955,103204,13938,103170,13997,103194,14024,103186,14053,103211,14110,103124,14109,103082,14141,103032,14250,103056,14284,103124,14303,103142,14326,103154,14314,103170,14335,103219,14324,103265,14351,103402,14358,103399,14370,103435,14391,103468,14365,103497,14390,103498,14412,103558,14432,103610,14425,103618,14405,103629,14408]]],["Pailin",[[102633,13114,102666,13116,102696,13102,102751,13027,102753,12749,102667,12690,102518,12664,102497,12704,102500,12740,102536,12783,102529,12818,102515,12823,102498,12859,102508,12867,102502,12915,102486,12947,102396,12934,102496,12953,102486,12981,102562,12981,102586,13023,102579,13074,102633,13114]]],["Phnom Penh",[[104917,11736,104945,11734,104968,11711,104932,11622,104947,11562,104976,11546,105042,11539,105026,11516,105029,11484,105050,11482,105029,11465,104976,11462,104947,11494,104921,11484,104923,11429,104881,11436,104873,11422,104831,11431,104822,11444,104805,11432,104774,11458,104777,11467,104759,11451,104744,11455,104746,11484,104763,11492,104768,11519,104728,11544,104713,11574,104735,11582,104749,11664,104814,11674,104827,11716,104840,11716,104861,11669,104900,11672,104917,11736],[104921,11607,104894,11638,104879,11621,104894,11638,104917,11621,104900,11614,104904,11631,104883,11614,104896,11590,104886,11608,104893,11622,104901,11606,104912,11618,104920,11611,104921,11598,104901,11606,104909,11596,104897,11591,104921,11607],[104843,11585,104844,11576,104843,11585,104858,11584,104857,11574,104843,11585],[104835,11568,104821,11567,104816,11541,104831,11552,104832,11534,104862,11546,104862,11532,104862,11545,104888,11548,104832,11534,104851,11559,104820,11542,104821,11567,104835,11568],[104864,11568,104835,11567,104864,11568,104862,11546,104864,11568],[104846,11583,104857,11574,104858,11584,104846,11583],[104909,11541,104901,11545,104897,11523,104912,11519,104897,11523,104898,11540,104909,11541],[104795,11519,104820,11511,104822,11522,104863,11521,104822,11522,104830,11535,104821,11518,104795,11519]]],["Preah Sihanouk",[[104042,11436,104062,11369,104040,11329,104051,11270,104021,11206,104041,11207,104037,11181,104071,11148,104077,11073,104059,11061,104075,11036,104040,11012,103996,11020,103916,10956,103934,10939,103933,10902,103918,10876,103932,10863,103923,10852,103946,10822,103922,10769,103924,10747,103957,10708,103967,10673,103953,10624,103920,10608,103902,10652,103857,10657,103868,10622,103801,10520,103784,10536,103732,10540,103719,10556,103717,10544,103736,10529,103732,10500,103678,10509,103631,10487,103608,10504,103607,10548,103582,10549,103590,10562,103582,10543,103565,10539,103547,10578,103534,10565,103546,10580,103530,10600,103521,10606,103510,10590,103516,10607,103500,10603,103490,10623,103500,10645,103455,10645,103515,10650,103520,10665,103511,10668,103543,10686,103543,10721,103580,10742,103615,10737,103620,10752,103632,10739,103660,10743,103672,10806,103700,10824,103713,10852,103703,10905,103738,10896,103752,10921,103796,10939,103792,11041,103846,11072,103840,11096,103887,11157,103852,11224,103976,11389,104042,11436],[103891,10939,103817,10902,103787,10916,103760,10823,103690,10745,103675,10745,103680,10726,103675,10744,103689,10744,103766,10835,103816,10820,103817,10779,103836,10760,103826,10752,103858,10728,103767,10720,103724,10741,103684,10724,103724,10741,103767,10720,103808,10731,103857,10726,103826,10752,103835,10760,103816,10781,103815,10819,103823,10840,103861,10857,103891,10939],[103233,10780,103257,10772,103261,10721,103290,10723,103296,10700,103316,10708,103298,10678,103280,10680,103266,10652,103246,10704,103210,10706,103202,10735,103182,10737,103194,10771,103221,10765,103233,10780],[103316,10623,103324,10607,103303,10604,103306,10582,103325,10572,103332,10590,103339,10575,103324,10543,103294,10567,103279,10608,103293,10623,103316,10623],[103753,10520,103796,10502,103797,10457,103770,10441,103732,10475,103747,10483,103741,10518,103753,10520],[103792,10438,103823,10426,103805,10417,103808,10404,103784,10417,103792,10438],[103589,10505,103606,10491,103600,10474,103580,10482,103588,10491,103579,10506,103589,10505],[103564,10497,103560,10487,103547,10495,103564,10497],[103420,10615,103431,10612,103408,10610,103420,10615],[103293,10623,103312,10626,103323,10610,103303,10605,103306,10581,103325,10572,103331,10590,103339,10580,103324,10543,103311,10545,103284,10586,103279,10610,103293,10623],[103816,10820,103766,10835,103787,10916,103817,10902,103891,10939,103882,10904,103860,10878,103862,10858,103822,10839,103816,10820]]],["Preah Vihear",[[104455,14284,104467,14345,104499,14376,104564,14354,104641,14423,104659,14401,104679,14401,104711,14435,104722,14404,104739,14414,104755,14405,104767,14424,104806,14437,104834,14416,104838,14398,104872,14418,104946,14383,104966,14393,104994,14380,105003,14362,104984,14318,105027,14265,105023,14241,105050,14215,105085,14210,105147,14242,105151,14285,105177,14315,105168,14335,105200,14348,105206,14313,105241,14274,105275,14176,105321,14163,105362,14104,105397,14101,105414,14112,105454,14102,105557,14161,105586,14138,105586,14150,105602,14148,105616,14126,105634,14131,105632,14108,105645,14097,105658,14120,105704,14087,105724,14109,105737,14094,105786,14084,105793,14024,105899,13937,105869,13922,105711,13917,105701,13903,105714,13871,105697,13862,105666,13875,105620,13857,105581,13888,105528,13853,105524,13765,105565,13708,105577,13653,105566,13490,105541,13452,105524,13433,105359,13364,105279,13274,105191,13229,105143,13164,104977,13056,104955,13058,104909,13108,104877,13171,104875,13219,104903,13283,104892,13309,104776,13302,104743,13314,104646,13271,104565,13251,104573,13383,104634,13443,104650,13495,104683,13529,104674,13535,104616,13505,104597,13524,104552,13526,104533,13545,104408,13560,104402,13598,104424,13614,104440,13669,104408,13751,104414,13768,104394,13781,104384,13809,104358,13814,104396,13864,104398,13890,104418,13893,104407,13906,104426,13936,104418,13996,104438,14069,104509,14145,104442,14205,104464,14236,104455,14284]]],["Prey Veng",[[105322,11865,105391,11839,105405,11846,105420,11824,105408,11794,105443,11755,105463,11766,105617,11742,105700,11743,105764,11667,105775,11633,105811,11600,105693,11565,105677,11534,105685,11509,105665,11487,105669,11455,105652,11400,105652,11321,105669,11265,105633,11267,105606,11199,105616,11142,105636,11121,105606,11091,105604,11052,105580,11008,105608,10996,105613,10974,105497,10948,105474,10965,105452,10955,105427,10973,105408,10931,105338,10860,105265,10897,105189,10904,105194,11088,105234,11130,105246,11189,105281,11252,105256,11391,105297,11424,105279,11458,105270,11449,105237,11462,105199,11523,105128,11535,105134,11549,105113,11570,105103,11623,105132,11651,105121,11668,105129,11693,105157,11709,105157,11761,105252,11812,105267,11840,105287,11845,105284,11858,105322,11865]]],["Pursat",[[103746,13011,103791,12975,103785,12947,103802,12902,103835,12914,103863,12897,103877,12867,103903,12864,103912,12839,103927,12845,103932,12821,103952,12842,103957,12812,103996,12794,104003,12812,104016,12781,104054,12784,104061,12796,104066,12783,104089,12802,104094,12783,104109,12786,104110,12772,104111,12785,104120,12781,104108,12748,104127,12745,104121,12720,104141,12740,104121,12693,104132,12695,104129,12682,104135,12697,104156,12693,104155,12657,104145,12657,104173,12638,104180,12592,104187,12605,104209,12574,104285,12561,104388,12506,104380,12456,104393,12420,104353,12399,104339,12355,104314,12326,104218,12289,104180,12241,104171,12178,104185,12164,104185,12106,104200,12082,104183,12039,104150,12051,104094,12039,104088,11982,104050,11957,104062,11923,104019,11901,103993,11902,103974,11935,103940,11943,103917,11931,103921,11898,103892,11885,103875,11849,103860,11843,103789,11931,103757,11926,103741,11940,103713,11929,103695,11942,103697,11963,103637,11986,103634,12014,103605,12024,103538,12095,103507,12106,103490,12099,103476,12116,103433,12087,103392,12108,103381,12089,103387,12072,103364,12061,103364,12031,103330,12019,103312,11986,103268,11988,103253,11973,103230,11975,103224,11957,103199,11963,103160,11944,103115,11947,102973,12002,102779,12022,102770,12074,102736,12108,102704,12172,102718,12225,102725,12363,102741,12386,102785,12400,102810,12371,102837,12412,102873,12397,102903,12433,102942,12430,102969,12448,102997,12485,103021,12447,103068,12437,103072,12460,103103,12463,103137,12489,103160,12481,103183,12505,103228,12527,103249,12519,103285,12550,103302,12546,103308,12562,103329,12559,103325,12568,103362,12551,103403,12557,103512,12504,103611,12526,103622,12561,103643,12578,103632,12597,103636,12629,103650,12642,103645,12665,103619,12677,103636,12702,103623,12721,103619,12767,103646,12815,103631,12823,103633,12845,103696,12870,103701,12915,103732,12932,103718,12973,103746,13011],[104092,12809,104084,12806,104091,12822,104092,12809]]],["Ratanakiri",[[107448,14528,107465,14617,107492,14622,107519,14648,107526,14682,107556,14686,107549,14658,107560,14623,107517,14585,107532,14546,107507,14508,107514,14498,107489,14407,107461,14406,107450,14419,107440,14382,107409,14363,107391,14325,107407,14298,107408,14236,107377,14179,107359,14169,107335,14109,107374,14084,107358,14016,107386,13990,107443,13998,107455,13980,107453,13930,107473,13918,107454,13871,107473,13853,107451,13795,107536,13741,107617,13526,107628,13366,107603,13303,107585,13305,107565,13284,107533,13300,107498,13296,107465,13335,107455,13318,107403,13298,107405,13286,107369,13277,107338,13315,107292,13309,107270,13358,107245,13368,107235,13337,107190,13308,107166,13307,107145,13331,107106,13308,107078,13321,107070,13300,107090,13273,107094,13242,107084,13205,107048,13173,107005,13188,106866,13175,106777,13199,106608,13323,106608,13342,106628,13357,106622,13388,106604,13407,106613,13428,106570,13520,106552,13545,106530,13553,106531,13670,106618,13703,106663,13779,106653,13810,106664,13829,106633,13866,106615,13993,106655,13986,106702,13996,106756,14026,106788,14073,106751,14172,106760,14235,106747,14361,106756,14387,106798,14326,106834,14311,106839,14293,106868,14318,106894,14313,106895,14334,106967,14314,106977,14360,106996,14355,107015,14397,107046,14416,107038,14447,107077,14426,107079,14403,107094,14392,107121,14397,107151,14422,107164,14415,107194,14443,107207,14488,107238,14478,107258,14492,107261,14542,107276,14541,107299,14588,107340,14585,107376,14540,107448,14528]]],["Siem Reap",[[103580,13926,103593,13925,103635,13972,103672,13960,104113,13968,104111,13953,104158,13957,104215,13928,104262,13958,104391,13962,104415,13935,104426,13937,104407,13908,104418,13893,104398,13890,104396,13864,104358,13814,104384,13809,104394,13781,104414,13768,104408,13751,104440,13669,104424,13614,104402,13598,104410,13556,104533,13545,104552,13526,104597,13524,104616,13505,104674,13535,104683,13529,104650,13495,104634,13443,104573,13383,104572,13275,104549,13207,104479,13176,104466,13048,104452,13036,104457,13001,104423,12986,104381,12945,104360,12901,104269,12866,104207,12779,104158,12872,104158,12919,104147,12948,104125,12962,104090,13074,104017,13173,103942,13210,103717,13265,103718,13253,103682,13287,103668,13274,103647,13294,103595,13293,103524,13350,103464,13346,103414,13368,103394,13424,103414,13463,103399,13476,103418,13530,103416,13561,103403,13569,103418,13579,103404,13589,103415,13597,103408,13612,103395,13608,103389,13621,103409,13634,103401,13656,103440,13691,103421,13710,103430,13736,103420,13744,103432,13754,103410,13776,103423,13774,103421,13798,103442,13817,103430,13817,103418,13844,103431,13867,103425,13877,103479,13902,103556,13900,103580,13926]]],["Stung Treng",[[106337,14444,106414,14453,106441,14489,106435,14523,106479,14517,106462,14554,106512,14589,106543,14593,106571,14525,106565,14500,106601,14508,106631,14444,106663,14449,106663,14438,106716,14422,106730,14435,106757,14400,106747,14361,106760,14235,106751,14172,106788,14073,106756,14026,106702,13996,106655,13986,106615,13993,106633,13866,106664,13829,106653,13810,106662,13775,106618,13703,106531,13670,106530,13553,106552,13545,106570,13520,106613,13428,106604,13407,106622,13388,106625,13346,106608,13342,106601,13319,106557,13351,106514,13354,106490,13380,106418,13418,106338,13399,106266,13406,106220,13361,106110,13366,106082,13351,106085,13335,106032,13271,106023,13226,106005,13215,105968,13230,105946,13150,105863,13114,105802,13132,105698,13205,105589,13230,105587,13251,105549,13278,105552,13409,105538,13450,105566,13490,105577,13653,105565,13708,105524,13765,105528,13853,105581,13888,105620,13857,105666,13875,105697,13862,105715,13877,105701,13908,105725,13920,105869,13922,105899,13937,106104,13915,106102,13991,106120,13994,106137,14017,106169,14020,106188,14063,106121,14110,106110,14186,106058,14198,106036,14228,106025,14310,105997,14324,106001,14372,106028,14345,106066,14352,106080,14337,106082,14365,106104,14376,106122,14357,106145,14372,106160,14354,106187,14351,106204,14372,106218,14366,106238,14399,106254,14488,106294,14468,106315,14441,106337,14444]]],["Svay Rieng",[[105806,11599,105814,11584,105830,11590,105816,11583,105818,11568,105862,11566,105881,11546,105885,11484,105875,11462,105903,11447,105901,11429,105874,11406,105871,11374,105885,11363,105865,11284,105907,11288,105911,11241,105926,11218,105963,11196,106010,11191,106023,11140,106074,11099,106090,11101,106100,11075,106153,11102,106188,11051,106206,10976,106144,10978,106151,10941,106138,10916,106188,10840,106189,10791,106165,10812,106073,10811,105945,10917,105956,10884,105930,10863,105936,10839,105850,10863,105864,10899,105791,11003,105766,11000,105782,11037,105782,11024,105776,11033,105730,11026,105667,10988,105614,10974,105608,10996,105580,11007,105604,11052,105606,11091,105636,11121,105616,11142,105606,11199,105633,11267,105669,11265,105652,11321,105652,11400,105669,11455,105665,11487,105685,11509,105677,11534,105693,11565,105806,11599]]],["Takeo",[[104797,11352,104835,11342,104894,11350,104938,11328,104934,11251,104981,11221,104987,11174,105018,11173,105012,11161,105027,11161,104991,11005,105031,10990,105043,10927,105031,10886,105064,10781,105092,10756,105098,10721,104957,10638,104869,10522,104754,10518,104713,10531,104710,10618,104674,10621,104671,10696,104702,10740,104704,10765,104727,10781,104706,10807,104707,10839,104688,10880,104654,10907,104585,10886,104522,10894,104541,10930,104542,10964,104523,11024,104488,11071,104455,11058,104455,11070,104432,11082,104410,11078,104410,11138,104460,11123,104514,11131,104539,11107,104635,11078,104685,11090,104686,11170,104711,11321,104733,11351,104756,11337,104797,11352]]],["Tboung Khmum",[[105574,12292,105611,12301,105721,12277,105746,12259,105830,12258,105836,12220,105852,12202,105865,12223,105894,12210,105931,12222,105948,12197,105993,12202,105985,12190,106011,12181,106017,12146,106045,12157,106042,12145,106060,12131,106044,12082,106075,12083,106083,12069,106112,12076,106133,12046,106147,12055,106173,12035,106182,12008,106166,11966,106179,11950,106199,11969,106223,11956,106235,11967,106256,11953,106312,11965,106354,11949,106411,11975,106467,11868,106440,11857,106448,11823,106414,11766,106453,11673,106370,11697,106299,11673,106266,11721,106212,11729,106191,11754,106152,11737,106115,11743,106069,11776,106042,11778,106015,11765,106015,11727,105956,11642,105884,11677,105837,11647,105809,11600,105700,11743,105617,11742,105463,11766,105445,11755,105428,11765,105408,11794,105411,11818,105447,11835,105466,11902,105455,11914,105470,11947,105475,12021,105485,12038,105492,12024,105529,12031,105547,12051,105530,12103,105535,12210,105546,12260,105574,12292]]]]};
     const SAMPLE_MAP_OUTLETS = [{"name":"R1-PTM6 Outlet 01 (Phnom Penh)","type":"Drink Shop","lat":11.49171,"lon":104.87754,"province":"Phnom Penh","pairs":["L","W","W","W"]},{"name":"R1-PTM6 Outlet 02 (Phnom Penh)","type":"Drink Shop","lat":11.60721,"lon":104.93471,"province":"Phnom Penh","pairs":["W","L","W","L"]},{"name":"R1-PTM6 Outlet 03 (Phnom Penh)","type":"Drink Shop","lat":11.53845,"lon":104.99044,"province":"Phnom Penh","pairs":["W","W","W","L"]},{"name":"R1-PTM6 Outlet 04 (Phnom Penh)","type":"Drink Shop","lat":11.62014,"lon":104.9729,"province":"Kandal","pairs":["L","W","L","L"]},{"name":"R1-PTM6 Outlet 05 (Phnom Penh)","type":"Wholesale","lat":11.53003,"lon":104.97783,"province":"Phnom Penh","pairs":["L","L","L","W"]},{"name":"R1-PTM6 Outlet 06 (Phnom Penh)","type":"Wet Market","lat":11.51671,"lon":104.92769,"province":"Phnom Penh","pairs":["W","L","W","W"]},{"name":"R1-PTM6 Outlet 07 (Phnom Penh)","type":"Drink Shop","lat":11.60211,"lon":104.93406,"province":"Phnom Penh","pairs":["L","L","W","W"]},{"name":"R1-PTM6 Outlet 08 (Phnom Penh)","type":"Trolley","lat":11.606,"lon":104.96819,"province":"Kandal","pairs":["W","L","W","W"]},{"name":"R1-PTM6 Outlet 09 (Phnom Penh)","type":"Drink Shop","lat":11.6193,"lon":104.89952,"province":"Phnom Penh","pairs":["L","L","L","W"]},{"name":"R1-PTM6 Outlet 10 (Phnom Penh)","type":"Drink Shop","lat":11.55029,"lon":104.93857,"province":"Phnom Penh","pairs":["L","L","W","W"]},{"name":"R1-PTM6 Outlet 11 (Kandal)","type":"Drink Shop","lat":11.40262,"lon":105.04528,"province":"Kandal","pairs":["W","L","W","W"]},{"name":"R1-PTM6 Outlet 12 (Kandal)","type":"Drink Shop","lat":11.5213,"lon":104.96254,"province":"Phnom Penh","pairs":["W","L","L","W"]},{"name":"R1-PTM6 Outlet 13 (Kandal)","type":"Drink Shop","lat":11.38689,"lon":105.0428,"province":"Kandal","pairs":["W","W","W","W"]},{"name":"R1-PTM6 Outlet 14 (Kandal)","type":"Drink Shop","lat":11.47464,"lon":105.07342,"province":"Kandal","pairs":["W","W","W","W"]},{"name":"R1-PTM6 Outlet 15 (Kampong Cham)","type":"Drink Shop","lat":12.01175,"lon":105.4059,"province":"Kampong Cham","pairs":["L","L","W","W"]},{"name":"R1-PTM6 Outlet 16 (Kampong Cham)","type":"Drink Shop","lat":11.96204,"lon":105.45379,"province":"Kampong Cham","pairs":["L","L","W","W"]},{"name":"R1-PTM6 Outlet 17 (Kampong Cham)","type":"Trolley","lat":12.01606,"lon":105.39044,"province":"Kampong Cham","pairs":["L","L","W","W"]},{"name":"R1-PTM6 Outlet 18 (Takeo)","type":"Drink Shop","lat":11.02478,"lon":104.72416,"province":"Takeo","pairs":["W","W","W","W"]},{"name":"R1-PTM6 Outlet 19 (Takeo)","type":"Wet Market","lat":10.96151,"lon":104.85302,"province":"Takeo","pairs":["W","W","W","W"]},{"name":"R1-PTM6 Outlet 20 (Kampot)","type":"Trolley","lat":10.56473,"lon":104.15696,"province":"Kampot","pairs":["T","W","L","L"]},{"name":"R1-PTM6 Outlet 21 (Kampot)","type":"Drink Shop","lat":10.58266,"lon":104.23706,"province":"Kampot","pairs":["T","T","L","L"]},{"name":"R1-PTM6 Outlet 22 (Siem Reap)","type":"Drink Shop","lat":13.34168,"lon":103.83984,"province":"Siem Reap","pairs":["L","L","L","L"]},{"name":"R1-PTM6 Outlet 23 (Siem Reap)","type":"Trolley","lat":13.36691,"lon":103.82289,"province":"Siem Reap","pairs":["L","L","L","L"]},{"name":"R1-PTM6 Outlet 24 (Siem Reap)","type":"Drink Shop","lat":13.30479,"lon":103.90223,"province":"Siem Reap","pairs":["L","L","L","L"]},{"name":"R1-PTM6 Outlet 25 (Battambang)","type":"Drink Shop","lat":13.12983,"lon":103.22911,"province":"Battambang","pairs":["L","L","T","T"]},{"name":"R1-PTM6 Outlet 26 (Battambang)","type":"Wholesale","lat":13.15274,"lon":103.26165,"province":"Battambang","pairs":["L","L","L","L"]},{"name":"R1-PTM6 Outlet 27 (Battambang)","type":"Wholesale","lat":13.15799,"lon":103.13839,"province":"Battambang","pairs":["L","L","T","T"]},{"name":"R1-PTM6 Outlet 28 (Sihanoukville)","type":"Drink Shop","lat":10.64552,"lon":103.55583,"province":"Preah Sihanouk","pairs":["W","W","L","L"]},{"name":"R1-PTM6 Outlet 29 (Sihanoukville)","type":"Drink Shop","lat":10.62388,"lon":103.49755,"province":"Preah Sihanouk","pairs":["W","W","L","L"]},{"name":"R1-PTM6 Outlet 30 (Kratie)","type":"Wholesale","lat":12.48001,"lon":105.9683,"province":"Kratie","pairs":["L","L","W","W"]},{"name":"R1-PTM6 Outlet 31 (Kratie)","type":"Drink Shop","lat":12.46285,"lon":105.96189,"province":"Kratie","pairs":["L","L","W","W"]},{"name":"R1-PTM6 Outlet 32 (Kampong Thom)","type":"Drink Shop","lat":12.72481,"lon":104.88392,"province":"Kampong Thom","pairs":["L","L","L","L"]},{"name":"R1-PTM6 Outlet 33 (Prey Veng)","type":"Drink Shop","lat":11.47107,"lon":105.3115,"province":"Prey Veng","pairs":["W","W","W","W"]},{"name":"R1-PTM6 Outlet 34 (Svay Rieng)","type":"Wet Market","lat":11.10175,"lon":105.79996,"province":"Svay Rieng","pairs":["W","T","W","W"]}];
 
     const MAP_LON0 = 102.0, MAP_LON1 = 107.9, MAP_LAT0 = 10.0, MAP_LAT1 = 15.0;
@@ -1085,42 +1091,213 @@
     }
 
 
-    // ==================== VIEW 4: INTERACTIVE MAP DASHBOARD CONTROLLER ====================
+    // ==================== VIEW 4: INTERACTIVE KML MAP DASHBOARD CONTROLLER ====================
+    const KML_REGION_TINTS = {
+      R1: "#f0fdf4",
+      R2: "#f8fafc",
+      R3: "#f0f9ff",
+      R4: "#fefce8",
+      R5: "#faf5ff",
+      R6: "#fff7ed",
+      R7: "#f0fdfa",
+      R8: "#fdf2f8"
+    };
+
+    const PRODUCT_CATEGORIES_MAP = [
+      { idx: 0, cat: "BEER",     label: "CB LITE (vs GB SNOW)" },
+      { idx: 1, cat: "WATER",    label: "CAMBODIA WATER 500ml (vs Vital)" },
+      { idx: 2, cat: "BEVERAGE", label: "EXPREZ Can (vs Idol Can 330ml)" },
+      { idx: 3, cat: "BEVERAGE", label: "WURKZ (vs Boostrong)" }
+    ];
+
     let dashState = {
       source: "template",
+      region: "ALL",
+      dealer: "ALL",
       province: "ALL",
-      outletType: "ALL",
-      resultFilter: "ALL",
+      category: "ALL",
       productFilter: "all", // 'all' or 0, 1, 2, 3
+      resultFilter: "ALL",
       search: "",
       selectedOutletIdx: 0,
       hoveredOutletIdx: -1,
       zoom: 1.0,
       panX: 0.0,
       panY: 0.0,
-      viewportPreset: "all",
       showHalos: true,
-      showCallouts: true,
-      showTable: true,
+      showDealerLabels: true,
       renderedBubbles: []
     };
 
-    const DASH_VIEWPORTS = {
-      all:   { zoom: 1.0,  panX: 0,    panY: 0 },
-      pp:    { zoom: 2.35, panX: -120, panY: -250 },
-      nw:    { zoom: 2.1,  panX: 330,  panY: 260 },
-      south: { zoom: 2.25, panX: 210,  panY: -360 },
-      east:  { zoom: 2.0,  panX: -270, panY: -40 }
-    };
+    function kmlPointInFlatRing(lon, lat, flat, scale = 1000) {
+      let inside = false;
+      const n = flat.length >> 1;
+      for (let i = 0, j = n - 1; i < n; j = i++) {
+        const xi = flat[i * 2] / scale, yi = flat[i * 2 + 1] / scale;
+        const xj = flat[j * 2] / scale, yj = flat[j * 2 + 1] / scale;
+        if (((yi > lat) !== (yj > lat)) && (lon < (xj - xi) * (lat - yi) / ((yj - yi) || 1e-12) + xi)) {
+          inside = !inside;
+        }
+      }
+      return inside;
+    }
+
+    function kmlRingCentroid(flat, scale = 1000) {
+      let a = 0, cx = 0, cy = 0;
+      const n = (flat.length >> 1) - 1;
+      for (let i = 0; i < n; i++) {
+        const x0 = flat[i * 2] / scale, y0 = flat[i * 2 + 1] / scale;
+        const x1 = flat[(i + 1) * 2] / scale, y1 = flat[(i + 1) * 2 + 1] / scale;
+        const cr = x0 * y1 - x1 * y0;
+        a += cr;
+        cx += (x0 + x1) * cr;
+        cy += (y0 + y1) * cr;
+      }
+      a *= 0.5;
+      if (Math.abs(a) < 1e-12) return [flat[0] / scale, flat[1] / scale, 0];
+      return [cx / (6 * a), cy / (6 * a), Math.abs(a)];
+    }
+
+    function detectKmlDealerAndRegion(lon, lat) {
+      const sc = KML_TERRITORIES.scale || 1000;
+      let best = null, bestArea = Infinity;
+      KML_TERRITORIES.dealers.forEach(([dlr, reg, provs, rings]) => {
+        rings.forEach(flat => {
+          if (kmlPointInFlatRing(lon, lat, flat, sc)) {
+            const area = kmlRingCentroid(flat, sc)[2];
+            if (area < bestArea) {
+              bestArea = area;
+              best = { dealer: dlr, region: reg, provinces: provs };
+            }
+          }
+        });
+      });
+      if (best) return best;
+      // Fallback: nearest dealer centroid
+      let near = { dealer: "PTM6", region: "R1", provinces: ["Phnom Penh"] }, bestD = Infinity;
+      KML_TERRITORIES.dealers.forEach(([dlr, reg, provs, rings]) => {
+        const [cx, cy] = kmlRingCentroid(rings[0], sc);
+        const d = (cx - lon) * (cx - lon) + (cy - lat) * (cy - lat);
+        if (d < bestD) { bestD = d; near = { dealer: dlr, region: reg, provinces: provs }; }
+      });
+      return near;
+    }
+
+    function enrichOutletsWithKml(outlets) {
+      return outlets.map((o, idx) => {
+        if (!o._kmlTagged) {
+          const info = detectKmlDealerAndRegion(o.lon, o.lat);
+          o.dealer = o.dealer || info.dealer;
+          o.region = o.region || info.region;
+          o._kmlTagged = true;
+        }
+        return {
+          ...o,
+          _idx: idx,
+          _res: computeOutletResult(o.pairs, dashState.productFilter)
+        };
+      });
+    }
+
+    function populateDashCascadingDropdowns() {
+      const dSel = document.getElementById("dash-dealer-sel");
+      const pSel = document.getElementById("dash-province-sel");
+      const prodSel = document.getElementById("dash-prod-sel");
+
+      // Dealers filtered by Region
+      const dealers = KML_TERRITORIES.dealers
+        .filter(([, reg]) => dashState.region === "ALL" || reg === dashState.region)
+        .map(([dlr, reg]) => ({ dlr, reg }))
+        .sort((a, b) => a.dlr.localeCompare(b.dlr));
+
+      if (dSel) {
+        dSel.innerHTML = `<option value="ALL">All Dealers (${dealers.length})</option>` +
+          dealers.map(d => `<option value="${escapeAttr(d.dlr)}">${escapeAttr(d.dlr)} (${escapeAttr(d.reg)})</option>`).join("");
+        if (dealers.some(d => d.dlr === dashState.dealer)) dSel.value = dashState.dealer;
+        else { dashState.dealer = "ALL"; dSel.value = "ALL"; }
+      }
+
+      // Provinces filtered by Region & Dealer
+      const provSet = new Set();
+      KML_TERRITORIES.dealers.forEach(([dlr, reg, provs]) => {
+        if (dashState.region !== "ALL" && reg !== dashState.region) return;
+        if (dashState.dealer !== "ALL" && dlr !== dashState.dealer) return;
+        provs.forEach(p => provSet.add(p));
+      });
+      const provList = provSet.size ? [...provSet].sort() : KML_TERRITORIES.provinces.map(p => p[0]).sort();
+
+      if (pSel) {
+        pSel.innerHTML = `<option value="ALL">All Provinces (${provList.length})</option>` +
+          provList.map(n => `<option value="${escapeAttr(n)}">${escapeAttr(n)}</option>`).join("");
+        if (provList.includes(dashState.province)) pSel.value = dashState.province;
+        else { dashState.province = "ALL"; pSel.value = "ALL"; }
+      }
+
+      // Products filtered by Category Product
+      const matchingProds = PRODUCT_CATEGORIES_MAP.filter(p => dashState.category === "ALL" || p.cat === dashState.category);
+      if (prodSel) {
+        prodSel.innerHTML = `<option value="all">${dashState.category === "ALL" ? "All 4 Key Products" : `All ${dashState.category} Products`}</option>` +
+          matchingProds.map(p => `<option value="${p.idx}">${escapeAttr(p.label)}</option>`).join("");
+        if (dashState.productFilter !== "all" && matchingProds.some(p => String(p.idx) === String(dashState.productFilter))) {
+          prodSel.value = String(dashState.productFilter);
+        } else {
+          dashState.productFilter = "all";
+          prodSel.value = "all";
+        }
+      }
+    }
+
+    function fitDashMapToSelection() {
+      const sc = KML_TERRITORIES.scale || 1000;
+      const W = 1600, H = 1375;
+      if (dashState.region === "ALL" && dashState.dealer === "ALL" && dashState.province === "ALL") {
+        dashState.zoom = 1.0;
+        dashState.panX = 0;
+        dashState.panY = 0;
+        return;
+      }
+
+      let minLon = Infinity, maxLon = -Infinity, minLat = Infinity, maxLat = -Infinity;
+      const expandFlat = flat => {
+        for (let i = 0; i < flat.length; i += 2) {
+          const x = flat[i] / sc, y = flat[i + 1] / sc;
+          if (x < minLon) minLon = x;
+          if (x > maxLon) maxLon = x;
+          if (y < minLat) minLat = y;
+          if (y > maxLat) maxLat = y;
+        }
+      };
+
+      if (dashState.dealer !== "ALL") {
+        KML_TERRITORIES.dealers.forEach(([dlr, , , rings]) => {
+          if (dlr === dashState.dealer) rings.forEach(expandFlat);
+        });
+      } else if (dashState.province !== "ALL") {
+        KML_TERRITORIES.provinces.forEach(([pname, rings]) => {
+          if (pname === dashState.province) rings.forEach(expandFlat);
+        });
+      } else if (dashState.region !== "ALL") {
+        KML_TERRITORIES.dealers.forEach(([, reg, , rings]) => {
+          if (reg === dashState.region) rings.forEach(expandFlat);
+        });
+      }
+
+      if (!isFinite(minLon) || maxLon <= minLon) return;
+      const cxLon = (minLon + maxLon) / 2;
+      const cyLat = (minLat + maxLat) / 2;
+      const spanX = ((maxLon - minLon) / (MAP_LON1 - MAP_LON0)) * W;
+      const spanY = ((maxLat - minLat) / (MAP_LAT1 - MAP_LAT0)) * H;
+      const zx = (W * 0.72) / Math.max(spanX, 120);
+      const zy = (H * 0.72) / Math.max(spanY, 120);
+      dashState.zoom = Math.min(3.6, Math.max(1.15, Math.min(zx, zy)));
+      const bx = ((cxLon - MAP_LON0) / (MAP_LON1 - MAP_LON0)) * W;
+      const by = ((MAP_LAT1 - cyLat) / (MAP_LAT1 - MAP_LAT0)) * H;
+      dashState.panX = W / 2 - bx;
+      dashState.panY = H / 2 - by;
+    }
 
     function initMapDashboardTab() {
-      // Populate 25 provinces dropdown once
-      const psel = document.getElementById("dash-province-sel");
-      if (psel && psel.options.length <= 1) {
-        const pnames = KH_PROVINCES.map(p => p[0]).sort();
-        psel.innerHTML = `<option value="ALL">All 25 Provinces</option>` +
-          pnames.map(n => `<option value="${escapeAttr(n)}">${escapeAttr(n)}</option>`).join("");
-      }
+      populateDashCascadingDropdowns();
       const ssel = document.getElementById("dash-source-sel");
       if (ssel) ssel.value = dashState.source;
       bindDashMapCanvasEvents();
@@ -1134,18 +1311,15 @@
     }
 
     function getDashFilteredOutlets(data) {
-      const raw = getActiveMapOutlets(data);
-      return raw.map((o, idx) => ({
-        ...o,
-        _idx: idx,
-        _res: computeOutletResult(o.pairs, dashState.productFilter)
-      })).filter(o => {
+      const raw = enrichOutletsWithKml(getActiveMapOutlets(data));
+      return raw.filter(o => {
+        if (dashState.region !== "ALL" && o.region !== dashState.region) return false;
+        if (dashState.dealer !== "ALL" && o.dealer !== dashState.dealer) return false;
         if (dashState.province !== "ALL" && o.province !== dashState.province) return false;
-        if (dashState.outletType !== "ALL" && o.type !== dashState.outletType) return false;
         if (dashState.resultFilter !== "ALL" && o._res !== dashState.resultFilter) return false;
         if (dashState.search) {
           const q = dashState.search.toLowerCase();
-          const hay = `${o.name} ${o.province} ${o.type}`.toLowerCase();
+          const hay = `${o.name} ${o.province} ${o.dealer} ${o.region} ${o.type}`.toLowerCase();
           if (!hay.includes(q)) return false;
         }
         return true;
@@ -1159,14 +1333,61 @@
       haptic("light");
     }
 
-    function onDashProvinceChange(val) {
-      dashState.province = val;
+    function onDashRegionChange(val) {
+      dashState.region = val;
+      dashState.dealer = "ALL";
+      dashState.province = "ALL";
+      populateDashCascadingDropdowns();
+      fitDashMapToSelection();
       refreshMapDashboard();
       haptic("light");
     }
 
-    function onDashTypeChange(val) {
-      dashState.outletType = val;
+    function onDashDealerChange(val) {
+      dashState.dealer = val;
+      if (val !== "ALL") {
+        const hit = KML_TERRITORIES.dealers.find(([d]) => d === val);
+        if (hit && dashState.region === "ALL") {
+          dashState.region = hit[1];
+          const rSel = document.getElementById("dash-region-sel");
+          if (rSel) rSel.value = dashState.region;
+        }
+      }
+      populateDashCascadingDropdowns();
+      fitDashMapToSelection();
+      refreshMapDashboard();
+      haptic("light");
+    }
+
+    function onDashProvinceChange(val) {
+      dashState.province = val;
+      const pSel = document.getElementById("dash-province-sel");
+      if (pSel) pSel.value = val;
+      fitDashMapToSelection();
+      refreshMapDashboard();
+      haptic("light");
+    }
+
+    function onDashCategoryChange(val) {
+      dashState.category = val;
+      if (val === "BEER") dashState.productFilter = 0;
+      else if (val === "WATER") dashState.productFilter = 1;
+      else dashState.productFilter = "all";
+      populateDashCascadingDropdowns();
+      refreshMapDashboard();
+      haptic("light");
+    }
+
+    function onDashProductDropdownChange(val) {
+      dashState.productFilter = val === "all" ? "all" : Number(val);
+      if (val !== "all") {
+        const meta = PRODUCT_CATEGORIES_MAP.find(p => String(p.idx) === String(val));
+        if (meta) {
+          dashState.category = meta.cat;
+          const cSel = document.getElementById("dash-cat-sel");
+          if (cSel) cSel.value = meta.cat;
+        }
+      }
       refreshMapDashboard();
       haptic("light");
     }
@@ -1184,46 +1405,45 @@
 
     function setDashProductFilter(pf) {
       dashState.productFilter = pf;
+      if (pf === "all") {
+        dashState.category = "ALL";
+      } else {
+        const meta = PRODUCT_CATEGORIES_MAP.find(p => String(p.idx) === String(pf));
+        dashState.category = meta ? meta.cat : "ALL";
+      }
+      const cSel = document.getElementById("dash-cat-sel");
+      if (cSel) cSel.value = dashState.category;
+      populateDashCascadingDropdowns();
+      const prodSel = document.getElementById("dash-prod-sel");
+      if (prodSel) prodSel.value = String(pf);
       refreshMapDashboard();
       haptic("light");
     }
 
     function resetDashboardMapFilters() {
+      dashState.region = "ALL";
+      dashState.dealer = "ALL";
       dashState.province = "ALL";
-      dashState.outletType = "ALL";
-      dashState.resultFilter = "ALL";
+      dashState.category = "ALL";
       dashState.productFilter = "all";
+      dashState.resultFilter = "ALL";
       dashState.search = "";
-      document.getElementById("dash-province-sel").value = "ALL";
-      document.getElementById("dash-type-sel").value = "ALL";
-      document.getElementById("dash-result-sel").value = "ALL";
-      document.getElementById("dash-search-inp").value = "";
-      setDashMapViewport("all");
-      refreshMapDashboard();
-      showToast("↺ Map Dashboard filters reset");
-    }
-
-    function setDashMapViewport(preset) {
-      const vp = DASH_VIEWPORTS[preset] || DASH_VIEWPORTS.all;
-      dashState.viewportPreset = preset;
-      dashState.zoom = vp.zoom;
-      dashState.panX = vp.panX;
-      dashState.panY = vp.panY;
-      ["all", "pp", "nw", "south", "east"].forEach(k => {
-        const b = document.getElementById(`dash-reg-${k}`);
-        if (!b) return;
-        if (k === preset) {
-          b.className = "tap-spring px-2.5 py-1 rounded-lg text-[11px] font-bold border cursor-pointer bg-emerald-700 text-white border-emerald-700";
-        } else {
-          b.className = "tap-spring px-2.5 py-1 rounded-lg text-[11px] font-semibold border cursor-pointer bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100";
-        }
+      dashState.zoom = 1.0;
+      dashState.panX = 0;
+      dashState.panY = 0;
+      ["dash-region-sel", "dash-cat-sel", "dash-result-sel"].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.value = "ALL";
       });
-      drawInteractiveDashboardMap();
-      haptic("light");
+      const sInp = document.getElementById("dash-search-inp");
+      if (sInp) sInp.value = "";
+      populateDashCascadingDropdowns();
+      refreshMapDashboard();
+      showToast("↺ Map Dashboard filters & zoom reset");
     }
 
     function zoomDashMap(factor) {
-      const next = Math.min(4.0, Math.max(1.0, dashState.zoom * factor));
+      const next = Math.min(4.5, Math.max(1.0, dashState.zoom * factor));
       dashState.zoom = next;
       if (next === 1.0) { dashState.panX = 0; dashState.panY = 0; }
       drawInteractiveDashboardMap();
@@ -1231,23 +1451,22 @@
 
     function toggleDashMapLayer(layer, checked) {
       if (layer === "halos") dashState.showHalos = checked;
-      if (layer === "callouts") dashState.showCallouts = checked;
-      if (layer === "table") dashState.showTable = checked;
+      if (layer === "dealers") dashState.showDealerLabels = checked;
       drawInteractiveDashboardMap();
     }
 
     function selectDashOutlet(idx, focusOnMap = false) {
       dashState.selectedOutletIdx = idx;
       const data = getDashReportData();
-      const allOutlets = getActiveMapOutlets(data);
+      const allOutlets = enrichOutletsWithKml(getActiveMapOutlets(data));
       const target = allOutlets[idx];
       if (target && focusOnMap) {
         const W = 1600, H = 1375;
         const ox = ((target.lon - MAP_LON0) / (MAP_LON1 - MAP_LON0)) * W;
         const oy = ((MAP_LAT1 - target.lat) / (MAP_LAT1 - MAP_LAT0)) * H;
-        dashState.zoom = Math.max(dashState.zoom, 2.2);
-        dashState.panX = (W / 2 - ox);
-        dashState.panY = (H / 2 - oy);
+        dashState.zoom = Math.max(dashState.zoom, 2.3);
+        dashState.panX = W / 2 - ox;
+        dashState.panY = H / 2 - oy;
       }
       refreshMapDashboard();
       haptic("light");
@@ -1255,12 +1474,15 @@
 
     function refreshMapDashboard() {
       const data = getDashReportData();
-      const allOutlets = getActiveMapOutlets(data);
+      const allOutlets = enrichOutletsWithKml(getActiveMapOutlets(data));
       const filtered = getDashFilteredOutlets(data);
 
       const badge = document.getElementById("dash-map-region-badge");
       if (badge) {
-        badge.textContent = `${data.regionDealer} • ${filtered.length} / ${allOutlets.length} Outlets`;
+        const scope = dashState.dealer !== "ALL"
+          ? `${dashState.region}-${dashState.dealer}`
+          : (dashState.region !== "ALL" ? dashState.region : "Map_KML.kml • 65 Dealers");
+        badge.textContent = `${scope} • ${filtered.length} / ${allOutlets.length} Outlets`;
       }
 
       renderDashMatchupCards(data, allOutlets);
@@ -1276,7 +1498,6 @@
       const el = document.getElementById("dash-matchup-cards");
       if (!el) return;
 
-      // Card 0: All 4 Key Products Combined
       const allRes = allOutlets.map(o => computeOutletResult(o.pairs, "all"));
       const allW = allRes.filter(r => r === "Win").length;
       const allL = allRes.filter(r => r === "Lose").length;
@@ -1287,14 +1508,10 @@
       let html = `
         <div onclick="setDashProductFilter('all')"
           class="tap-spring rounded-2xl p-3.5 border-2 cursor-pointer transition-all ${
-            isAllActive
-              ? 'border-[#0d6832] bg-emerald-50/70 shadow-md'
-              : 'border-slate-200 bg-white hover:border-emerald-300'
+            isAllActive ? 'border-[#0d6832] bg-emerald-50/70 shadow-md' : 'border-slate-200 bg-white hover:border-emerald-300'
           }">
           <div class="flex items-center justify-between gap-1 mb-1.5">
-            <span class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded-full">
-              All 4 Products
-            </span>
+            <span class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded-full">All 4 Products</span>
             <span class="text-[11px] font-extrabold text-slate-700">${allPct}% Win</span>
           </div>
           <div class="text-xs font-extrabold text-slate-900 mb-1">Combined Portfolio</div>
@@ -1320,9 +1537,7 @@
         html += `
           <div onclick="setDashProductFilter(${active ? "'all'" : idx})"
             class="tap-spring rounded-2xl p-3.5 border-2 cursor-pointer transition-all ${
-              active
-                ? 'border-[#0d6832] bg-emerald-50/70 shadow-md'
-                : 'border-slate-200 bg-white hover:border-emerald-300'
+              active ? 'border-[#0d6832] bg-emerald-50/70 shadow-md' : 'border-slate-200 bg-white hover:border-emerald-300'
             }">
             <div class="flex items-center justify-between gap-1 mb-1.5">
               <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${
@@ -1362,57 +1577,34 @@
         <div class="rounded-2xl p-4 border border-slate-200 bg-white shadow-xs">
           <div class="text-[11px] font-bold text-slate-400 uppercase">Outlets Mapped</div>
           <div class="text-2xl sm:text-3xl font-extrabold text-slate-900 my-1">${nMapped}</div>
-          <div class="w-full bg-slate-100 h-1.5 rounded-full overflow-hidden">
-            <div class="bg-slate-800 h-1.5 rounded-full" style="width: 100%"></div>
-          </div>
-          <div class="text-[11px] text-slate-500 mt-1.5 font-medium">GPS + Movement Verified</div>
+          <div class="w-full bg-slate-100 h-1.5 rounded-full overflow-hidden"><div class="bg-slate-800 h-1.5 rounded-full" style="width: 100%"></div></div>
+          <div class="text-[11px] text-slate-500 mt-1.5 font-medium">GPS + KML Territory Matched</div>
         </div>
-
         <div onclick="onDashResultChange(dashState.resultFilter === 'Win' ? 'ALL' : 'Win'); document.getElementById('dash-result-sel').value = dashState.resultFilter;"
           class="tap-spring rounded-2xl p-4 border border-emerald-200 bg-emerald-50/40 shadow-xs cursor-pointer">
-          <div class="flex items-center justify-between">
-            <span class="text-[11px] font-bold text-emerald-800 uppercase">Win Outlets</span>
-            <span class="text-[11px] font-extrabold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full">${winPct}%</span>
-          </div>
+          <div class="flex items-center justify-between"><span class="text-[11px] font-bold text-emerald-800 uppercase">Win Outlets</span><span class="text-[11px] font-extrabold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full">${winPct}%</span></div>
           <div class="text-2xl sm:text-3xl font-extrabold text-[#0b8043] my-1">${nWin}</div>
-          <div class="w-full bg-emerald-100 h-1.5 rounded-full overflow-hidden">
-            <div class="bg-[#0b8043] h-1.5 rounded-full" style="width: ${winPct}%"></div>
-          </div>
+          <div class="w-full bg-emerald-100 h-1.5 rounded-full overflow-hidden"><div class="bg-[#0b8043] h-1.5 rounded-full" style="width: ${winPct}%"></div></div>
           <div class="text-[11px] text-emerald-800/80 mt-1.5 font-medium">CMFB movement leads</div>
         </div>
-
         <div onclick="onDashResultChange(dashState.resultFilter === 'Lose' ? 'ALL' : 'Lose'); document.getElementById('dash-result-sel').value = dashState.resultFilter;"
           class="tap-spring rounded-2xl p-4 border border-rose-200 bg-rose-50/40 shadow-xs cursor-pointer">
-          <div class="flex items-center justify-between">
-            <span class="text-[11px] font-bold text-rose-800 uppercase">Lose Outlets</span>
-            <span class="text-[11px] font-extrabold text-rose-700 bg-rose-100 px-2 py-0.5 rounded-full">${losePct}%</span>
-          </div>
+          <div class="flex items-center justify-between"><span class="text-[11px] font-bold text-rose-800 uppercase">Lose Outlets</span><span class="text-[11px] font-extrabold text-rose-700 bg-rose-100 px-2 py-0.5 rounded-full">${losePct}%</span></div>
           <div class="text-2xl sm:text-3xl font-extrabold text-[#c62828] my-1">${nLose}</div>
-          <div class="w-full bg-rose-100 h-1.5 rounded-full overflow-hidden">
-            <div class="bg-[#c62828] h-1.5 rounded-full" style="width: ${losePct}%"></div>
-          </div>
+          <div class="w-full bg-rose-100 h-1.5 rounded-full overflow-hidden"><div class="bg-[#c62828] h-1.5 rounded-full" style="width: ${losePct}%"></div></div>
           <div class="text-[11px] text-rose-800/80 mt-1.5 font-medium">Competitor movement leads</div>
         </div>
-
         <div onclick="onDashResultChange(dashState.resultFilter === 'Tie' ? 'ALL' : 'Tie'); document.getElementById('dash-result-sel').value = dashState.resultFilter;"
           class="tap-spring rounded-2xl p-4 border border-amber-200 bg-amber-50/40 shadow-xs cursor-pointer">
-          <div class="flex items-center justify-between">
-            <span class="text-[11px] font-bold text-amber-800 uppercase">Tie Outlets</span>
-            <span class="text-[11px] font-extrabold text-amber-800 bg-amber-100 px-2 py-0.5 rounded-full">${tiePct}%</span>
-          </div>
+          <div class="flex items-center justify-between"><span class="text-[11px] font-bold text-amber-800 uppercase">Tie Outlets</span><span class="text-[11px] font-extrabold text-amber-800 bg-amber-100 px-2 py-0.5 rounded-full">${tiePct}%</span></div>
           <div class="text-2xl sm:text-3xl font-extrabold text-[#b7791f] my-1">${nTie}</div>
-          <div class="w-full bg-amber-100 h-1.5 rounded-full overflow-hidden">
-            <div class="bg-[#f5b400] h-1.5 rounded-full" style="width: ${tiePct}%"></div>
-          </div>
+          <div class="w-full bg-amber-100 h-1.5 rounded-full overflow-hidden"><div class="bg-[#f5b400] h-1.5 rounded-full" style="width: ${tiePct}%"></div></div>
           <div class="text-[11px] text-amber-800/80 mt-1.5 font-medium">Equal movement score</div>
         </div>
-
         <div class="rounded-2xl p-4 border border-slate-200 bg-gradient-to-br from-emerald-900 to-[#0d6832] text-white shadow-xs col-span-2 sm:col-span-1">
           <div class="text-[11px] font-bold text-emerald-200 uppercase">CMFB Win Rate</div>
           <div class="text-2xl sm:text-3xl font-extrabold text-white my-1">${winPct}%</div>
-          <div class="w-full bg-emerald-950/60 h-1.5 rounded-full overflow-hidden">
-            <div class="bg-emerald-300 h-1.5 rounded-full" style="width: ${winPct}%"></div>
-          </div>
+          <div class="w-full bg-emerald-950/60 h-1.5 rounded-full overflow-hidden"><div class="bg-emerald-300 h-1.5 rounded-full" style="width: ${winPct}%"></div></div>
           <div class="text-[11px] text-emerald-100 mt-1.5 font-medium">Strongest: WURKZ &amp; EXPREZ Can</div>
         </div>
       `;
@@ -1459,8 +1651,8 @@
           <div>
             <div class="text-sm font-extrabold text-slate-900">${escapeAttr(o.name)}</div>
             <div class="text-[11px] text-slate-500 mt-0.5">
-              <span class="font-semibold text-slate-700">${escapeAttr(o.type)}</span> •
-              <span class="font-semibold text-emerald-700">${escapeAttr(o.province)}</span>
+              <span class="px-1.5 py-0.5 rounded bg-slate-100 font-bold text-slate-800">${escapeAttr(o.region)}-${escapeAttr(o.dealer)}</span> •
+              <span class="font-semibold text-emerald-700">${escapeAttr(o.province)}</span> • ${escapeAttr(o.type)}
             </div>
             <div class="text-[10px] font-mono text-slate-400 mt-0.5">
               GPS: ${o.lat.toFixed(5)}, ${o.lon.toFixed(5)}
@@ -1510,9 +1702,11 @@
     function renderDashProvinceLeaderboard(allOutlets) {
       const tbody = document.getElementById("dash-province-tbody");
       if (!tbody) return;
-      const stats = KH_PROVINCES.map(([pName]) => {
+      const stats = KML_TERRITORIES.provinces.map(([pName]) => {
         let w = 0, l = 0, t = 0;
         allOutlets.forEach(o => {
+          if (dashState.region !== "ALL" && o.region !== dashState.region) return;
+          if (dashState.dealer !== "ALL" && o.dealer !== dashState.dealer) return;
           if (o.province === pName) {
             const r = computeOutletResult(o.pairs, dashState.productFilter);
             if (r === "Win") w++;
@@ -1527,7 +1721,7 @@
         const pct = p.tot > 0 ? Math.round((p.w / p.tot) * 100) : 0;
         const active = dashState.province === p.name;
         return `
-          <tr onclick="onDashProvinceChange('${p.name === dashState.province ? 'ALL' : escapeAttr(p.name)}'); document.getElementById('dash-province-sel').value = dashState.province;"
+          <tr onclick="onDashProvinceChange('${p.name === dashState.province ? 'ALL' : escapeAttr(p.name)}')"
             class="border-b border-slate-100 cursor-pointer transition-colors ${
               active ? 'bg-emerald-50 font-bold' : 'hover:bg-slate-50'
             } ${p.tot === 0 ? 'opacity-45' : ''}">
@@ -1577,7 +1771,9 @@
             }">
             <td class="py-2 px-2 text-center font-bold text-slate-500">${o._idx + 1}</td>
             <td class="py-2 px-2.5 font-bold text-slate-900 whitespace-nowrap">${escapeAttr(o.name)}</td>
-            <td class="py-2 px-2 text-center text-slate-700">${escapeAttr(o.type)}</td>
+            <td class="py-2 px-2 text-center">
+              <span class="px-1.5 py-0.5 rounded bg-slate-100 font-bold text-slate-800 text-[10px]">${escapeAttr(o.region)}-${escapeAttr(o.dealer)}</span>
+            </td>
             <td class="py-2 px-2 text-center font-semibold text-emerald-800">${escapeAttr(o.province)}</td>
             <td class="py-2 px-2 text-center font-mono text-[11px] text-slate-500">${o.lat.toFixed(4)}, ${o.lon.toFixed(4)}</td>
             <td class="py-2 px-2 text-center">${cellBadge(o.pairs[0])}</td>
@@ -1600,6 +1796,7 @@
       const W = canvas.width, H = canvas.height;
       const ctx = canvas.getContext("2d");
       const scale = W / 2048;
+      const sc = KML_TERRITORIES.scale || 1000;
 
       const z = dashState.zoom;
       const px0 = dashState.panX, py0 = dashState.panY;
@@ -1612,19 +1809,20 @@
         ];
       };
 
+      // Clean light ocean/background
       ctx.fillStyle = "#e8ecf0";
       ctx.fillRect(0, 0, W, H);
 
-      // 1. Silhouette halo & province polygons
+      // 1. Cambodia outer silhouette halo (from Map_KML.kml provinces)
       ctx.save();
       ctx.lineJoin = "round";
-      ctx.strokeStyle = "#68727e";
+      ctx.strokeStyle = "#64748b";
       ctx.lineWidth = 8 * scale * Math.sqrt(z);
-      KH_PROVINCES.forEach(([, rings]) => {
+      KML_TERRITORIES.provinces.forEach(([, rings]) => {
         rings.forEach(flat => {
           ctx.beginPath();
           for (let i = 0; i < flat.length; i += 2) {
-            const [x, y] = toPx(flat[i] / 100, flat[i + 1] / 100);
+            const [x, y] = toPx(flat[i] / sc, flat[i + 1] / sc);
             if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
           }
           ctx.closePath();
@@ -1632,40 +1830,61 @@
         });
       });
 
-      KH_PROVINCES.forEach(([pName, rings]) => {
-        const isSelectedProv = dashState.province !== "ALL" && dashState.province === pName;
-        ctx.fillStyle = isSelectedProv ? "#ecfdf5" : "#fcfdfe";
+      // 2. Official 65 Dealer Territories from Map_KML.kml
+      const hasGeoFilter = dashState.region !== "ALL" || dashState.dealer !== "ALL" || dashState.province !== "ALL";
+      KML_TERRITORIES.dealers.forEach(([dlr, reg, provs, rings]) => {
+        const matchesReg = dashState.region === "ALL" || reg === dashState.region;
+        const matchesDlr = dashState.dealer === "ALL" || dlr === dashState.dealer;
+        const matchesProv = dashState.province === "ALL" || provs.includes(dashState.province);
+        const isHighlighted = hasGeoFilter && matchesReg && matchesDlr && matchesProv;
+
+        ctx.fillStyle = isHighlighted
+          ? "#d1fae5"
+          : (hasGeoFilter ? "#f8fafc" : (KML_REGION_TINTS[reg] || "#fcfdfe"));
+        ctx.strokeStyle = isHighlighted ? "#0d6832" : "#cbd5e1";
+        ctx.lineWidth = (isHighlighted ? 3.2 : 1.5) * scale * Math.sqrt(z);
+
         rings.forEach(flat => {
           ctx.beginPath();
           for (let i = 0; i < flat.length; i += 2) {
-            const [x, y] = toPx(flat[i] / 100, flat[i + 1] / 100);
+            const [x, y] = toPx(flat[i] / sc, flat[i + 1] / sc);
             if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
           }
           ctx.closePath();
           ctx.fill();
+          ctx.stroke();
         });
       });
 
-      ctx.strokeStyle = "#949eaa";
-      ctx.lineWidth = 2.6 * scale * Math.sqrt(z);
+      // 3. Province Dashed Boundaries from Map_KML.kml
+      ctx.strokeStyle = "#94a3b8";
+      ctx.lineWidth = 2.4 * scale * Math.sqrt(z);
       ctx.setLineDash([12 * scale, 8 * scale]);
-      KH_PROVINCES.forEach(([, rings]) => {
+      KML_TERRITORIES.provinces.forEach(([pName, rings]) => {
+        const selP = dashState.province !== "ALL" && dashState.province === pName;
+        if (selP) {
+          ctx.save();
+          ctx.setLineDash([]);
+          ctx.strokeStyle = "#0d6832";
+          ctx.lineWidth = 4 * scale * Math.sqrt(z);
+        }
         rings.forEach(flat => {
           ctx.beginPath();
           for (let i = 0; i < flat.length; i += 2) {
-            const [x, y] = toPx(flat[i] / 100, flat[i + 1] / 100);
+            const [x, y] = toPx(flat[i] / sc, flat[i + 1] / sc);
             if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
           }
           ctx.closePath();
           ctx.stroke();
         });
+        if (selP) ctx.restore();
       });
       ctx.setLineDash([]);
       ctx.restore();
 
-      // 2. Neighbor & Province Labels
+      // 4. Neighbor Country Labels & Province / Dealer Territory Labels
       ctx.save();
-      ctx.fillStyle = "#949ca6";
+      ctx.fillStyle = "#94a3b8";
       ctx.font = `600 ${Math.round(32 * scale)}px Arial, sans-serif`;
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
@@ -1680,30 +1899,48 @@
       });
 
       const skipProv = new Set(["Phnom Penh", "Kep", "Pailin"]);
-      KH_PROVINCES.forEach(([name, rings]) => {
+      KML_TERRITORIES.provinces.forEach(([name, rings]) => {
         if (skipProv.has(name)) return;
         let bestRing = rings[0], bestA = 0;
         rings.forEach(r => {
-          const a = flatRingCentroid(r)[2];
+          const a = kmlRingCentroid(r, sc)[2];
           if (a > bestA) { bestA = a; bestRing = r; }
         });
-        const [cx, cy, area] = flatRingCentroid(bestRing);
+        const [cx, cy, area] = kmlRingCentroid(bestRing, sc);
         const [x, y] = toPx(cx, cy);
         const small = area < 0.12;
         ctx.fillStyle = dashState.province === name ? "#0d6832" : "#7e8894";
-        ctx.font = `600 ${Math.round((small ? 18 : 24) * scale * Math.min(1.35, Math.sqrt(z)))}px Arial, sans-serif`;
+        ctx.font = `600 ${Math.round((small ? 17 : 22) * scale * Math.min(1.3, Math.sqrt(z)))}px Arial, sans-serif`;
         ctx.fillText(name.toUpperCase(), x, y);
       });
+
+      // KML Dealer Territory Labels
+      if (dashState.showDealerLabels) {
+        KML_TERRITORIES.dealers.forEach(([dlr, reg, provs, rings]) => {
+          let bestRing = rings[0], bestA = 0;
+          rings.forEach(r => {
+            const a = kmlRingCentroid(r, sc)[2];
+            if (a > bestA) { bestA = a; bestRing = r; }
+          });
+          const [cx, cy, area] = kmlRingCentroid(bestRing, sc);
+          if (area < 0.035 && z < 1.8 && dashState.dealer !== dlr) return;
+          const [x, y] = toPx(cx, cy);
+          const active = dashState.dealer === dlr || (dashState.region === reg && dashState.region !== "ALL");
+          ctx.fillStyle = active ? "#065f46" : "rgba(71, 85, 105, 0.72)";
+          ctx.font = `bold ${Math.round((active ? 19 : 15) * scale * Math.min(1.25, Math.sqrt(z)))}px Arial, sans-serif`;
+          ctx.fillText(dlr, x, y + 18 * scale);
+        });
+      }
       ctx.restore();
 
-      // 3. Concentric Bubbles & Hit-Testing Registry
+      // 5. Concentric Win / Lose / Tie Outlet Bubbles
       const pal = {
-        Win:  { fill: "rgba(46, 160, 67, 0.54)",  core: "rgba(46, 160, 67, 0.82)",  halo: "rgba(46, 160, 67, 0.22)",  edge: "#14692f" },
-        Lose: { fill: "rgba(192, 57, 43, 0.56)",  core: "rgba(192, 57, 43, 0.82)",  halo: "rgba(192, 57, 43, 0.22)",  edge: "#7a1818" },
-        Tie:  { fill: "rgba(245, 180, 0, 0.58)",  core: "rgba(245, 180, 0, 0.84)",  halo: "rgba(245, 180, 0, 0.24)",  edge: "#a06e00" }
+        Win:  { fill: "rgba(46, 160, 67, 0.56)",  core: "rgba(46, 160, 67, 0.84)",  halo: "rgba(46, 160, 67, 0.22)",  edge: "#14692f" },
+        Lose: { fill: "rgba(192, 57, 43, 0.58)",  core: "rgba(192, 57, 43, 0.84)",  halo: "rgba(192, 57, 43, 0.22)",  edge: "#7a1818" },
+        Tie:  { fill: "rgba(245, 180, 0, 0.60)",  core: "rgba(245, 180, 0, 0.86)",  halo: "rgba(245, 180, 0, 0.24)",  edge: "#a06e00" }
       };
 
-      if (dashState.showHalos && data.isTemplate && dashState.province === "ALL") {
+      if (dashState.showHalos && data.isTemplate && !hasGeoFilter) {
         const pf = dashState.productFilter;
         const hubRings = [
           [104.928, 11.556, 56, (pf === 0 || pf === 1) ? "Lose" : "Win"],
@@ -1755,7 +1992,6 @@
           ctx.stroke();
         }
 
-        // Highlight ring for selected or hovered outlet
         if (o._idx === dashState.selectedOutletIdx || o._idx === dashState.hoveredOutletIdx) {
           ctx.beginPath();
           ctx.arc(x, y, rad + 7 * scale, 0, Math.PI * 2);
@@ -1768,7 +2004,7 @@
       });
       dashState.renderedBubbles = rendered;
 
-      // 4. City labels on top of bubbles
+      // 6. City labels on top of bubbles (clean, unobstructed map — zero floating overlay boxes)
       ctx.save();
       ctx.textAlign = "left";
       ctx.textBaseline = "middle";
@@ -1784,159 +2020,6 @@
         ctx.strokeText(name, x + 12 * scale, y - 4 * scale);
         ctx.fillStyle = "#181e26";
         ctx.fillText(name, x + 12 * scale, y - 4 * scale);
-      });
-      ctx.restore();
-
-      // 5. Optional Overlays (Movement Table Card, Callouts, Legend)
-      if (dashState.showTable && z <= 1.35) {
-        ctx.save();
-        const cx0 = 1130 * scale, cy0 = 28 * scale, cw = 888 * scale, ch = 308 * scale;
-        ctx.fillStyle = "rgba(255,255,255,0.96)";
-        ctx.strokeStyle = "#0d6832";
-        ctx.lineWidth = 3 * scale;
-        roundRectPath(ctx, cx0, cy0, cw, ch, 16 * scale);
-        ctx.fill();
-        ctx.stroke();
-
-        ctx.fillStyle = "#0d6832";
-        roundRectPath(ctx, cx0, cy0, cw, 54 * scale, 16 * scale);
-        ctx.fill();
-        ctx.fillRect(cx0, cy0 + 36 * scale, cw, 18 * scale);
-
-        ctx.fillStyle = "#ffffff";
-        ctx.font = `bold ${Math.round(25 * scale)}px Arial, sans-serif`;
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        ctx.fillText("CMFB vs Competitor Product Movement", cx0 + cw / 2, cy0 + 27 * scale);
-
-        const hy = cy0 + 76 * scale;
-        ctx.fillStyle = "#475569";
-        ctx.font = `bold ${Math.round(19 * scale)}px Arial, sans-serif`;
-        ctx.textAlign = "left";
-        ctx.fillText("CMFB", cx0 + 22 * scale, hy);
-        ctx.textAlign = "center";
-        ctx.fillText("Movement", cx0 + 345 * scale, hy);
-        ctx.fillText("Competitor", cx0 + 520 * scale, hy);
-        ctx.fillText("Comp. Win", cx0 + 690 * scale, hy);
-        ctx.fillText("Status", cx0 + 815 * scale, hy);
-
-        data.comparisons.forEach((c, idx) => {
-          const ry = hy + (46 + idx * 48) * scale;
-          const activeRow = String(dashState.productFilter) === String(idx);
-          if (activeRow || idx % 2 === 0) {
-            ctx.fillStyle = activeRow ? "#d1fae5" : "#f1f8f4";
-            roundRectPath(ctx, cx0 + 12 * scale, ry - 18 * scale, cw - 24 * scale, 38 * scale, 8 * scale);
-            ctx.fill();
-          }
-          ctx.fillStyle = "#0d6832";
-          ctx.font = `bold ${Math.round(20 * scale)}px Arial, sans-serif`;
-          ctx.textAlign = "left";
-          ctx.fillText(c.own, cx0 + 22 * scale, ry);
-
-          const ownWin = (c.ownMove ?? 0) > (c.compMove ?? 0);
-          ctx.font = `bold ${Math.round(22 * scale)}px Arial, sans-serif`;
-          ctx.textAlign = "right";
-          ctx.fillStyle = ownWin ? "#0b8043" : "#e53935";
-          ctx.fillText(String(c.ownMove ?? "—"), cx0 + 318 * scale, ry);
-          ctx.textAlign = "center";
-          ctx.fillStyle = "#64748b";
-          ctx.fillText(":", cx0 + 345 * scale, ry);
-          ctx.textAlign = "left";
-          ctx.fillStyle = ownWin ? "#e53935" : "#0b8043";
-          ctx.fillText(String(c.compMove ?? "—"), cx0 + 372 * scale, ry);
-
-          ctx.textAlign = "center";
-          ctx.fillStyle = "#1e293b";
-          ctx.font = `${Math.round(20 * scale)}px Arial, sans-serif`;
-          ctx.fillText(c.comp, cx0 + 520 * scale, ry);
-          ctx.font = `bold ${Math.round(21 * scale)}px Arial, sans-serif`;
-          ctx.fillText(String(c.win), cx0 + 690 * scale, ry);
-
-          ctx.fillStyle = ownWin ? "#d6f0de" : "#f9d9d9";
-          roundRectPath(ctx, cx0 + 768 * scale, ry - 15 * scale, 94 * scale, 31 * scale, 8 * scale);
-          ctx.fill();
-          ctx.fillStyle = ownWin ? "#0b8043" : "#c62828";
-          ctx.font = `bold ${Math.round(18 * scale)}px Arial, sans-serif`;
-          ctx.fillText(ownWin ? "WIN" : "LOSE", cx0 + 815 * scale, ry + 1 * scale);
-        });
-        ctx.restore();
-      }
-
-      if (dashState.showCallouts && z <= 1.35) {
-        const callouts = [
-          [36, 36, 740, 215, 103.52, 13.22,
-           "North-West Cluster (Siem Reap & Battambang)",
-           "Competitor Win Zone: GB SNOW (10 vs 7 CB LITE) &",
-           "Vital 500mL (10 vs 7 CAMBODIA WATER) lead in 6/6 outlets."],
-          [36, 1310, 790, 1495, 104.92, 11.55,
-           "Phnom Penh & Southern Corridor (18 Outlets)",
-           "CMFB Stronghold: EXPREZ Can (10 : 8 vs Idol Can 330ml)",
-           "and WURKZ (10 : 9 vs Boostrong) win 78% of outlets."]
-        ];
-        callouts.forEach(([bx0, by0, bx1, by1, tlon, tlat, h1, h2, h3]) => {
-          const [tx, ty] = toPx(tlon, tlat);
-          const x0 = bx0 * scale, y0 = by0 * scale, x1 = bx1 * scale, y1 = by1 * scale;
-          const ax = tx > x1 ? x1 : (tx < x0 ? x0 : (x0 + x1) / 2);
-          const ay = ty > y1 ? y1 : (ty < y0 ? y0 : (y0 + y1) / 2);
-          ctx.save();
-          ctx.strokeStyle = "#1e293b";
-          ctx.lineWidth = 3 * scale;
-          ctx.setLineDash([14 * scale, 9 * scale]);
-          ctx.beginPath();
-          ctx.moveTo(ax, ay);
-          ctx.lineTo(tx, ty);
-          ctx.stroke();
-          ctx.setLineDash([]);
-          ctx.fillStyle = "rgba(255,255,255,0.96)";
-          ctx.strokeStyle = "#1e293b";
-          roundRectPath(ctx, x0, y0, x1 - x0, y1 - y0, 12 * scale);
-          ctx.fill();
-          ctx.stroke();
-          ctx.textAlign = "left";
-          ctx.textBaseline = "middle";
-          ctx.fillStyle = "#0d6832";
-          ctx.font = `bold ${Math.round(23 * scale)}px Arial, sans-serif`;
-          ctx.fillText(h1, x0 + 20 * scale, y0 + 36 * scale);
-          ctx.fillStyle = "#1e293b";
-          ctx.font = `${Math.round(21 * scale)}px Arial, sans-serif`;
-          ctx.fillText(h2, x0 + 20 * scale, y0 + 88 * scale);
-          ctx.fillText(h3, x0 + 20 * scale, y0 + 134 * scale);
-          ctx.restore();
-        });
-      }
-
-      // Legend Card bottom-right
-      ctx.save();
-      const lx0 = (2048 - 620) * scale, ly0 = (1760 - 308) * scale, lw = 592 * scale, lh = 280 * scale;
-      ctx.fillStyle = "rgba(255,255,255,0.96)";
-      ctx.strokeStyle = "#282c34";
-      ctx.lineWidth = 3 * scale;
-      roundRectPath(ctx, lx0, ly0, lw, lh, 16 * scale);
-      ctx.fill();
-      ctx.stroke();
-      ctx.fillStyle = "#0f172a";
-      ctx.font = `bold ${Math.round(23 * scale)}px Arial, sans-serif`;
-      ctx.textAlign = "left";
-      ctx.textBaseline = "middle";
-      ctx.fillText(`Geospatial Bubble Legend (${filtered.length} Outlets)`, lx0 + 24 * scale, ly0 + 36 * scale);
-      [
-        ["Win  — CMFB leads (EXPREZ Can / WURKZ)", "rgba(46, 160, 67, 0.45)", "#2ea043", "#115e26"],
-        ["Lose — Competitor leads (GB SNOW / Vital)", "rgba(192, 57, 43, 0.45)", "#c0392b", "#781616"],
-        ["Tie  — Equal product movement score", "rgba(245, 180, 0, 0.45)", "#f5b400", "#a56c00"]
-      ].forEach(([lbl, halo, core, edge], i) => {
-        const cy = ly0 + (94 + i * 62) * scale;
-        const cx = lx0 + 48 * scale;
-        ctx.beginPath();
-        ctx.arc(cx, cy, 22 * scale, 0, Math.PI * 2);
-        ctx.fillStyle = halo; ctx.fill();
-        ctx.lineWidth = 3.5 * scale; ctx.strokeStyle = edge; ctx.stroke();
-        ctx.beginPath();
-        ctx.arc(cx, cy, 12 * scale, 0, Math.PI * 2);
-        ctx.fillStyle = core; ctx.fill();
-        ctx.lineWidth = 2.5 * scale; ctx.strokeStyle = edge; ctx.stroke();
-        ctx.fillStyle = "#1e293b";
-        ctx.font = `${Math.round(20 * scale)}px Arial, sans-serif`;
-        ctx.fillText(lbl, lx0 + 84 * scale, cy);
       });
       ctx.restore();
     }
@@ -2000,7 +2083,7 @@
             tip.style.top = `${ly}px`;
             tip.innerHTML = `
               <div class="font-extrabold text-emerald-300">${escapeAttr(o.name)}</div>
-              <div class="text-[10px] text-slate-300">${escapeAttr(o.type)} • ${escapeAttr(o.province)} (${o.lat.toFixed(4)}, ${o.lon.toFixed(4)})</div>
+              <div class="text-[10px] text-slate-300">${escapeAttr(o.region)}-${escapeAttr(o.dealer)} • ${escapeAttr(o.province)} (${o.lat.toFixed(4)}, ${o.lon.toFixed(4)})</div>
               <div class="text-[10px] font-bold mt-1">
                 CB LITE: ${o.pairs[0]} | WATER: ${o.pairs[1]} | EXPREZ: ${o.pairs[2]} | WURKZ: ${o.pairs[3]}
                 <span class="ml-1 px-1.5 py-0.5 rounded bg-white/15 text-white">${o._res.toUpperCase()}</span>
@@ -2028,9 +2111,7 @@
       canvas.addEventListener("click", e => {
         if (moved) return;
         const hit = hitTest(e.clientX, e.clientY);
-        if (hit) {
-          selectDashOutlet(hit.b.outlet._idx, false);
-        }
+        if (hit) selectDashOutlet(hit.b.outlet._idx, false);
       });
 
       canvas.addEventListener("wheel", e => {
@@ -2040,9 +2121,23 @@
     }
 
     function downloadDashboardMapPNG() {
+      const c = document.getElementById("dash-map-canvas");
+      if (!c) return;
       const data = getDashReportData();
-      mapProductFilter = dashState.productFilter;
-      downloadSheet2MapPNG(data);
+      c.toBlob(blob => {
+        if (!blob) { showToast("PNG export failed"); return; }
+        const fname = `CMFB_KML_Win_Lose_Map_${data.regionDealer}_${data.reportDate}.png`;
+        if (typeof triggerBlobDownload === "function") {
+          triggerBlobDownload(blob, fname);
+        } else {
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url; a.download = fname;
+          document.body.appendChild(a); a.click(); a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 4000);
+        }
+        showToast("🖼️ Downloaded " + fname);
+      }, "image/png");
     }
 
     window.addEventListener("DOMContentLoaded", () => {
