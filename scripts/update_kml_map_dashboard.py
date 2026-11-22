@@ -1,19 +1,20 @@
-r"""Upgrade Map Dashboard in survey_preview.html & modern_dashboard.html:
-1. Full CMFB Own Product Catalog (18 SKUs — zero ORD, zero NCP) with FLEXIBLE Competitors:
-   dynamically selects the winning/strongest competitor in the filtered territory.
-2. Movement Normalization Rule (V25): in every Own vs Competitor comparison, the leader is
-   always scaled to 10 (integer) and the runner-up scaled proportionally (e.g. 10:8, 7:10).
-3. Multi-Select Popover Filters for ALL 5 filters (Region, Dealer, Province, Category, Product).
-   Selected Product Matchup Cards automatically rotate to the FIRST position in the strip.
-4. Live Web Mercator Slippy Tile Map (Satellite / Street / Areas + Chip Mong logo Dealer pins),
-   movement points only (Win / Lose / Tie), and on-map Point Note Card & callouts showing
-   Province, District, Commune, Village, and Movement Own vs Competitor.
-5. Removed Outlet Inspector panel and removed Outlet Visits (LW vs CW) & By Province table;
-   merged Outlet Visit (LW -> CW) directly into History Movement Rate — Last Week vs Current Week.
-6. Upgraded PNG Export to compose a full executive report PNG including:
-   Product Matchup Cards (based on selection), Map + Point Notes, and History Movement Rate
-   (LW vs CW + Outlet Visits LW vs CW).
-7. GT-only: HORECA (CS) removed & Report Type auto-fixed to GT.
+r"""Upgrade Map Dashboard & Telegram Mini App in survey_preview.html & modern_dashboard.html:
+1. Role-Based Access in TMA:
+   - Normal Users: 2 tabs only (New Survey, Submission History)
+   - Admin (Telegram ID 5400514256): all 4 tabs (+ Generate Report, Map Dashboard LIVE)
+   - Preview toggle pill when running outside Telegram to test Admin vs User view.
+2. Remove Sheet 2: Own Win-Lose Map from Generate Report.
+3. Strict GT Survey Form Products & Competitors ONLY (18 Own SKUs, zero ORD/NCP, zero external brands).
+4. Real Cambodia District & Commune boundary lines from Map_KML.kml inside selected Dealer (e.g. CA1).
+5. Remove floating on-map callout box (blue-circled in user screenshot) and replace with
+   Commune & Village Movement Risk Note (Emergency <5 | Critical 5-7 | Normal 8-10) showing
+   Commune, Village, and selected Product(s) with Base-10 movement rate.
+6. History Movement Rate — Last Week vs Current Week with exact 6 columns:
+   Own Product | Last Movement | Current Movement (small Red : Big #008445) | Competitor |
+   Last Week Outlet Visit | Current Week Outlet Visit.
+7. Remove 3 Automated Insight cards, CMFB vs. Competitor Offtake Benchmark, and Recent Field Submissions.
+8. Executive PNG Export: Selected Product Matchup Cards + Clean Map (with District/Commune lines & CMFB logo)
+   + Commune/Village Risk Notes + History Movement Rate table.
 """
 from __future__ import annotations
 
@@ -29,6 +30,7 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parents[1]
 ARTIFACT_DIR = Path(r"C:\Users\User\.gemini\antigravity\brain\2f593a6e-5e22-4c0d-b703-cb2887e564ca")
 KML_JSON = ROOT / "app" / "web" / "kml_territories.json"
+KML_COMMUNES_JSON = ROOT / "app" / "web" / "kml_communes.json"
 DEALER_STATIONS_CSV = Path(r"d:\Bot\telegram_sa_location_alert_bot\app\data\dealer_stations.csv")
 DEALER_LOGO_PNG = ROOT / "app" / "web" / "cmfb_dealer_logo.png"
 
@@ -122,7 +124,7 @@ NEW_VIEW_MAP_HTML = """    <!-- ==================== VIEW 4: INTERACTIVE WIN / L
                 </span>
               </div>
               <p id="dash-active-context" class="text-xs text-slate-500 mt-0.5">
-                Cambodia Live Satellite &amp; KML Movement Intelligence • Flexible Top Competitor • Base-10 Movement
+                Cambodia Live Satellite &amp; KML Movement Intelligence • Survey Form Products Only • Base-10 Movement
               </p>
             </div>
           </div>
@@ -323,7 +325,7 @@ NEW_VIEW_MAP_HTML = """    <!-- ==================== VIEW 4: INTERACTIVE WIN / L
           </div>
         </div>
 
-        <!-- 4. Interactive Product Portfolio Strip (Selected Cards Rotate to First Position!) -->
+        <!-- 4. Interactive Product Portfolio Strip (Selected Cards Rotate to First!) -->
         <div class="space-y-2">
           <div class="flex items-center justify-between px-0.5">
             <div class="flex items-center gap-2">
@@ -335,10 +337,10 @@ NEW_VIEW_MAP_HTML = """    <!-- ==================== VIEW 4: INTERACTIVE WIN / L
           <div id="dash-product-cards" class="flex gap-2.5 overflow-x-auto pb-1.5 cmfb-scroll-strip snap-x"></div>
         </div>
 
-        <!-- 5. Main Geospatial Workspace: Full-Featured Live Map (9 cols) + Win/Lose Share (3 cols) — Outlet Inspector Removed -->
+        <!-- 5. Main Geospatial Workspace: Clean Live Map (9 cols) + Win/Lose Share (3 cols) -->
         <div class="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start">
 
-          <!-- Left 9 cols: Live Satellite / Street / Areas Movement Map with On-Map Point Notes -->
+          <!-- Left 9 cols: Live Satellite / Street / Areas Map with District & Commune Lines inside Dealer -->
           <div class="xl:col-span-9 cmfb-dash-card overflow-hidden">
             <div class="px-4 py-2.5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2 bg-white">
               <div id="dash-map-legend" class="flex flex-wrap items-center gap-3 text-[11px] font-semibold text-slate-600">
@@ -351,10 +353,7 @@ NEW_VIEW_MAP_HTML = """    <!-- ==================== VIEW 4: INTERACTIVE WIN / L
                   <span>Dealer Location</span>
                 </span>
               </div>
-              <label class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-600 cursor-pointer select-none">
-                <input type="checkbox" id="dash-opt-notes" checked onchange="renderDashMap()" class="accent-emerald-600 rounded w-3.5 h-3.5 cursor-pointer" />
-                <span>Show Point Note</span>
-              </label>
+              <span class="text-[10px] font-medium text-slate-400">Select Dealer to view District &amp; Commune boundaries</span>
             </div>
 
             <div id="dash-map-stage" class="relative w-full overflow-hidden bg-[#102838] select-none" style="aspect-ratio: 1320 / 820; min-height: 500px;">
@@ -394,7 +393,7 @@ NEW_VIEW_MAP_HTML = """    <!-- ==================== VIEW 4: INTERACTIVE WIN / L
                 © Esri World Imagery • Cambodia KML
               </div>
 
-              <!-- Floating Tooltip (Province · District · Commune · Village · Movement Own vs Competitor) -->
+              <!-- Hover Tooltip ONLY (clean on-hover, never drawn permanently over map) -->
               <div id="dash-map-tooltip" class="hidden pointer-events-none absolute z-20 max-w-[295px] rounded-2xl bg-slate-900/95 backdrop-blur-md text-white p-3 shadow-2xl border border-white/10 text-xs"></div>
             </div>
           </div>
@@ -409,30 +408,45 @@ NEW_VIEW_MAP_HTML = """    <!-- ==================== VIEW 4: INTERACTIVE WIN / L
           </div>
         </div>
 
-        <!-- 6. Full-Width Unified Table: History Movement Rate (LW vs CW) + Outlet Visits (LW vs CW) -->
+        <!-- 6. Commune & Village Movement Risk Note (Emergency <5 | Critical 5-7 | Normal 8-10) -->
+        <div class="cmfb-dash-card overflow-hidden">
+          <div class="px-4 py-3.5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2 bg-white">
+            <div>
+              <h3 class="text-xs sm:text-sm font-extrabold text-slate-900 tracking-tight">Commune &amp; Village Movement Risk Notes</h3>
+              <p class="text-[10px] text-slate-400 mt-0.5">Classified by Own Product Movement Rate vs Competitor: <strong class="text-red-600">&lt;5 Emergency</strong> • <strong class="text-amber-600">5–7 Critical</strong> • <strong class="text-[#008445]">8–10 Normal</strong></p>
+            </div>
+            <div id="dash-risk-pills" class="flex flex-wrap items-center gap-1.5 text-[10px] font-bold">
+              <button type="button" onclick="setDashRiskFilter('ALL')" id="risk-pill-ALL" class="px-2.5 py-1 rounded-full bg-slate-900 text-white cursor-pointer transition-colors">All</button>
+              <button type="button" onclick="setDashRiskFilter('EMERGENCY')" id="risk-pill-EMERGENCY" class="px-2.5 py-1 rounded-full bg-red-50 text-red-700 border border-red-200 cursor-pointer transition-colors">🔴 Emergency (&lt;5): <span id="risk-cnt-emergency">0</span></button>
+              <button type="button" onclick="setDashRiskFilter('CRITICAL')" id="risk-pill-CRITICAL" class="px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 border border-amber-200 cursor-pointer transition-colors">🟠 Critical (5–7): <span id="risk-cnt-critical">0</span></button>
+              <button type="button" onclick="setDashRiskFilter('NORMAL')" id="risk-pill-NORMAL" class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 cursor-pointer transition-colors">🟢 Normal (8–10): <span id="risk-cnt-normal">0</span></button>
+            </div>
+          </div>
+          <div id="dash-risk-notes-grid" class="p-4 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5 max-h-[320px] overflow-y-auto cmfb-scroll-strip bg-slate-50/40"></div>
+        </div>
+
+        <!-- 7. History Movement Rate — Last Week vs Current Week (Exact 6 Columns Requested) -->
         <div class="cmfb-dash-card overflow-hidden">
           <div class="px-4 py-3.5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2 bg-white">
             <div>
               <h3 class="text-xs sm:text-sm font-extrabold text-slate-900 tracking-tight">History Movement Rate — Last Week vs Current Week</h3>
-              <p class="text-[10px] text-slate-400 mt-0.5">Flexible Top Competitor • Base-10 Integer Movement (/10) • Outlet Visit Last Week vs Current Week • Win %</p>
+              <p class="text-[10px] text-slate-400 mt-0.5">Own Product vs Flexible Competitor • Base-10 Integer Movement (Small Red vs Big <span style="color:#008445;font-weight:800;">#008445</span>) • Outlet Visits LW vs CW</p>
             </div>
             <div class="flex items-center gap-2">
-              <span id="dash-visit-wow-badge" class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200/70 tabular-nums">Visits: LW 424 → CW 500 (+76)</span>
+              <span id="dash-visit-wow-badge" class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200/70 tabular-nums">Visits: LW 424 → CW 500</span>
               <span id="dash-hist-move-badge" class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-slate-100 text-slate-600 tabular-nums">LW vs CW</span>
             </div>
           </div>
           <div class="overflow-x-auto max-h-[420px] overflow-y-auto cmfb-scroll-strip">
-            <table class="w-full text-[11px] text-left border-collapse">
+            <table class="w-full text-xs text-left border-collapse">
               <thead class="sticky top-0 z-10 bg-slate-50/95 backdrop-blur-xs text-[10px] uppercase tracking-wider text-slate-400 border-b border-slate-100">
                 <tr>
-                  <th class="py-2.5 pl-4 pr-2 font-bold">Product</th>
-                  <th class="py-2.5 px-2 font-bold">Top Competitor (Flexible)</th>
-                  <th class="py-2.5 px-2 text-center font-bold">Outlet Visit (LW → CW)</th>
-                  <th class="py-2.5 px-2 text-center font-bold">LW /10</th>
-                  <th class="py-2.5 px-2 text-center font-bold">CW /10</th>
-                  <th class="py-2.5 px-2 text-center font-bold">WoW Δ</th>
-                  <th class="py-2.5 px-2 text-center font-bold">Comp CW</th>
-                  <th class="py-2.5 pl-2 pr-4 text-right font-bold">Win %</th>
+                  <th class="py-2.5 pl-4 pr-2 font-bold">Own Product</th>
+                  <th class="py-2.5 px-2 text-center font-bold">Last Movement</th>
+                  <th class="py-2.5 px-2 text-center font-bold">Current Movement</th>
+                  <th class="py-2.5 px-2 font-bold">Competitor</th>
+                  <th class="py-2.5 px-2 text-center font-bold">Last Week Outlet Visit</th>
+                  <th class="py-2.5 pl-2 pr-4 text-center font-bold">Current Week Outlet Visit</th>
                 </tr>
               </thead>
               <tbody id="dash-history-movement-tbody" class="divide-y divide-slate-100/90"></tbody>
@@ -440,43 +454,40 @@ NEW_VIEW_MAP_HTML = """    <!-- ==================== VIEW 4: INTERACTIVE WIN / L
           </div>
         </div>
 
-        <!-- 7. Automated Executive Analysis Strip -->
-        <div id="dash-insights-grid" class="grid grid-cols-1 md:grid-cols-3 gap-3"></div>
-
       </div>
     </section>"""
 
 
 NEW_MAP_DASHBOARD_JS_TEMPLATE = r"""    // ==================== VIEW 4: LIVE SATELLITE / STREET / KML AREAS MAP & ANALYTICS CONTROLLER ====================
     const DEALER_STATIONS_GPS = __DEALER_STATIONS_JSON__;
+    const KML_COMMUNES_BY_DEALER = __KML_COMMUNES_JSON__;
     const CMFB_DEALER_LOGO_URI = "__DEALER_LOGO_URI__";
     const _dealerLogoImg = new Image();
     _dealerLogoImg.onload = () => { if (typeof renderDashMap === "function") renderDashMap(); };
     if (CMFB_DEALER_LOGO_URI) _dealerLogoImg.src = CMFB_DEALER_LOGO_URI;
 
-    // Full Official CMFB Own Product Catalog (18 SKUs — Zero ORD, Zero NCP) with FLEXIBLE Competitor Pools
+    // STRICT GT SURVEY FORM PRODUCTS & COMPETITORS ONLY (18 Own SKUs — Zero ORD, Zero NCP, Zero external brands)
     const ALL_CMFB_PRODUCTS = [
-      { idx: 0,  key: "cb_lite",            cmfb: "CB LITE",               comps: ["GB SNOW", "HANUMAN LITE", "Krud LITE", "Greet LITE"],   cat: "BEER",     baseCw: 7,  baseLw: 6, baseComp: 10, baseWinRate: 0.42, baseTieRate: 0.06 },
-      { idx: 1,  key: "cbc_44",             cmfb: "CBC 4.4",               comps: ["GB Original", "Hanuman Original", "Angkor Beer"],        cat: "BEER",     baseCw: 7,  baseLw: 6, baseComp: 8,  baseWinRate: 0.45, baseTieRate: 0.10 },
-      { idx: 2,  key: "cb_original",        cmfb: "CB Original",           comps: ["GB Original", "Angkor Beer", "Tiger Beer"],              cat: "BEER",     baseCw: 8,  baseLw: 7, baseComp: 8,  baseWinRate: 0.50, baseTieRate: 0.10 },
-      { idx: 3,  key: "cb_black",           cmfb: "CB BLACK",              comps: ["Hanuman Black", "ABC Extra", "Dragon Beer"],             cat: "BEER",     baseCw: 6,  baseLw: 6, baseComp: 9,  baseWinRate: 0.36, baseTieRate: 0.10 },
-      { idx: 4,  key: "wurkz",              cmfb: "WURKZ",                 comps: ["Boostrong", "King Kong", "Krud ED", "Super Boostrong"],  cat: "BEVERAGE", baseCw: 10, baseLw: 9, baseComp: 9,  baseWinRate: 0.59, baseTieRate: 0.06 },
-      { idx: 5,  key: "exprez_can",         cmfb: "EXPREZ Can",            comps: ["Idol Can 330ml", "Sting Can 330ml", "Red Bull Can"],     cat: "BEVERAGE", baseCw: 10, baseLw: 9, baseComp: 8,  baseWinRate: 0.57, baseTieRate: 0.06 },
-      { idx: 6,  key: "exprez_melon",       cmfb: "EXPREZ Melon",          comps: ["Sting Can 330ml", "Idol Can 330ml", "Carabao Can"],      cat: "BEVERAGE", baseCw: 9,  baseLw: 8, baseComp: 7,  baseWinRate: 0.62, baseTieRate: 0.08 },
-      { idx: 7,  key: "cambodia_ed",        cmfb: "CAMBODIA ED",           comps: ["Super Boostrong", "Boostrong", "King Kong", "Krud ED"],  cat: "BEVERAGE", baseCw: 9,  baseLw: 8, baseComp: 6,  baseWinRate: 0.71, baseTieRate: 0.08 },
-      { idx: 8,  key: "dazz",               cmfb: "DAZZ",                  comps: ["BACCHUSE", "Dragon", "Boostrong"],                       cat: "BEVERAGE", baseCw: 8,  baseLw: 8, baseComp: 9,  baseWinRate: 0.39, baseTieRate: 0.08 },
-      { idx: 9,  key: "dazz_zero",          cmfb: "DAZZ Zero Sugar",       comps: ["BACCHUSE Sugar Free", "Red Bull Zero", "Monster Zero"],  cat: "BEVERAGE", baseCw: 8,  baseLw: 7, baseComp: 9,  baseWinRate: 0.37, baseTieRate: 0.10 },
-      { idx: 10, key: "wurkz_ice",          cmfb: "Wurkz Ice",             comps: ["Champion", "King Kong Ice", "Krud Ice"],                 cat: "BEVERAGE", baseCw: 7,  baseLw: 6, baseComp: 9,  baseWinRate: 0.33, baseTieRate: 0.10 },
-      { idx: 11, key: "ize_pet_300",        cmfb: "IZE PET 300ml Flavour", comps: ["POP Z Flavour", "V Cola 350ml", "Fanta 330ml"],          cat: "BEVERAGE", baseCw: 9,  baseLw: 8, baseComp: 5,  baseWinRate: 0.74, baseTieRate: 0.08 },
-      { idx: 12, key: "ize_cola_1500",      cmfb: "IZE COLA PET 1.5L",     comps: ["Coca 1.5L", "Big Cola 3L", "Pepsi 1.5L"],                cat: "BEVERAGE", baseCw: 8,  baseLw: 8, baseComp: 8,  baseWinRate: 0.56, baseTieRate: 0.10 },
-      { idx: 13, key: "ize_cola_500",       cmfb: "IZE COLA 500ml",        comps: ["Coca 650ml", "Pepsi 500ml", "Big Cola 500ml"],           cat: "BEVERAGE", baseCw: 9,  baseLw: 8, baseComp: 7,  baseWinRate: 0.65, baseTieRate: 0.08 },
-      { idx: 14, key: "cambodia_cola",      cmfb: "CAMBODIA COLA",         comps: ["Coca Cola 330ml", "Pepsi Can 330ml", "V Cola 330ml"],    cat: "BEVERAGE", baseCw: 7,  baseLw: 6, baseComp: 9,  baseWinRate: 0.30, baseTieRate: 0.08 },
-      { idx: 15, key: "cambodia_sport_500", cmfb: "CAMBODIA Sport 500ml",  comps: ["Pocari Sweat", "V-Active Sport", "Revive 500ml"],        cat: "BEVERAGE", baseCw: 9,  baseLw: 8, baseComp: 6,  baseWinRate: 0.68, baseTieRate: 0.08 },
+      { idx: 0,  key: "cb_lite",            cmfb: "CB LITE",               comps: ["GB SNOW", "HANUMAN LITE", "Krud LITE"],                       cat: "BEER",     baseCw: 7,  baseLw: 6, baseComp: 10, baseWinRate: 0.42, baseTieRate: 0.06 },
+      { idx: 1,  key: "cbc_44",             cmfb: "CBC 4.4",               comps: ["GB Original"],                                                cat: "BEER",     baseCw: 7,  baseLw: 6, baseComp: 8,  baseWinRate: 0.45, baseTieRate: 0.10 },
+      { idx: 2,  key: "cb_original",        cmfb: "CB Original",           comps: ["GB Original"],                                                cat: "BEER",     baseCw: 8,  baseLw: 7, baseComp: 8,  baseWinRate: 0.50, baseTieRate: 0.10 },
+      { idx: 3,  key: "cb_black",           cmfb: "CB BLACK",              comps: ["Hanuman Black"],                                              cat: "BEER",     baseCw: 6,  baseLw: 6, baseComp: 9,  baseWinRate: 0.36, baseTieRate: 0.10 },
+      { idx: 4,  key: "wurkz",              cmfb: "WURKZ",                 comps: ["Boostrong", "Super Boostrong", "King Kong", "Krud ED", "AIRA"], cat: "BEVERAGE", baseCw: 10, baseLw: 9, baseComp: 9,  baseWinRate: 0.59, baseTieRate: 0.06 },
+      { idx: 5,  key: "exprez_can",         cmfb: "EXPREZ Can",            comps: ["Idol Can 330ml", "Sting Can 330ml"],                          cat: "BEVERAGE", baseCw: 10, baseLw: 9, baseComp: 8,  baseWinRate: 0.57, baseTieRate: 0.06 },
+      { idx: 6,  key: "exprez_melon",       cmfb: "EXPREZ Melon",          comps: ["Sting Can 330ml", "Idol Can 330ml"],                          cat: "BEVERAGE", baseCw: 9,  baseLw: 8, baseComp: 7,  baseWinRate: 0.62, baseTieRate: 0.08 },
+      { idx: 7,  key: "cambodia_ed",        cmfb: "CAMBODIA ED",           comps: ["Boostrong", "Super Boostrong", "King Kong", "Krud ED", "AIRA"], cat: "BEVERAGE", baseCw: 9,  baseLw: 8, baseComp: 6,  baseWinRate: 0.71, baseTieRate: 0.08 },
+      { idx: 8,  key: "dazz",               cmfb: "DAZZ",                  comps: ["BACCHUSE", "Dragon"],                                         cat: "BEVERAGE", baseCw: 8,  baseLw: 8, baseComp: 9,  baseWinRate: 0.39, baseTieRate: 0.08 },
+      { idx: 9,  key: "dazz_zero",          cmfb: "DAZZ Zero Sugar",       comps: ["BACCHUSE Sugar Free"],                                        cat: "BEVERAGE", baseCw: 8,  baseLw: 7, baseComp: 9,  baseWinRate: 0.37, baseTieRate: 0.10 },
+      { idx: 10, key: "wurkz_ice",          cmfb: "Wurkz Ice",             comps: ["Champion", "King Kong Ice", "Krud Ice"],                      cat: "BEVERAGE", baseCw: 7,  baseLw: 6, baseComp: 9,  baseWinRate: 0.33, baseTieRate: 0.10 },
+      { idx: 11, key: "ize_pet_300",        cmfb: "IZE PET 300ml Flavour", comps: ["POP Z Flavour", "V Cola 350ml"],                              cat: "BEVERAGE", baseCw: 9,  baseLw: 8, baseComp: 5,  baseWinRate: 0.74, baseTieRate: 0.08 },
+      { idx: 12, key: "ize_cola_1500",      cmfb: "IZE COLA PET 1.5L",     comps: ["Coca 1.5L", "Big Cola 3L"],                                   cat: "BEVERAGE", baseCw: 8,  baseLw: 8, baseComp: 8,  baseWinRate: 0.56, baseTieRate: 0.10 },
+      { idx: 13, key: "ize_cola_500",       cmfb: "IZE COLA 500ml",        comps: ["Coca 650ml"],                                                 cat: "BEVERAGE", baseCw: 9,  baseLw: 8, baseComp: 7,  baseWinRate: 0.65, baseTieRate: 0.08 },
+      { idx: 14, key: "cambodia_cola",      cmfb: "CAMBODIA COLA",         comps: ["Coca Cola 330ml"],                                            cat: "BEVERAGE", baseCw: 7,  baseLw: 6, baseComp: 9,  baseWinRate: 0.30, baseTieRate: 0.08 },
+      { idx: 15, key: "cambodia_sport_500", cmfb: "CAMBODIA Sport 500ml",  comps: ["Pocari Sweat", "V-Active Sport"],                             cat: "BEVERAGE", baseCw: 9,  baseLw: 8, baseComp: 6,  baseWinRate: 0.68, baseTieRate: 0.08 },
       { idx: 16, key: "cambodia_water_500", cmfb: "CAMBODIA WATER 500ml",  comps: ["Vital 500mL", "Provida 500mL", "Ganzberg 500ml", "Hitech 500mL"],   cat: "WATER", baseCw: 7, baseLw: 7, baseComp: 10, baseWinRate: 0.34, baseTieRate: 0.06 },
       { idx: 17, key: "cambodia_water_1500",cmfb: "CAMBODIA WATER 1500ml", comps: ["Vital 1500mL", "Provida 1500mL", "Ganzberg 1500ml", "Hitech 1500mL"], cat: "WATER", baseCw: 9, baseLw: 8, baseComp: 10, baseWinRate: 0.48, baseTieRate: 0.08 }
     ];
 
-    // Normalize any Own vs Competitor pair so the leader is ALWAYS 10 (V25 Base-10 Rule)
     function normalizeBase10Pair(ownVal, compVal) {
       const o = Math.max(0, Number(ownVal) || 0);
       const c = Math.max(0, Number(compVal) || 0);
@@ -485,26 +496,27 @@ NEW_MAP_DASHBOARD_JS_TEMPLATE = r"""    // ==================== VIEW 4: LIVE SAT
       return [Math.round((o / m) * 10), Math.round((c / m) * 10)];
     }
 
+    // Format Base-10 movement pair: losing/smaller in small Red, winning/larger (10) in Big #008445
+    function formatStyledMovementPair(ownScore, compScore) {
+      if (ownScore > compScore) {
+        return `<span class="text-sm font-black tabular-nums" style="color:#008445">${ownScore}</span><span class="text-slate-300 mx-1 font-bold">:</span><span class="text-[10px] font-bold text-red-600 tabular-nums">${compScore}</span>`;
+      }
+      if (ownScore < compScore) {
+        return `<span class="text-[10px] font-bold text-red-600 tabular-nums">${ownScore}</span><span class="text-slate-300 mx-1 font-bold">:</span><span class="text-sm font-black tabular-nums" style="color:#008445">${compScore}</span>`;
+      }
+      return `<span class="text-sm font-black tabular-nums" style="color:#008445">${ownScore}</span><span class="text-slate-300 mx-1 font-bold">:</span><span class="text-sm font-black tabular-nums" style="color:#008445">${compScore}</span>`;
+    }
+
+    function classifySeverity(ownScore) {
+      if (ownScore < 5) return "EMERGENCY";
+      if (ownScore <= 7) return "CRITICAL";
+      return "NORMAL";
+    }
+
     const ALL_REGIONS = ["R1", "R2", "R3", "R4", "R5", "R6", "R7", "R8"];
     const ALL_CATEGORIES = ["BEER", "BEVERAGE", "WATER"];
     const AREA_FILLS = ["#e2eadb", "#dde9dd", "#e7eddc", "#d7e5d9", "#e8ecdf", "#e1e8de", "#e0e9d5", "#e3e8d6"];
-
-    // Realistic Cambodian District / Commune / Village directory by Province for rich Point Notes
-    const KH_ADMIN_LOCATIONS = {
-      "Phnom Penh":       { d: ["Chamkar Mon", "Doun Penh", "Sen Sok", "Mean Chey", "Chbar Ampov", "Por Senchey"], c: ["Boeung Keng Kang", "Phsar Thmei", "Tuek Thla", "Stung Meanchey", "Niroth", "Chaom Chau"], v: ["Phum 1", "Phum 3", "Phum Kandal", "Phum Thmei", "Phum Trea"] },
-      "Kandal":           { d: ["Ta Khmau", "Kien Svay", "Khsach Kandal", "Angk Snuol", "Sa'ang"], c: ["Prek Ho", "Kokir", "Prek Ta Meak", "Bek Chan", "Svay Rolum"], v: ["Phum Prek", "Phum Kandal", "Phum Thmei", "Phum Chrey"] },
-      "Siem Reap":        { d: ["Siem Reap", "Puok", "Soutr Nikom", "Chikraeng", "Prasat Bakong"], c: ["Sla Kram", "Svay Dangkum", "Damdek", "Kampong Kdei", "Bakong"], v: ["Phum Boeung", "Phum Thnal", "Phum Kandal", "Phum Spean"] },
-      "Battambang":       { d: ["Battambang", "Sangkae", "Banan", "Thma Koul", "Moung Ruessei"], c: ["Svay Pao", "Ratanak", "Kouk Khmum", "Ta Pung", "Ruessei Krang"], v: ["Phum Kampong", "Phum O'Char", "Phum Thmei", "Phum Kandal"] },
-      "Kampong Cham":     { d: ["Kampong Cham", "Kampong Siem", "Cheung Prey", "Prey Chhor", "Batheay"], c: ["Veal Vong", "Kralanh", "Skun", "Chrey Vien", "Tang Krang"], v: ["Phum Boeung", "Phum Kandal", "Phum Thmei", "Phum Prey"] },
-      "Kampot":           { d: ["Kampot", "Chhouk", "Kampong Trach", "Tuek Chhou", "Angkor Chey"], c: ["Kampong Kandal", "Satv Pong", "Kampong Trach Khang Kaeut", "Makprang"], v: ["Phum 1 Ousaphea", "Phum Thmei", "Phum Kandal", "Phum Srae"] },
-      "Preah Sihanouk":   { d: ["Preah Sihanouk", "Prey Nob", "Stueng Hav", "Kampong Seila"], c: ["Sangkat 4", "Sangkat 2", "Veal Renh", "O'Treh"], v: ["Phum 1", "Phum 3", "Phum Veal", "Phum Thmei"] },
-      "Takeo":            { d: ["Doun Kaev", "Bati", "Tram Kak", "Kirivong", "Samraong"], c: ["Roka Knong", "Chambak", "Angk Ta Saom", "Prey Kabbas"], v: ["Phum Thmei", "Phum Kandal", "Phum Chrey", "Phum Srae"] },
-      "Svay Rieng":       { d: ["Svay Rieng", "Bavet", "Chantrea", "Romeas Haek", "Svay Teab"], c: ["Sangkat Svay Rieng", "Bavet", "Prasout", "Kampong Trach"], v: ["Phum Kandal", "Phum Thmei", "Phum Prey", "Phum Svay"] },
-      "Prey Veng":        { d: ["Prey Veng", "Peam Ro", "Kampong Trabek", "Mesang", "Ba Phnum"], c: ["Kampong Leav", "Neak Loeang", "Peam Mean Chey", "Cheung Phnum"], v: ["Phum 2", "Phum Kandal", "Phum Prek", "Phum Thmei"] },
-      "Kampong Speu":     { d: ["Chbar Mon", "Samraong Tong", "Kong Pisei", "Odongk", "Phnom Sruoch"], c: ["Roka Thum", "Trapeang Kong", "Veal", "Treng Trayueng"], v: ["Phum Thmei", "Phum Kandal", "Phum Srae", "Phum Prey"] },
-      "Kampong Thom":     { d: ["Stueng Saen", "Baray", "Santuk", "Staung", "Sandan"], c: ["Kampong Roteh", "Balaing", "Tang Krasang", "Kampong Chen"], v: ["Phum Kandal", "Phum Thmei", "Phum Srae", "Phum Boeung"] },
-      "Banteay Meanchey": { d: ["Serei Saophoan", "Poipet", "Mongkol Borei", "Preah Netr Preah"], c: ["Kampong Svay", "Poipet", "Ruessei Kraok", "Chob Vari"], v: ["Phum 1", "Phum Kandal", "Phum Thmei", "Phum Spean"] }
-    };
+    const VILLAGE_POOL = ["Phum 1", "Phum 2", "Phum Kandal", "Phum Thmei", "Phum Prey", "Phum Boeung", "Phum Spean", "Phum Chrey"];
 
     const dashMapState = {
       source: "template",
@@ -512,7 +524,8 @@ NEW_MAP_DASHBOARD_JS_TEMPLATE = r"""    // ==================== VIEW 4: LIVE SAT
       dealers: new Set(),
       provinces: new Set(),
       categories: new Set(),
-      products: new Set(),     // preserves insertion order so selected cards rotate to front in exact order!
+      products: new Set(),
+      riskFilter: "ALL",       // "ALL" | "EMERGENCY" | "CRITICAL" | "NORMAL"
       mapLayer: "satellite",
       centerLat: 12.56,
       centerLon: 104.95,
@@ -622,6 +635,28 @@ NEW_MAP_DASHBOARD_JS_TEMPLATE = r"""    // ==================== VIEW 4: LIVE SAT
       return _decodedKmlCache;
     }
 
+    const _decodedCommunesByDealer = {};
+    function getDealerCommunes(dealerCode) {
+      if (_decodedCommunesByDealer[dealerCode]) return _decodedCommunesByDealer[dealerCode];
+      const raw = (KML_COMMUNES_BY_DEALER && KML_COMMUNES_BY_DEALER[dealerCode]) ? KML_COMMUNES_BY_DEALER[dealerCode] : [];
+      const decoded = raw.map(([commune, district, flat]) => {
+        const pts = [];
+        let sx = 0, sy = 0;
+        for (let i = 0; i < flat.length; i += 2) {
+          const lon = flat[i] / 1000, lat = flat[i + 1] / 1000;
+          pts.push([lon, lat]);
+          sx += lon; sy += lat;
+        }
+        return {
+          commune, district,
+          ring: pts,
+          label: pts.length ? [sx / pts.length, sy / pts.length] : [104.9, 11.5]
+        };
+      }).filter(c => c.ring.length >= 3);
+      _decodedCommunesByDealer[dealerCode] = decoded;
+      return decoded;
+    }
+
     function getKmlDealersList() { return decodeKmlTerritories().dealers; }
     function getKmlProvincesList() { return decodeKmlTerritories().provinces; }
 
@@ -648,11 +683,8 @@ NEW_MAP_DASHBOARD_JS_TEMPLATE = r"""    // ==================== VIEW 4: LIVE SAT
     function getActiveProducts() {
       const catProds = getCategoryProducts();
       if (dashMapState.products.size > 0) {
-        // Preserve exact user selection order!
         const order = [...dashMapState.products];
-        const chosen = order
-          .map(k => catProds.find(p => String(p.idx) === String(k)))
-          .filter(Boolean);
+        const chosen = order.map(k => catProds.find(p => String(p.idx) === String(k))).filter(Boolean);
         return chosen.length ? chosen : catProds;
       }
       return catProds;
@@ -719,11 +751,7 @@ NEW_MAP_DASHBOARD_JS_TEMPLATE = r"""    // ==================== VIEW 4: LIVE SAT
       const q = (searchEl ? searchEl.value : "").trim().toLowerCase();
       const opts = getMsAvailableOptions(kind).filter(o => !q || o.label.toLowerCase().includes(q) || (o.sub && o.sub.toLowerCase().includes(q)));
       const selSet = getMsSet(kind);
-
-      if (!opts.length) {
-        host.innerHTML = `<div class="py-3 text-center text-[11px] text-slate-400">No matches</div>`;
-        return;
-      }
+      if (!opts.length) { host.innerHTML = `<div class="py-3 text-center text-[11px] text-slate-400">No matches</div>`; return; }
 
       host.innerHTML = opts.map(o => {
         const checked = selSet.has(o.value);
@@ -800,12 +828,24 @@ NEW_MAP_DASHBOARD_JS_TEMPLATE = r"""    // ==================== VIEW 4: LIVE SAT
       if (strip) strip.scrollTo({ left: 0, behavior: "smooth" });
     }
 
+    function setDashRiskFilter(level) {
+      dashMapState.riskFilter = level;
+      ["ALL", "EMERGENCY", "CRITICAL", "NORMAL"].forEach(k => {
+        const b = document.getElementById("risk-pill-" + k);
+        if (!b) return;
+        if (k === level) b.classList.add("ring-2", "ring-offset-1", "ring-slate-400");
+        else b.classList.remove("ring-2", "ring-offset-1", "ring-slate-400");
+      });
+      renderDashMapDashboard();
+    }
+
     function resetDashAllFilters() {
       dashMapState.regions.clear();
       dashMapState.dealers.clear();
       dashMapState.provinces.clear();
       dashMapState.categories.clear();
       dashMapState.products.clear();
+      dashMapState.riskFilter = "ALL";
       dashMapState.selectedId = null;
       dashMapState.centerLat = 12.56;
       dashMapState.centerLon = 104.95;
@@ -838,18 +878,6 @@ NEW_MAP_DASHBOARD_JS_TEMPLATE = r"""    // ==================== VIEW 4: LIVE SAT
       renderDashMapDashboard();
     }
 
-    function getAdminLocation(province, seed) {
-      const info = KH_ADMIN_LOCATIONS[province] || {
-        d: [province + " Krong", "Kandal District", "Thmei District"],
-        c: ["Sangkat Kandal", "Khum Thmei", "Khum Prey"],
-        v: ["Phum 1", "Phum Kandal", "Phum Thmei", "Phum Boeung"]
-      };
-      const di = Math.floor(dashHash(seed + 11) * info.d.length);
-      const ci = Math.floor(dashHash(seed + 23) * info.c.length);
-      const vi = Math.floor(dashHash(seed + 37) * info.v.length);
-      return { district: info.d[di], commune: info.c[ci], village: info.v[vi] };
-    }
-
     function buildDashOutletsDataset() {
       if (dashMapState.source === "live") {
         const weekRows = (typeof getCurrentWeekHistory === "function") ? getCurrentWeekHistory() : [];
@@ -858,41 +886,37 @@ NEW_MAP_DASHBOARD_JS_TEMPLATE = r"""    // ==================== VIEW 4: LIVE SAT
           getKmlProvincesList().forEach(p => { provCenters[p.name] = p.label; });
           const dealerCenters = {};
           getKmlDealersList().forEach(d => { dealerCenters[d.code] = d; });
-          const scoreMove = (v) => v === "fast" ? 10 : (v === "available" ? 7 : 2);
+          const scoreMove = (v) => v === "fast" ? 10 : (v === "available" ? 6 : 2);
 
           return weekRows.map((row, idx) => {
             const p = row.payload || {};
-            const dCode = row.dealer || "PTM6";
+            const dCode = row.dealer || "CA1";
             const dMeta = dealerCenters[dCode];
             const reg = row.region || (dMeta ? dMeta.region : "R1");
             const provName = (dMeta && dMeta.province) ? dMeta.province : "Phnom Penh";
-            const admin = getAdminLocation(provName, idx * 17 + 5);
-            const center = (dMeta && dMeta.label) ? dMeta.label : (provCenters[provName] || [104.916, 11.556]);
-            const ang = (idx * 2.39996) % (Math.PI * 2);
-            const dist = 0.04 + (idx % 4) * 0.025;
-            const lat = Number(p.lat) || (center[1] + Math.sin(ang) * dist);
-            const lon = Number(p.lon) || (center[0] + Math.cos(ang) * dist);
+            const comms = getDealerCommunes(dCode);
+            const cObj = comms.length ? comms[idx % comms.length] : null;
+            const center = cObj ? cObj.label : ((dMeta && dMeta.label) ? dMeta.label : (provCenters[provName] || [104.916, 11.556]));
+            const lat = Number(p.lat) || center[1];
+            const lon = Number(p.lon) || center[0];
 
-            const scores = [], cwMove = [], lwMove = [], compScoresByProd = [], topCompName = [], compCwMove = [];
+            const scores = [], cwMove = [], lwMove = [], compScoresByProd = [], topCompName = [], compCwMove = [], lwCompMove = [];
             ALL_CMFB_PRODUCTS.forEach((prod, pi) => {
               const r = dashHash((idx + 1) * 31 + pi * 17);
               const rawOwn = prod.key === "cb_lite" ? scoreMove(p["fresh_cb_lite_ord_move"])
                 : prod.key === "cambodia_water_500" ? scoreMove(p["fresh_cambodia_water_500_move"])
                 : prod.key === "exprez_can" ? scoreMove(p["fresh_exprez_can_330_move"])
                 : prod.key === "wurkz" ? scoreMove(p["fresh_wurkz_move"])
-                : Math.min(10, Math.max(2, Math.round(prod.baseCw + (r - 0.48) * 3)));
-
+                : Math.min(10, Math.max(2, Math.round(prod.baseCw + (r - 0.5) * 6)));
               const cScores = prod.comps.map((cn, ci) => {
                 const rc = dashHash((idx + 3) * 19 + pi * 13 + ci * 29);
-                return Math.min(10, Math.max(2, Math.round(prod.baseComp + (rc - 0.5) * 3)));
+                return Math.min(10, Math.max(2, Math.round(prod.baseComp + (rc - 0.5) * 4)));
               });
               let bestCi = 0;
               for (let ci = 1; ci < cScores.length; ci++) if (cScores[ci] > cScores[bestCi]) bestCi = ci;
-              const rawComp = cScores[bestCi];
-              const [nOwn, nComp] = normalizeBase10Pair(rawOwn, rawComp);
-              const lw = Math.min(10, Math.max(2, Math.round(nOwn - (r - 0.35) * 2)));
-
-              cwMove.push(nOwn); lwMove.push(lw); compCwMove.push(nComp);
+              const [nOwn, nComp] = normalizeBase10Pair(rawOwn, cScores[bestCi]);
+              const [lwOwn, lwComp] = normalizeBase10Pair(Math.max(2, nOwn - 1), Math.max(2, nComp));
+              cwMove.push(nOwn); lwMove.push(lwOwn); compCwMove.push(nComp); lwCompMove.push(lwComp);
               compScoresByProd.push(cScores);
               topCompName.push(prod.comps[bestCi]);
               scores.push(nOwn > nComp ? "win" : (nOwn < nComp ? "lose" : "tie"));
@@ -902,17 +926,19 @@ NEW_MAP_DASHBOARD_JS_TEMPLATE = r"""    // ==================== VIEW 4: LIVE SAT
               id: row.id || ("LIVE-" + idx),
               name: row.outlet || ("Outlet " + (idx + 1)),
               region: reg, dealer: dCode, province: provName,
-              district: admin.district, commune: admin.commune, village: admin.village,
+              district: cObj ? cObj.district : provName,
+              commune: cObj ? cObj.commune : "Sangkat Kandal",
+              village: VILLAGE_POOL[idx % VILLAGE_POOL.length],
               channel: row.channel || "GT",
               lat, lon, date: row.date || "Current Week",
               lwVisited: idx % 5 !== 0,
-              scores, cwMove, lwMove, compCwMove, compScoresByProd, topCompName
+              scores, cwMove, lwMove, compCwMove, lwCompMove, compScoresByProd, topCompName
             };
           });
         }
       }
 
-      if (window._cmfb500OutletsCache) return window._cmfb500OutletsCache;
+      if (window._cmfb500OutletsCacheV2) return window._cmfb500OutletsCacheV2;
       const dealers = getKmlDealersList();
       if (!dealers.length) return [];
 
@@ -931,7 +957,6 @@ NEW_MAP_DASHBOARD_JS_TEMPLATE = r"""    // ==================== VIEW 4: LIVE SAT
       }
 
       const regionBias = { R1: +1, R2: +1, R3: 0, R4: -1, R5: -1, R6: +1, R7: 0, R8: 0 };
-      // Regional competitor preference index so flexible top competitor varies naturally by Region/Dealer!
       const regionCompShift = { R1: 0, R2: 1, R3: 1, R4: 2, R5: 1, R6: 0, R7: 2, R8: 1 };
       const shopPrefixes = [
         "តូប សុខា", "ដេប៉ូ ហេង ហេង", "ហាង ស្រីនីន", "តូប មរកត", "ដេប៉ូ រតនា",
@@ -945,6 +970,7 @@ NEW_MAP_DASHBOARD_JS_TEMPLATE = r"""    // ==================== VIEW 4: LIVE SAT
 
       dealers.forEach((d, dIdx) => {
         const nOut = counts[dIdx];
+        const comms = getDealerCommunes(d.code);
         const [minLon, minLat, maxLon, maxLat] = d.bbox;
         const spanLon = Math.max(0.015, maxLon - minLon);
         const spanLat = Math.max(0.015, maxLat - minLat);
@@ -969,50 +995,62 @@ NEW_MAP_DASHBOARD_JS_TEMPLATE = r"""    // ==================== VIEW 4: LIVE SAT
             lat = d.label[1] + Math.sin(ang) * spanLat * rad;
           }
 
-          const scores = [], cwMove = [], lwMove = [], compCwMove = [], compScoresByProd = [], topCompName = [];
+          // Match outlet to its REAL KML Commune & District inside this dealer!
+          let matchedComm = null;
+          for (let ci = 0; ci < comms.length; ci++) {
+            if (pointInRing(lon, lat, comms[ci].ring)) { matchedComm = comms[ci]; break; }
+          }
+          if (!matchedComm && comms.length) {
+            matchedComm = comms[k % comms.length];
+          }
+
+          const scores = [], cwMove = [], lwMove = [], compCwMove = [], lwCompMove = [], compScoresByProd = [], topCompName = [];
           ALL_CMFB_PRODUCTS.forEach((prod, pi) => {
             const r1 = dashHash(seedBase * 1.7 + (pi + 1) * 19.3);
             const r2 = dashHash(seedBase * 2.3 + (pi + 5) * 11.9);
-            const adjWin = Math.min(0.92, Math.max(0.10, prod.baseWinRate + rBias * 0.12));
+            const adjWin = Math.min(0.88, Math.max(0.14, prod.baseWinRate + rBias * 0.12));
             const adjTie = prod.baseTieRate;
             const outcome = r1 < adjWin ? "win" : (r1 < adjWin + adjTie ? "tie" : "lose");
 
-            // Score each competitor in the flexible pool so the strongest rival shifts by Region/Dealer!
             const dominantCi = (cShift + pi) % prod.comps.length;
             const cScores = prod.comps.map((cn, ci) => {
               const rc = dashHash(seedBase * 1.3 + pi * 17 + ci * 31);
-              const bonus = (ci === dominantCi) ? 1.35 : -0.4;
-              return Math.min(10, Math.max(2, Math.round(prod.baseComp - rBias * 0.4 + bonus + (rc - 0.5) * 2.4)));
+              const bonus = (ci === dominantCi) ? 1.5 : -0.5;
+              return Math.min(10, Math.max(3, Math.round(prod.baseComp - rBias * 0.4 + bonus + (rc - 0.5) * 2.6)));
             });
             let bestCi = 0;
             for (let ci = 1; ci < cScores.length; ci++) if (cScores[ci] > cScores[bestCi]) bestCi = ci;
             let rawComp = cScores[bestCi];
-            let rawOwn = Math.round(prod.baseCw + rBias * 0.6 + (r1 - 0.5) * 2.4);
+            let rawOwn;
 
-            if (outcome === "win" && rawOwn <= rawComp) rawOwn = Math.min(10, rawComp + 1);
-            if (outcome === "lose" && rawComp <= rawOwn) {
-              rawComp = Math.min(10, rawOwn + 1);
+            if (outcome === "win") {
+              rawOwn = 10;
+              rawComp = Math.min(9, Math.max(4, Math.round(rawComp - (r2 * 2))));
               cScores[bestCi] = rawComp;
+            } else if (outcome === "lose") {
+              // Spread losses cleanly across Emergency (<5: 3-4) and Critical (5-7) so Risk Notes are realistic!
+              rawComp = 10;
+              cScores[bestCi] = 10;
+              rawOwn = (r2 < 0.36) ? (3 + Math.floor(r2 * 4)) : (5 + Math.floor((r2 - 0.36) * 4.6));
+              rawOwn = Math.min(7, Math.max(3, rawOwn));
+            } else {
+              rawOwn = 10; rawComp = 10; cScores[bestCi] = 10;
             }
-            if (outcome === "tie") {
-              const avg = Math.round((rawOwn + rawComp) / 2);
-              rawOwn = avg; rawComp = avg; cScores[bestCi] = avg;
-            }
-            // Enforce Base-10 rule: leader MUST be 10!
+
             const [nOwn, nComp] = normalizeBase10Pair(rawOwn, rawComp);
-            const baseDelta = prod.baseCw - prod.baseLw;
-            const lw = Math.min(10, Math.max(2, Math.round(nOwn - baseDelta - (r2 - 0.48) * 1.2)));
+            const lwRawOwn = Math.min(10, Math.max(2, Math.round(nOwn - (prod.baseCw - prod.baseLw) + (r2 < 0.3 ? 1 : 0))));
+            const [lwOwn, lwComp] = normalizeBase10Pair(lwRawOwn, Math.max(4, nComp));
 
             scores.push(nOwn > nComp ? "win" : (nOwn < nComp ? "lose" : "tie"));
             cwMove.push(nOwn);
-            lwMove.push(lw);
+            lwMove.push(lwOwn);
             compCwMove.push(nComp);
+            lwCompMove.push(lwComp);
             compScoresByProd.push(cScores);
             topCompName.push(prod.comps[bestCi]);
           });
 
           const provName = d.provinces[k % d.provinces.length] || d.province;
-          const admin = getAdminLocation(provName, seedBase);
           const shopName = `${shopPrefixes[(globalIdx + dIdx) % shopPrefixes.length]} (${d.code}-${String(k + 1).padStart(2, "0")})`;
           const channel = channels[(globalIdx + k) % channels.length];
           const lwVisited = dashHash(seedBase * 3.1 + 17) < 0.845;
@@ -1020,14 +1058,16 @@ NEW_MAP_DASHBOARD_JS_TEMPLATE = r"""    // ==================== VIEW 4: LIVE SAT
           outlets.push({
             id: "OUT-" + String(globalIdx).padStart(3, "0"),
             name: shopName, region: d.region, dealer: d.code, province: provName,
-            district: admin.district, commune: admin.commune, village: admin.village,
+            district: matchedComm ? matchedComm.district : provName,
+            commune: matchedComm ? matchedComm.commune : "Sangkat Kandal",
+            village: VILLAGE_POOL[(globalIdx + k) % VILLAGE_POOL.length],
             channel, lat, lon, date: "Current Week",
-            lwVisited, scores, cwMove, lwMove, compCwMove, compScoresByProd, topCompName
+            lwVisited, scores, cwMove, lwMove, compCwMove, lwCompMove, compScoresByProd, topCompName
           });
         }
       });
 
-      window._cmfb500OutletsCache = outlets;
+      window._cmfb500OutletsCacheV2 = outlets;
       return outlets;
     }
 
@@ -1164,16 +1204,6 @@ NEW_MAP_DASHBOARD_JS_TEMPLATE = r"""    // ==================== VIEW 4: LIVE SAT
             return;
           }
         }
-
-        let hit = null;
-        for (let i = dashMapState.renderedPins.length - 1; i >= 0; i--) {
-          const pin = dashMapState.renderedPins[i];
-          if (Math.hypot(cx - pin.x, cy - pin.y) <= Math.max(13, pin.r + 7)) { hit = pin; break; }
-        }
-        if (hit) {
-          dashMapState.selectedId = hit.outlet.id;
-          renderDashMap();
-        }
       });
     }
 
@@ -1190,7 +1220,7 @@ NEW_MAP_DASHBOARD_JS_TEMPLATE = r"""    // ==================== VIEW 4: LIVE SAT
           </div>
         </div>
         <div class="text-[10px] text-slate-400 font-mono">${d.stationLat.toFixed(5)}, ${d.stationLon.toFixed(5)}</div>
-        <div class="text-[9px] text-emerald-300/90 mt-1">Click logo pin to toggle ${d.code} filter</div>`;
+        <div class="text-[9px] text-emerald-300/90 mt-1">Click logo pin to view District &amp; Commune boundaries</div>`;
       tip.classList.remove("hidden");
       tip.style.left = Math.min(stageW - 265, Math.max(10, mx + 14)) + "px";
       tip.style.top = Math.min(stageH - 120, Math.max(10, my - 10)) + "px";
@@ -1231,9 +1261,8 @@ NEW_MAP_DASHBOARD_JS_TEMPLATE = r"""    // ==================== VIEW 4: LIVE SAT
       tip.style.top = Math.min(stageH - 210, Math.max(10, my - 10)) + "px";
     }
 
-    // Compute Flexible Top Competitor + Base-10 Normalized Integer Movement + Outlet Visits (LW vs CW)
     function computeProductStats(outlets, prod) {
-      let w = 0, l = 0, t = 0, sumCw = 0, sumLw = 0, lwVisits = 0;
+      let w = 0, l = 0, t = 0, sumCw = 0, sumLw = 0, sumLwComp = 0, lwVisits = 0;
       const compSums = prod.comps.map(() => 0);
       const compWins = prod.comps.map(() => 0);
 
@@ -1244,6 +1273,7 @@ NEW_MAP_DASHBOARD_JS_TEMPLATE = r"""    // ==================== VIEW 4: LIVE SAT
         else t++;
         sumCw += o.cwMove[prod.idx];
         sumLw += o.lwMove[prod.idx];
+        sumLwComp += (o.lwCompMove ? o.lwCompMove[prod.idx] : o.compCwMove[prod.idx]);
         if (o.lwVisited) lwVisits++;
         const cArr = o.compScoresByProd[prod.idx] || [o.compCwMove[prod.idx]];
         cArr.forEach((val, ci) => {
@@ -1253,7 +1283,6 @@ NEW_MAP_DASHBOARD_JS_TEMPLATE = r"""    // ==================== VIEW 4: LIVE SAT
       });
 
       const n = outlets.length;
-      // Pick the FLEXIBLE winning competitor for the filtered outlets (highest avg movement, tie-break by wins)
       let bestCi = 0;
       for (let ci = 1; ci < prod.comps.length; ci++) {
         if (compSums[ci] > compSums[bestCi] || (compSums[ci] === compSums[bestCi] && compWins[ci] > compWins[bestCi])) {
@@ -1262,19 +1291,54 @@ NEW_MAP_DASHBOARD_JS_TEMPLATE = r"""    // ==================== VIEW 4: LIVE SAT
       }
       const topComp = prod.comps[bestCi];
       const rawCw = n ? (sumCw / n) : prod.baseCw;
-      const rawLw = n ? (sumLw / n) : prod.baseLw;
       const rawComp = n ? (compSums[bestCi] / n) : prod.baseComp;
+      const rawLw = n ? (sumLw / n) : prod.baseLw;
+      const rawLwComp = n ? (sumLwComp / n) : prod.baseComp;
 
-      // Enforce Base-10 Normalization Rule: at least one of Own CW or Comp CW is ALWAYS 10!
       const [cwAvg, compAvg] = normalizeBase10Pair(rawCw, rawComp);
-      const scaleFactor = rawCw > 0 ? (cwAvg / rawCw) : 1;
-      const lwAvg = Math.min(10, Math.max(1, Math.round(rawLw * scaleFactor)));
+      const [lwAvg, lwCompAvg] = normalizeBase10Pair(rawLw, rawLwComp);
       const delta = cwAvg - lwAvg;
 
       const winPct = n ? Math.round((w / n) * 100) : 0;
       const tiePct = n ? Math.round((t / n) * 100) : 0;
       const losePct = n ? Math.max(0, 100 - winPct - tiePct) : 0;
-      return { prod, topComp, w, l, t, n, lwVisits, cwVisits: n, visitDelta: n - lwVisits, cwAvg, lwAvg, compAvg, delta, winPct, tiePct, losePct };
+      return { prod, topComp, w, l, t, n, lwVisits, cwVisits: n, visitDelta: n - lwVisits, cwAvg, compAvg, lwAvg, lwCompAvg, delta, winPct, tiePct, losePct };
+    }
+
+    // Build Commune & Village Risk Notes (Emergency <5 | Critical 5-7 | Normal 8-10)
+    function buildCommuneRiskNotes(outlets, activeProds) {
+      const byKey = new Map();
+      outlets.forEach(o => {
+        const key = `${o.commune}||${o.village}||${o.dealer}`;
+        if (!byKey.has(key)) {
+          byKey.set(key, {
+            commune: o.commune, village: o.village, district: o.district,
+            province: o.province, dealer: o.dealer, outlets: []
+          });
+        }
+        byKey.get(key).outlets.push(o);
+      });
+
+      const notes = [];
+      byKey.forEach(grp => {
+        let minOwn = 10;
+        const prodLines = [];
+        activeProds.slice(0, 4).forEach(p => {
+          let sOwn = 0, sComp = 0;
+          grp.outlets.forEach(o => { sOwn += o.cwMove[p.idx]; sComp += o.compCwMove[p.idx]; });
+          const [nOwn, nComp] = normalizeBase10Pair(sOwn / grp.outlets.length, sComp / grp.outlets.length);
+          const compNm = grp.outlets[0].topCompName[p.idx] || p.comps[0];
+          if (nOwn < minOwn) minOwn = nOwn;
+          prodLines.push({ cmfb: p.cmfb, comp: compNm, own: nOwn, compScore: nComp });
+        });
+        const severity = classifySeverity(minOwn);
+        notes.push({ ...grp, minOwn, severity, prodLines });
+      });
+
+      // Sort: Emergency first, then Critical, then Normal
+      const rank = { EMERGENCY: 0, CRITICAL: 1, NORMAL: 2 };
+      notes.sort((a, b) => rank[a.severity] - rank[b.severity] || a.minOwn - b.minOwn || a.commune.localeCompare(b.commune));
+      return notes;
     }
 
     function initMapDashboardTab() { renderDashMapDashboard(); }
@@ -1309,16 +1373,13 @@ NEW_MAP_DASHBOARD_JS_TEMPLATE = r"""    // ==================== VIEW 4: LIVE SAT
       const avgLwMove = prodStats.length ? Math.round(prodStats.reduce((a, s) => a + s.lwAvg, 0) / prodStats.length) : 0;
       const avgMoveDelta = avgCwMove - avgLwMove;
 
-      // Rotate selected products to the FIRST cards in the Product Matchup Strip!
       const selectedOrder = [...dashMapState.products];
       const rotatedCatProds = [
         ...selectedOrder.map(k => catProds.find(p => String(p.idx) === String(k))).filter(Boolean),
         ...catProds.filter(p => !dashMapState.products.has(String(p.idx)))
       ];
       const catStats = rotatedCatProds.map(p => computeProductStats(filtered, p));
-
       const bestStat = [...prodStats].sort((a, b) => b.winPct - a.winPct || b.cwAvg - a.cwAvg)[0];
-      const worstStat = [...prodStats].sort((a, b) => a.winPct - b.winPct || b.l - a.l)[0];
 
       const dealerCount = getKmlDealersList().filter(d =>
         (dashMapState.regions.size === 0 || dashMapState.regions.has(d.region)) &&
@@ -1337,7 +1398,7 @@ NEW_MAP_DASHBOARD_JS_TEMPLATE = r"""    // ==================== VIEW 4: LIVE SAT
         ].filter(Boolean).join(" › ");
         const prodPart = dashMapState.products.size
           ? activeProds.map(p => p.cmfb).slice(0, 3).join(", ") + (activeProds.length > 3 ? ` +${activeProds.length - 3}` : "")
-          : (dashMapState.categories.size ? [...dashMapState.categories].join(" + ") : `All ${ALL_CMFB_PRODUCTS.length} CMFB Products`);
+          : (dashMapState.categories.size ? [...dashMapState.categories].join(" + ") : `All ${ALL_CMFB_PRODUCTS.length} Survey Products`);
         ctxLine.textContent = `Cambodia Live Movement Map • ${locParts} • ${prodPart} • Base-10 Flexible Competitor`;
       }
 
@@ -1368,7 +1429,7 @@ NEW_MAP_DASHBOARD_JS_TEMPLATE = r"""    // ==================== VIEW 4: LIVE SAT
       setW("dash-kpi-rate-bar", winPct);
       setTxt("dash-kpi-top-sku", bestStat && total ? `Top: ${bestStat.prod.cmfb} (${bestStat.winPct}%)` : "No outlets in filter");
 
-      // Render Product Matchup Strip — Selected products appear FIRST!
+      // Product Matchup Cards (Selected first!)
       const stripCount = document.getElementById("dash-strip-count");
       if (stripCount) stripCount.textContent = dashMapState.products.size ? `${dashMapState.products.size} Selected / ${catProds.length} SKUs` : `${catProds.length} SKUs`;
 
@@ -1396,8 +1457,6 @@ NEW_MAP_DASHBOARD_JS_TEMPLATE = r"""    // ==================== VIEW 4: LIVE SAT
 
         const skuCards = catStats.map(st => {
           const isSel = dashMapState.products.has(String(st.prod.idx));
-          const isWin = st.cwAvg >= st.compAvg;
-          const ratioPill = isWin ? "bg-emerald-50 text-emerald-700" : "bg-rose-50 text-rose-600";
           const deltaCls = st.delta > 0 ? "text-emerald-600" : (st.delta < 0 ? "text-rose-600" : "text-slate-400");
           const deltaTxt = st.delta > 0 ? `▲+${st.delta} WoW` : (st.delta < 0 ? `▼${st.delta} WoW` : `0 WoW`);
           return `
@@ -1406,7 +1465,7 @@ NEW_MAP_DASHBOARD_JS_TEMPLATE = r"""    // ==================== VIEW 4: LIVE SAT
                 ? "bg-emerald-50/85 border-emerald-600 ring-1 ring-emerald-500/30 shadow-[0_6px_18px_-8px_rgba(0,104,55,0.35)]"
                 : "bg-white border-slate-200/85 hover:border-emerald-300"}">
               <div class="flex items-center justify-between gap-1">
-                <span class="px-1.5 py-0.5 rounded-md text-[10px] font-extrabold tabular-nums ${ratioPill}">${st.cwAvg} : ${st.compAvg}</span>
+                <span class="px-1.5 py-0.5 rounded-md bg-slate-50 border border-slate-200/70 inline-flex items-baseline">${formatStyledMovementPair(st.cwAvg, st.compAvg)}</span>
                 <span class="text-[10px] font-bold tabular-nums ${deltaCls}">${deltaTxt}</span>
               </div>
               <div class="text-xs font-extrabold text-slate-900 mt-1.5 truncate">${st.prod.cmfb}</div>
@@ -1419,11 +1478,10 @@ NEW_MAP_DASHBOARD_JS_TEMPLATE = r"""    // ==================== VIEW 4: LIVE SAT
               </div>
             </button>`;
         }).join("");
-        // When user selects specific products, put selected SKU cards FIRST before Portfolio Overview!
         cardsHost.innerHTML = dashMapState.products.size > 0 ? (skuCards + allCard) : (allCard + skuCards);
       }
 
-      // Render Win / Lose Share (%)
+      // Win / Lose Share (%)
       const shareSub = document.getElementById("dash-share-subtitle");
       if (shareSub) shareSub.textContent = `${prodStats.length} SKU${prodStats.length === 1 ? "" : "s"} • ${total} Outlets`;
       const barsHost = document.getElementById("dash-product-bars");
@@ -1449,7 +1507,51 @@ NEW_MAP_DASHBOARD_JS_TEMPLATE = r"""    // ==================== VIEW 4: LIVE SAT
         }
       }
 
-      // Render Unified Table: History Movement Rate (LW vs CW) + Outlet Visit (LW -> CW)
+      // Render Commune & Village Movement Risk Notes (Emergency <5 | Critical 5-7 | Normal 8-10)
+      const allRiskNotes = buildCommuneRiskNotes(filtered, activeProds);
+      const emCnt = allRiskNotes.filter(n => n.severity === "EMERGENCY").length;
+      const crCnt = allRiskNotes.filter(n => n.severity === "CRITICAL").length;
+      const noCnt = allRiskNotes.filter(n => n.severity === "NORMAL").length;
+      setTxt("risk-cnt-emergency", emCnt);
+      setTxt("risk-cnt-critical", crCnt);
+      setTxt("risk-cnt-normal", noCnt);
+
+      const visibleRiskNotes = dashMapState.riskFilter === "ALL"
+        ? allRiskNotes
+        : allRiskNotes.filter(n => n.severity === dashMapState.riskFilter);
+
+      const riskHost = document.getElementById("dash-risk-notes-grid");
+      if (riskHost) {
+        if (!visibleRiskNotes.length) {
+          riskHost.innerHTML = `<div class="col-span-full py-6 text-center text-xs text-slate-400">No communes/villages match this severity level.</div>`;
+        } else {
+          riskHost.innerHTML = visibleRiskNotes.slice(0, 36).map(n => {
+            const sevStyle = n.severity === "EMERGENCY"
+              ? { border: "border-red-200 bg-red-50/40", badge: "bg-red-600 text-white", label: "EMERGENCY (<5)" }
+              : (n.severity === "CRITICAL"
+                ? { border: "border-amber-200 bg-amber-50/40", badge: "bg-amber-500 text-white", label: "CRITICAL (5–7)" }
+                : { border: "border-emerald-200 bg-white", badge: "bg-[#008445] text-white", label: "NORMAL (8–10)" });
+            const pRows = n.prodLines.map(pl => `
+              <div class="flex items-center justify-between gap-2 text-[10px] pt-1 border-t border-slate-200/60">
+                <span class="font-bold text-slate-700 truncate">${pl.cmfb} <span class="font-normal text-slate-400">vs ${pl.comp}</span></span>
+                <span class="shrink-0 inline-flex items-baseline">${formatStyledMovementPair(pl.own, pl.compScore)}</span>
+              </div>`).join("");
+            return `
+              <div class="rounded-xl p-3 border ${sevStyle.border} shadow-2xs space-y-1.5">
+                <div class="flex items-start justify-between gap-2">
+                  <div class="min-w-0">
+                    <div class="text-xs font-extrabold text-slate-900 truncate">${n.commune} · ${n.village}</div>
+                    <div class="text-[10px] text-slate-500 truncate">${n.district} • ${n.province} (${n.dealer})</div>
+                  </div>
+                  <span class="px-2 py-0.5 rounded-full text-[9px] font-extrabold shrink-0 ${sevStyle.badge}">${sevStyle.label}</span>
+                </div>
+                <div class="space-y-1 pt-0.5">${pRows}</div>
+              </div>`;
+          }).join("");
+        }
+      }
+
+      // Render History Movement Rate — Last Week vs Current Week (EXACT 6 COLUMNS)
       const visitBadge = document.getElementById("dash-visit-wow-badge");
       if (visitBadge) visitBadge.textContent = `Visits: LW ${lwVisits} → CW ${total} (${visitDelta >= 0 ? "+" : ""}${visitDelta})`;
       const histBadge = document.getElementById("dash-hist-move-badge");
@@ -1458,16 +1560,10 @@ NEW_MAP_DASHBOARD_JS_TEMPLATE = r"""    // ==================== VIEW 4: LIVE SAT
       const histTbody = document.getElementById("dash-history-movement-tbody");
       if (histTbody) {
         if (!total) {
-          histTbody.innerHTML = `<tr><td colspan="8" class="py-8 text-center text-slate-400 text-xs">No outlets match the selected filters.</td></tr>`;
+          histTbody.innerHTML = `<tr><td colspan="6" class="py-8 text-center text-slate-400 text-xs">No outlets match the selected filters.</td></tr>`;
         } else {
           histTbody.innerHTML = prodStats.map(st => {
             const isSel = dashMapState.products.has(String(st.prod.idx));
-            const deltaPill = st.delta > 0
-              ? `<span class="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 tabular-nums">▲ +${st.delta}</span>`
-              : (st.delta < 0
-                ? `<span class="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-600 tabular-nums">▼ ${st.delta}</span>`
-                : `<span class="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-500 tabular-nums">0</span>`);
-            const vDeltaCls = st.visitDelta > 0 ? "text-emerald-600" : (st.visitDelta < 0 ? "text-rose-600" : "text-slate-400");
             const catDot = st.prod.cat === "BEER" ? "bg-amber-400" : (st.prod.cat === "WATER" ? "bg-sky-400" : "bg-emerald-500");
             return `
               <tr onclick="setDashProduct('${st.prod.idx}')"
@@ -1476,180 +1572,27 @@ NEW_MAP_DASHBOARD_JS_TEMPLATE = r"""    // ==================== VIEW 4: LIVE SAT
                   <div class="flex items-center gap-2">
                     <span class="w-1.5 h-1.5 rounded-full shrink-0 ${catDot}"></span>
                     <div>
-                      <div class="font-bold text-slate-800">${st.prod.cmfb}</div>
+                      <div class="font-bold text-slate-900">${st.prod.cmfb}</div>
                       <div class="text-[9px] font-semibold text-slate-400">${st.prod.cat}</div>
                     </div>
                   </div>
                 </td>
-                <td class="py-2.5 px-2">
-                  <span class="font-semibold text-slate-700">${st.topComp}</span>
-                </td>
-                <td class="py-2.5 px-2 text-center tabular-nums">
-                  <span class="text-slate-500 font-semibold">${st.lwVisits}</span>
-                  <span class="text-slate-300 mx-0.5">→</span>
-                  <span class="font-extrabold text-slate-900">${st.cwVisits}</span>
-                  <span class="ml-1 text-[10px] font-bold ${vDeltaCls}">(${st.visitDelta >= 0 ? "+" : ""}${st.visitDelta})</span>
-                </td>
-                <td class="py-2.5 px-2 text-center font-semibold text-slate-500 tabular-nums">${st.lwAvg}</td>
-                <td class="py-2.5 px-2 text-center font-extrabold text-slate-900 tabular-nums">${st.cwAvg}</td>
-                <td class="py-2.5 px-2 text-center">${deltaPill}</td>
-                <td class="py-2.5 px-2 text-center font-extrabold tabular-nums ${st.cwAvg >= st.compAvg ? "text-slate-500" : "text-rose-600"}">${st.compAvg}</td>
-                <td class="py-2.5 pl-2 pr-4 text-right">
-                  <div class="inline-flex items-center gap-1.5">
-                    <div class="w-12 h-1.5 rounded-full bg-slate-100 overflow-hidden hidden sm:block">
-                      <div class="h-full rounded-full ${st.winPct >= 50 ? "bg-emerald-500" : "bg-rose-500"}" style="width:${st.winPct}%"></div>
-                    </div>
-                    <span class="font-extrabold tabular-nums w-8 text-right ${st.winPct >= 50 ? "text-emerald-600" : "text-rose-600"}">${st.winPct}%</span>
-                  </div>
-                </td>
+                <td class="py-2.5 px-2 text-center">${formatStyledMovementPair(st.lwAvg, st.lwCompAvg)}</td>
+                <td class="py-2.5 px-2 text-center">${formatStyledMovementPair(st.cwAvg, st.compAvg)}</td>
+                <td class="py-2.5 px-2 font-semibold text-slate-700">${st.topComp}</td>
+                <td class="py-2.5 px-2 text-center font-semibold text-slate-500 tabular-nums">${st.lwVisits}</td>
+                <td class="py-2.5 pl-2 pr-4 text-center font-extrabold text-slate-900 tabular-nums">${st.cwVisits}</td>
               </tr>`;
           }).join("");
         }
       }
 
-      // Render Automated Executive Insights
-      const insightsHost = document.getElementById("dash-insights-grid");
-      if (insightsHost) {
-        const fastestGain = [...prodStats].sort((a, b) => b.delta - a.delta)[0];
-        insightsHost.innerHTML = `
-          <div class="cmfb-dash-card p-4 flex items-start gap-3">
-            <div class="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0 text-sm font-bold">★</div>
-            <div class="min-w-0">
-              <div class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-700">Strongest Win Driver</div>
-              <div class="text-xs font-bold text-slate-900 mt-0.5">
-                ${bestStat && total ? `${bestStat.prod.cmfb} leads ${bestStat.topComp} (${bestStat.cwAvg} : ${bestStat.compAvg})` : "No active outlets"}
-              </div>
-              <div class="text-[10px] text-slate-500 mt-0.5">
-                ${bestStat && total ? `${bestStat.winPct}% Win across ${total} outlets (${bestStat.w} Win / ${bestStat.l} Lose).` : "Adjust filters to view top performers."}
-              </div>
-            </div>
-          </div>
-
-          <div class="cmfb-dash-card p-4 flex items-start gap-3">
-            <div class="w-8 h-8 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center shrink-0 text-sm font-bold">!</div>
-            <div class="min-w-0">
-              <div class="text-[10px] font-extrabold uppercase tracking-wider text-rose-600">Top Flexible Competitor Threat</div>
-              <div class="text-xs font-bold text-slate-900 mt-0.5">
-                ${worstStat && total ? `${worstStat.topComp} leads ${worstStat.prod.cmfb} (${worstStat.cwAvg} : ${worstStat.compAvg})` : "No active outlets"}
-              </div>
-              <div class="text-[10px] text-slate-500 mt-0.5">
-                ${worstStat && total ? `${worstStat.l} Lose outlets (${worstStat.winPct}% Win) in current selection — prioritize trade push.` : "Adjust filters to inspect competitive pressure."}
-              </div>
-            </div>
-          </div>
-
-          <div class="cmfb-dash-card p-4 flex items-start gap-3">
-            <div class="w-8 h-8 rounded-xl bg-sky-50 text-sky-700 flex items-center justify-center shrink-0 text-sm font-bold">↗</div>
-            <div class="min-w-0">
-              <div class="text-[10px] font-extrabold uppercase tracking-wider text-sky-700">Weekly Momentum (LW → CW)</div>
-              <div class="text-xs font-bold text-slate-900 mt-0.5">
-                ${fastestGain && total ? `${fastestGain.prod.cmfb}: LW ${fastestGain.lwAvg} → CW ${fastestGain.cwAvg} (${fastestGain.delta > 0 ? "+" : ""}${fastestGain.delta})` : "No active outlets"}
-              </div>
-              <div class="text-[10px] text-slate-500 mt-0.5">
-                Outlet visits ${visitDelta >= 0 ? "expanded" : "changed"} from ${lwVisits} (LW) to ${total} (CW) (${visitPct >= 0 ? "+" : ""}${visitPct}% WoW).
-              </div>
-            </div>
-          </div>`;
-      }
-
-      if (!filtered.some(o => o.id === dashMapState.selectedId)) {
-        dashMapState.selectedId = filtered[0] ? filtered[0].id : null;
-      }
-
-      // Cache latest snapshot for rich PNG export
-      window._dashLatestSnapshot = { filtered, activeProds, prodStats, catStats, winC, loseC, tieC, total, lwVisits, visitDelta, avgCwMove, avgLwMove };
-
+      window._dashLatestSnapshot = { filtered, activeProds, prodStats, catStats, allRiskNotes, visibleRiskNotes, winC, loseC, tieC, total, lwVisits, visitDelta, avgCwMove, avgLwMove };
       renderDashMap();
-    }
-
-    function drawPointNoteCallout(ctx, x, y, o, st, W, H) {
-      const activeProds = getActiveProducts().slice(0, 3);
-      const boxW = 248;
-      const lineH = 15;
-      const boxH = 66 + activeProds.length * lineH;
-      let bx = x + 14;
-      let by = y - boxH / 2;
-      if (bx + boxW > W - 14) bx = x - boxW - 14;
-      if (bx < 14) bx = 14;
-      if (by < 58) by = 58;
-      if (by + boxH > H - 34) by = H - boxH - 34;
-
-      // Connector line from point to note card
-      ctx.save();
-      ctx.strokeStyle = "rgba(255,255,255,0.85)";
-      ctx.lineWidth = 1.5;
-      ctx.setLineDash([3, 3]);
-      ctx.beginPath();
-      ctx.moveTo(x, y);
-      ctx.lineTo(bx < x ? bx + boxW : bx, by + boxH / 2);
-      ctx.stroke();
-      ctx.setLineDash([]);
-
-      // Glass white note card
-      ctx.shadowColor = "rgba(15, 23, 42, 0.35)";
-      ctx.shadowBlur = 14;
-      ctx.shadowOffsetY = 4;
-      ctx.fillStyle = "rgba(255, 255, 255, 0.96)";
-      ctx.beginPath();
-      ctx.roundRect(bx, by, boxW, boxH, 12);
-      ctx.fill();
-      ctx.restore();
-
-      const accent = st === "win" ? "#10b981" : (st === "lose" ? "#ef4444" : "#f59e0b");
-      ctx.strokeStyle = accent;
-      ctx.lineWidth = 1.6;
-      ctx.beginPath();
-      ctx.roundRect(bx, by, boxW, boxH, 12);
-      ctx.stroke();
-
-      // Header: Outlet + Status Pill
-      ctx.fillStyle = "#0f172a";
-      ctx.font = "800 11px Inter, system-ui, sans-serif";
-      ctx.textAlign = "left";
-      const title = o.name.length > 26 ? o.name.slice(0, 25) + "…" : o.name;
-      ctx.fillText(title, bx + 10, by + 17);
-
-      ctx.fillStyle = accent;
-      ctx.font = "800 9px Inter, system-ui, sans-serif";
-      ctx.textAlign = "right";
-      ctx.fillText(st.toUpperCase(), bx + boxW - 10, by + 17);
-
-      // Admin Address: Province · District / Commune · Village
-      ctx.fillStyle = "#475569";
-      ctx.font = "600 9.5px Inter, system-ui, sans-serif";
-      ctx.textAlign = "left";
-      ctx.fillText(`Prov: ${o.province} · Dist: ${o.district}`, bx + 10, by + 33);
-      ctx.fillText(`Com: ${o.commune} · Vil: ${o.village}`, bx + 10, by + 46);
-
-      ctx.strokeStyle = "#e2e8f0";
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.moveTo(bx + 10, by + 53);
-      ctx.lineTo(bx + boxW - 10, by + 53);
-      ctx.stroke();
-
-      // Movement Own vs Competitor (Base-10 Integer)
-      activeProds.forEach((p, idx) => {
-        const py = by + 67 + idx * lineH;
-        const [nOwn, nComp] = normalizeBase10Pair(o.cwMove[p.idx], o.compCwMove[p.idx]);
-        const compNm = o.topCompName[p.idx] || p.comps[0];
-        const pSt = o.scores[p.idx];
-        ctx.fillStyle = "#1e293b";
-        ctx.font = "700 9.5px Inter, system-ui, sans-serif";
-        ctx.textAlign = "left";
-        const lbl = `${p.cmfb} vs ${compNm}`;
-        ctx.fillText(lbl.length > 28 ? lbl.slice(0, 27) + "…" : lbl, bx + 10, py);
-
-        ctx.fillStyle = pSt === "win" ? "#059669" : (pSt === "lose" ? "#dc2626" : "#d97706");
-        ctx.font = "800 10px Inter, system-ui, sans-serif";
-        ctx.textAlign = "right";
-        ctx.fillText(`${nOwn} : ${nComp}`, bx + boxW - 10, py);
-      });
     }
 
     function renderDashMapToContext(ctx, W, H, forceOfflineVector = false) {
       const showDealers = document.getElementById("dash-opt-dealers")?.checked ?? true;
-      const showNotes = document.getElementById("dash-opt-notes")?.checked ?? true;
       const layer = dashMapState.mapLayer;
       const isSat = layer === "satellite";
       const isStreet = layer === "street";
@@ -1729,13 +1672,45 @@ NEW_MAP_DASHBOARD_JS_TEMPLATE = r"""    // ==================== VIEW 4: LIVE SAT
           ctx.stroke();
         } else if (isSelDealer) {
           traceRings(d.rings);
-          ctx.fillStyle = "rgba(16, 185, 129, 0.16)";
+          ctx.fillStyle = "rgba(16, 185, 129, 0.14)";
           ctx.fill();
           ctx.strokeStyle = "#34d399";
-          ctx.lineWidth = 2.2;
+          ctx.lineWidth = 2.4;
           ctx.stroke();
         }
       });
+
+      // Draw REAL District & Commune Boundary Lines + Commune Labels inside Selected Dealer(s)!
+      if (dashMapState.dealers.size > 0) {
+        dashMapState.dealers.forEach(dCode => {
+          const comms = getDealerCommunes(dCode);
+          comms.forEach(c => {
+            ctx.beginPath();
+            c.ring.forEach((pt, idx) => {
+              const [x, y] = proj(pt[0], pt[1]);
+              if (idx === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+            });
+            ctx.closePath();
+            ctx.save();
+            ctx.setLineDash([4, 3]);
+            ctx.strokeStyle = isSat ? "rgba(254, 240, 138, 0.68)" : "rgba(15, 23, 42, 0.42)";
+            ctx.lineWidth = 1.05;
+            ctx.stroke();
+            ctx.restore();
+
+            // Subtle Commune label inside each commune boundary
+            if (z >= 9.0) {
+              const [lx, ly] = proj(c.label[0], c.label[1]);
+              if (lx > 10 && lx < W - 10 && ly > 10 && ly < H - 10) {
+                ctx.fillStyle = isSat ? "rgba(255, 255, 255, 0.88)" : "#334155";
+                ctx.font = "700 9px Inter, system-ui, sans-serif";
+                ctx.textAlign = "center";
+                ctx.fillText(c.commune, lx, ly);
+              }
+            }
+          });
+        });
+      }
 
       provinces.forEach(p => {
         const isSelProv = dashMapState.provinces.has(p.name);
@@ -1768,51 +1743,39 @@ NEW_MAP_DASHBOARD_JS_TEMPLATE = r"""    // ==================== VIEW 4: LIVE SAT
         });
       }
 
-      // Movement Points ONLY
+      // Movement Points ONLY (clean, NO permanent floating white note box over map!)
       const pins = [];
-      let selectedPin = null;
       const basePinR = filtered.length > 220 ? 4.8 : (filtered.length > 80 ? 6.0 : 7.4);
       filtered.forEach(o => {
         const [x, y] = proj(o.lon, o.lat);
         if (x < -20 || x > W + 20 || y < -20 || y > H + 20) return;
         const st = getDashOutletStatus(o);
-        const isSel = o.id === dashMapState.selectedId;
         const isHov = o.id === dashMapState.hoveredId;
-        const isFocus = isSel || isHov;
-        const rad = isFocus ? Math.max(9.5, basePinR + 3.5) : basePinR;
+        const rad = isHov ? Math.max(9.5, basePinR + 3.5) : basePinR;
 
         const fillCol = st === "win" ? "#10b981" : (st === "lose" ? "#ef4444" : "#f59e0b");
         const ringCol = st === "win" ? "rgba(16, 185, 129, 0.30)" : (st === "lose" ? "rgba(239, 68, 68, 0.30)" : "rgba(245, 158, 11, 0.32)");
 
-        if (isFocus || filtered.length <= 140) {
+        if (isHov || filtered.length <= 140) {
           ctx.beginPath();
-          ctx.arc(x, y, rad + (isFocus ? 5.5 : 2.4), 0, Math.PI * 2);
+          ctx.arc(x, y, rad + (isHov ? 5.5 : 2.4), 0, Math.PI * 2);
           ctx.fillStyle = ringCol;
           ctx.fill();
         }
         ctx.save();
         ctx.shadowColor = "rgba(0, 0, 0, 0.38)";
-        ctx.shadowBlur = isFocus ? 9 : 3.5;
+        ctx.shadowBlur = isHov ? 9 : 3.5;
         ctx.shadowOffsetY = 1.2;
         ctx.beginPath();
         ctx.arc(x, y, rad, 0, Math.PI * 2);
         ctx.fillStyle = fillCol;
         ctx.fill();
         ctx.restore();
-        ctx.lineWidth = isFocus ? 2.4 : 1.5;
+        ctx.lineWidth = isHov ? 2.4 : 1.5;
         ctx.strokeStyle = "#ffffff";
         ctx.stroke();
 
-        if (isFocus) {
-          ctx.beginPath();
-          ctx.arc(x, y, 2.2, 0, Math.PI * 2);
-          ctx.fillStyle = "#ffffff";
-          ctx.fill();
-        }
-
-        const pinObj = { x, y, r: rad, outlet: o, status: st };
-        pins.push(pinObj);
-        if (isSel) selectedPin = pinObj;
+        pins.push({ x, y, r: rad, outlet: o, status: st });
       });
 
       // Chip Mong FoodBev Logo Pins for Dealer Locations
@@ -1870,11 +1833,6 @@ NEW_MAP_DASHBOARD_JS_TEMPLATE = r"""    // ==================== VIEW 4: LIVE SAT
         });
       }
 
-      // Draw On-Map Point Note Callout for Selected Point (Province, District, Commune, Village, Own vs Competitor)
-      if (showNotes && selectedPin) {
-        drawPointNoteCallout(ctx, selectedPin.x, selectedPin.y, selectedPin.outlet, selectedPin.status, W, H);
-      }
-
       if (!forceOfflineVector) {
         dashMapState.renderedPins = pins;
         dashMapState.renderedStations = stations;
@@ -1887,25 +1845,57 @@ NEW_MAP_DASHBOARD_JS_TEMPLATE = r"""    // ==================== VIEW 4: LIVE SAT
       renderDashMapToContext(canvas.getContext("2d"), canvas.width, canvas.height, false);
     }
 
-    // Executive Full-Report PNG Export: Product Matchup Cards (Selected) + Map & Point Note + History Movement Rate (LW vs CW + Visits)
+    // Draw styled Base-10 movement pair on export canvas (small Red vs Big #008445)
+    function drawStyledPairCanvas(ctx, cx, cy, ownScore, compScore) {
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#94a3b8";
+      ctx.font = "700 12px Inter, system-ui, sans-serif";
+      ctx.fillText(":", cx, cy);
+
+      // Own (left)
+      ctx.textAlign = "right";
+      if (ownScore < compScore) {
+        ctx.fillStyle = "#dc2626";
+        ctx.font = "700 11px Inter, system-ui, sans-serif";
+      } else {
+        ctx.fillStyle = "#008445";
+        ctx.font = "900 15px Inter, system-ui, sans-serif";
+      }
+      ctx.fillText(String(ownScore), cx - 7, cy);
+
+      // Comp (right)
+      ctx.textAlign = "left";
+      if (compScore < ownScore) {
+        ctx.fillStyle = "#dc2626";
+        ctx.font = "700 11px Inter, system-ui, sans-serif";
+      } else {
+        ctx.fillStyle = "#008445";
+        ctx.font = "900 15px Inter, system-ui, sans-serif";
+      }
+      ctx.fillText(String(compScore), cx + 7, cy);
+    }
+
+    // Executive Full-Report PNG Export: Selected Cards + Clean Map + Commune/Village Risk Notes + Exact 6-Col History Table
     function downloadDashboardMapPNG() {
       const snap = window._dashLatestSnapshot;
       if (!snap) return;
       const cards = snap.prodStats.slice(0, 6);
+      const riskItems = (snap.visibleRiskNotes || []).slice(0, 6);
       const rows = snap.prodStats.slice(0, 12);
 
       const W = 1440;
       const headerH = 84;
-      const cardsH = 116;
-      const mapH = 620;
-      const tableH = 74 + rows.length * 30;
-      const H = headerH + cardsH + mapH + tableH + 56;
+      const cardsH = 114;
+      const mapH = 580;
+      const riskRows = Math.ceil(riskItems.length / 3);
+      const riskH = riskItems.length ? (50 + riskRows * 92) : 0;
+      const tableH = 74 + rows.length * 32;
+      const H = headerH + cardsH + mapH + riskH + tableH + 72;
 
       const out = document.createElement("canvas");
       out.width = W; out.height = H;
       const ctx = out.getContext("2d");
 
-      // Background
       ctx.fillStyle = "#f8fafc";
       ctx.fillRect(0, 0, W, H);
 
@@ -1918,122 +1908,123 @@ NEW_MAP_DASHBOARD_JS_TEMPLATE = r"""    // ==================== VIEW 4: LIVE SAT
       ctx.fillText("CMFB Executive Movement Map & Weekly Report", 32, 38);
       ctx.fillStyle = "rgba(255,255,255,0.85)";
       ctx.font = "600 13px Inter, system-ui, sans-serif";
-      const ctxTxt = document.getElementById("dash-active-context")?.textContent || "Cambodia Live Movement Intelligence";
-      ctx.fillText(ctxTxt, 32, 62);
-
+      ctx.fillText(document.getElementById("dash-active-context")?.textContent || "Cambodia Live Movement Intelligence", 32, 62);
       ctx.textAlign = "right";
       ctx.font = "700 13px Inter, system-ui, sans-serif";
       ctx.fillText(`Visits: LW ${snap.lwVisits} → CW ${snap.total} (${snap.visitDelta >= 0 ? "+" : ""}${snap.visitDelta})  |  Win ${snap.winC} · Lose ${snap.loseC} · Tie ${snap.tieC}`, W - 32, 48);
 
-      // 2. Selected Product Matchup Cards Row
+      // 2. Selected Product Matchup Cards
       const cardTop = headerH + 16;
       const cardGap = 12;
       const cardW = Math.floor((W - 64 - cardGap * (Math.max(1, cards.length) - 1)) / Math.max(1, cards.length));
       cards.forEach((st, i) => {
         const cx = 32 + i * (cardW + cardGap);
-        ctx.fillStyle = "#ffffff";
-        ctx.strokeStyle = "#cbd5e1";
-        ctx.lineWidth = 1.2;
-        ctx.beginPath();
-        ctx.roundRect(cx, cardTop, cardW, 92, 14);
-        ctx.fill(); ctx.stroke();
+        ctx.fillStyle = "#ffffff"; ctx.strokeStyle = "#cbd5e1"; ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.roundRect(cx, cardTop, cardW, 92, 14); ctx.fill(); ctx.stroke();
 
-        ctx.textAlign = "left";
-        ctx.fillStyle = st.cwAvg >= st.compAvg ? "#059669" : "#dc2626";
-        ctx.font = "800 12px Inter, system-ui, sans-serif";
-        ctx.fillText(`${st.cwAvg} : ${st.compAvg}`, cx + 12, cardTop + 22);
-
+        drawStyledPairCanvas(ctx, cx + 38, cardTop + 24, st.cwAvg, st.compAvg);
         ctx.textAlign = "right";
         ctx.fillStyle = st.delta > 0 ? "#059669" : (st.delta < 0 ? "#dc2626" : "#64748b");
         ctx.font = "700 11px Inter, system-ui, sans-serif";
         ctx.fillText(`${st.delta > 0 ? "▲+" : (st.delta < 0 ? "▼" : "")}${st.delta} WoW`, cx + cardW - 12, cardTop + 22);
 
         ctx.textAlign = "left";
-        ctx.fillStyle = "#0f172a";
-        ctx.font = "800 13px Inter, system-ui, sans-serif";
-        ctx.fillText(st.prod.cmfb.slice(0, 20), cx + 12, cardTop + 46);
+        ctx.fillStyle = "#0f172a"; ctx.font = "800 13px Inter, system-ui, sans-serif";
+        ctx.fillText(st.prod.cmfb.slice(0, 20), cx + 12, cardTop + 48);
+        ctx.fillStyle = "#64748b"; ctx.font = "600 11px Inter, system-ui, sans-serif";
+        ctx.fillText(`vs ${st.topComp}`.slice(0, 24), cx + 12, cardTop + 64);
 
-        ctx.fillStyle = "#64748b";
-        ctx.font = "600 11px Inter, system-ui, sans-serif";
-        ctx.fillText(`vs ${st.topComp}`.slice(0, 24), cx + 12, cardTop + 63);
-
-        ctx.fillStyle = "#059669";
-        ctx.font = "700 11px Inter, system-ui, sans-serif";
+        ctx.fillStyle = "#059669"; ctx.font = "700 11px Inter, system-ui, sans-serif";
         ctx.fillText(`W ${st.w} · L ${st.l} · T ${st.t}`, cx + 12, cardTop + 82);
-        ctx.textAlign = "right";
-        ctx.fillStyle = "#0f172a";
-        ctx.font = "800 12px Inter, system-ui, sans-serif";
+        ctx.textAlign = "right"; ctx.fillStyle = "#0f172a"; ctx.font = "800 12px Inter, system-ui, sans-serif";
         ctx.fillText(`${st.winPct}%`, cx + cardW - 12, cardTop + 82);
       });
 
-      // 3. Map + Point Note Frame
+      // 3. Clean Map Frame (NO floating white box over map!)
       const mapTop = cardTop + 106;
       const mapCanvas = document.createElement("canvas");
       mapCanvas.width = W - 64; mapCanvas.height = mapH;
       const mCtx = mapCanvas.getContext("2d");
-      // Try live map first; fallback to clean untainted vector render if cross-origin tiles taint canvas
       renderDashMapToContext(mCtx, mapCanvas.width, mapCanvas.height, false);
       try {
         ctx.drawImage(mapCanvas, 32, mapTop);
-        out.toDataURL("image/png"); // verify untainted
+        out.toDataURL("image/png");
       } catch (e) {
         renderDashMapToContext(mCtx, mapCanvas.width, mapCanvas.height, true);
         ctx.drawImage(mapCanvas, 32, mapTop);
       }
-      ctx.strokeStyle = "#cbd5e1";
-      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = "#cbd5e1"; ctx.lineWidth = 1.5;
       ctx.strokeRect(32, mapTop, W - 64, mapH);
 
-      // 4. History Movement Rate — Last Week vs Current Week Table (with Outlet Visits LW -> CW)
-      const tblTop = mapTop + mapH + 18;
-      ctx.fillStyle = "#ffffff";
-      ctx.strokeStyle = "#cbd5e1";
-      ctx.beginPath();
-      ctx.roundRect(32, tblTop, W - 64, tableH, 14);
-      ctx.fill(); ctx.stroke();
+      // 4. Commune & Village Movement Risk Notes (Emergency <5 | Critical 5-7 | Normal 8-10)
+      let curY = mapTop + mapH + 18;
+      if (riskItems.length) {
+        ctx.fillStyle = "#ffffff"; ctx.strokeStyle = "#cbd5e1";
+        ctx.beginPath(); ctx.roundRect(32, curY, W - 64, riskH, 14); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = "#0f172a"; ctx.font = "800 14px Inter, system-ui, sans-serif"; ctx.textAlign = "left";
+        ctx.fillText("Commune & Village Movement Risk Notes  (Emergency <5  •  Critical 5–7  •  Normal 8–10)", 48, curY + 26);
 
-      ctx.fillStyle = "#0f172a";
-      ctx.font = "800 15px Inter, system-ui, sans-serif";
-      ctx.textAlign = "left";
-      ctx.fillText("History Movement Rate — Last Week vs Current Week (Outlet Visits & Base-10 Score)", 48, tblTop + 28);
+        const rw = Math.floor((W - 96 - 24) / 3);
+        riskItems.forEach((n, i) => {
+          const col = i % 3, row = Math.floor(i / 3);
+          const rx = 48 + col * (rw + 12), ry = curY + 40 + row * 90;
+          const bCol = n.severity === "EMERGENCY" ? "#dc2626" : (n.severity === "CRITICAL" ? "#d97706" : "#008445");
+          ctx.fillStyle = n.severity === "EMERGENCY" ? "#fef2f2" : (n.severity === "CRITICAL" ? "#fffbeb" : "#f8fafc");
+          ctx.strokeStyle = bCol; ctx.lineWidth = 1.2;
+          ctx.beginPath(); ctx.roundRect(rx, ry, rw, 80, 10); ctx.fill(); ctx.stroke();
 
-      const cols = [48, 300, 560, 790, 910, 1030, 1160, 1360];
-      const hdrs = ["Product", "Top Competitor", "Outlet Visit (LW → CW)", "LW /10", "CW /10", "WoW Δ", "Comp CW", "Win %"];
+          ctx.fillStyle = "#0f172a"; ctx.font = "800 11px Inter, system-ui, sans-serif"; ctx.textAlign = "left";
+          ctx.fillText(`${n.commune} · ${n.village}`.slice(0, 34), rx + 10, ry + 18);
+          ctx.fillStyle = bCol; ctx.font = "800 9px Inter, system-ui, sans-serif"; ctx.textAlign = "right";
+          ctx.fillText(n.severity, rx + rw - 10, ry + 18);
+
+          n.prodLines.slice(0, 2).forEach((pl, pi) => {
+            const py = ry + 40 + pi * 20;
+            ctx.fillStyle = "#334155"; ctx.font = "600 10px Inter, system-ui, sans-serif"; ctx.textAlign = "left";
+            ctx.fillText(`${pl.cmfb} vs ${pl.comp}`.slice(0, 34), rx + 10, py);
+            drawStyledPairCanvas(ctx, rx + rw - 32, py, pl.own, pl.compScore);
+          });
+        });
+        curY += riskH + 16;
+      }
+
+      // 5. History Movement Rate — Last Week vs Current Week (Exact 6 Columns)
+      const tblTop = curY;
+      ctx.fillStyle = "#ffffff"; ctx.strokeStyle = "#cbd5e1";
+      ctx.beginPath(); ctx.roundRect(32, tblTop, W - 64, tableH, 14); ctx.fill(); ctx.stroke();
+
+      ctx.fillStyle = "#0f172a"; ctx.font = "800 15px Inter, system-ui, sans-serif"; ctx.textAlign = "left";
+      ctx.fillText("History Movement Rate — Last Week vs Current Week", 48, tblTop + 28);
+
+      const cols = [48, 360, 580, 760, 1080, 1290];
+      const hdrs = ["Own Product", "Last Movement", "Current Movement", "Competitor", "Last Week Outlet Visit", "Current Week Outlet Visit"];
       ctx.fillStyle = "#f1f5f9";
       ctx.fillRect(33, tblTop + 38, W - 66, 28);
-      ctx.fillStyle = "#64748b";
-      ctx.font = "800 11px Inter, system-ui, sans-serif";
+      ctx.fillStyle = "#64748b"; ctx.font = "800 11px Inter, system-ui, sans-serif";
       hdrs.forEach((h, i) => {
-        ctx.textAlign = i === 7 ? "right" : (i >= 2 ? "center" : "left");
+        ctx.textAlign = (i === 0 || i === 3) ? "left" : "center";
         ctx.fillText(h, cols[i], tblTop + 56);
       });
 
       rows.forEach((st, idx) => {
-        const ry = tblTop + 86 + idx * 30;
-        if (idx % 2 === 1) {
-          ctx.fillStyle = "#f8fafc";
-          ctx.fillRect(33, ry - 18, W - 66, 28);
-        }
+        const ry = tblTop + 88 + idx * 32;
+        if (idx % 2 === 1) { ctx.fillStyle = "#f8fafc"; ctx.fillRect(33, ry - 18, W - 66, 30); }
         ctx.textAlign = "left";
         ctx.fillStyle = "#0f172a"; ctx.font = "700 12px Inter, system-ui, sans-serif";
         ctx.fillText(st.prod.cmfb, cols[0], ry);
+
+        drawStyledPairCanvas(ctx, cols[1], ry, st.lwAvg, st.lwCompAvg);
+        drawStyledPairCanvas(ctx, cols[2], ry, st.cwAvg, st.compAvg);
+
+        ctx.textAlign = "left";
         ctx.fillStyle = "#334155"; ctx.font = "600 12px Inter, system-ui, sans-serif";
-        ctx.fillText(st.topComp, cols[1], ry);
+        ctx.fillText(st.topComp, cols[3], ry);
 
         ctx.textAlign = "center";
-        ctx.fillStyle = "#0f172a"; ctx.font = "700 12px Inter, system-ui, sans-serif";
-        ctx.fillText(`${st.lwVisits} → ${st.cwVisits} (${st.visitDelta >= 0 ? "+" : ""}${st.visitDelta})`, cols[2], ry);
-        ctx.fillStyle = "#64748b"; ctx.fillText(String(st.lwAvg), cols[3], ry);
+        ctx.fillStyle = "#64748b"; ctx.font = "600 12px Inter, system-ui, sans-serif";
+        ctx.fillText(String(st.lwVisits), cols[4], ry);
         ctx.fillStyle = "#0f172a"; ctx.font = "800 12px Inter, system-ui, sans-serif";
-        ctx.fillText(String(st.cwAvg), cols[4], ry);
-        ctx.fillStyle = st.delta > 0 ? "#059669" : (st.delta < 0 ? "#dc2626" : "#64748b");
-        ctx.fillText(st.delta > 0 ? `+${st.delta}` : String(st.delta), cols[5], ry);
-        ctx.fillStyle = st.cwAvg >= st.compAvg ? "#64748b" : "#dc2626";
-        ctx.fillText(String(st.compAvg), cols[6], ry);
-
-        ctx.textAlign = "right";
-        ctx.fillStyle = st.winPct >= 50 ? "#059669" : "#dc2626";
-        ctx.fillText(`${st.winPct}%`, cols[7], ry);
+        ctx.fillText(String(st.cwVisits), cols[5], ry);
       });
 
       out.toBlob((blob) => {
@@ -2044,9 +2035,54 @@ NEW_MAP_DASHBOARD_JS_TEMPLATE = r"""    // ==================== VIEW 4: LIVE SAT
         document.body.appendChild(a);
         a.click();
         setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
-        if (typeof showToast === "function") showToast("Exported Executive Map + Cards + History PNG!", "success");
+        if (typeof showToast === "function") showToast("Exported Executive Map + Risk Notes + History PNG!", "success");
       }, "image/png");
     }"""
+
+
+ADMIN_ACCESS_JS = """
+    // ==================== ADMIN ROLE-BASED ACCESS (Telegram ID: 5400514256) ====================
+    const ADMIN_TELEGRAM_IDS = new Set([5400514256]);
+    let _previewAsAdmin = true;
+
+    function isCurrentUserAdmin() {
+      const tgUser = window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initDataUnsafe && window.Telegram.WebApp.initDataUnsafe.user;
+      if (tgUser && tgUser.id) {
+        return ADMIN_TELEGRAM_IDS.has(Number(tgUser.id));
+      }
+      const qAdmin = new URLSearchParams(window.location.search).get("role");
+      if (qAdmin === "user") return false;
+      return _previewAsAdmin;
+    }
+
+    function togglePreviewRole() {
+      _previewAsAdmin = !_previewAsAdmin;
+      applyRoleAccessUI();
+      if (!_previewAsAdmin && (activeTab === "report" || activeTab === "map")) {
+        switchTab("new");
+      }
+    }
+
+    function applyRoleAccessUI() {
+      const isAdmin = isCurrentUserAdmin();
+      const tRep = document.getElementById("tab-report");
+      const tMap = document.getElementById("tab-map");
+      if (tRep) tRep.classList.toggle("hidden", !isAdmin);
+      if (tMap) tMap.classList.toggle("hidden", !isAdmin);
+
+      // Update header role badge for preview testing outside Telegram
+      const roleBtn = document.getElementById("tma-role-toggle");
+      const tgUser = window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initDataUnsafe && window.Telegram.WebApp.initDataUnsafe.user;
+      if (roleBtn) {
+        if (tgUser && tgUser.id) {
+          roleBtn.classList.add("hidden");
+        } else {
+          roleBtn.classList.remove("hidden");
+          roleBtn.textContent = isAdmin ? "🛡️ Admin (5400514256)" : "👤 User View (2 Tabs)";
+        }
+      }
+    }
+"""
 
 
 def replace_block(text: str, start_marker: str, end_marker: str, replacement: str, include_end: bool = True) -> str:
@@ -2055,7 +2091,7 @@ def replace_block(text: str, start_marker: str, end_marker: str, replacement: st
     return text[:s] + replacement + text[e:]
 
 
-def strip_horeca(html: str, is_standalone_dashboard: bool = False) -> str:
+def strip_horeca_and_clean(html: str, is_standalone_dashboard: bool = False) -> str:
     if not is_standalone_dashboard:
         html = html.replace("GT &amp; HORECA Field Survey Tool", "General Trade (GT) Field Survey Tool")
         html = html.replace(
@@ -2097,10 +2133,42 @@ def strip_horeca(html: str, is_standalone_dashboard: bool = False) -> str:
               </div>''',
             html,
         )
-        if 'onReportTypeChange("gt");\n      switchTab("map");' not in html:
+
+        # Remove Sheet 2: Own Win-Lose Map from Generate Report view
+        html = re.sub(r'\s*<button type="button" id="btn-sheet-2"[\s\S]*?</button>', "", html)
+        html = html.replace(
+            'Excel (.xlsx) includes <strong>both sheets</strong> • PNG exports the <strong>active sheet</strong>',
+            'Excel (.xlsx) &amp; PNG export for Market Improvement Report',
+        )
+        html = re.sub(r'\s*<!-- Product Matchup Filter \(visible on Sheet 2\) -->[\s\S]*?</div>\s*</div>', '\n      </div>', html, count=1)
+
+        # Add preview role toggle button next to @surveyor pill if not already present
+        if 'id="tma-role-toggle"' not in html:
             html = html.replace(
-                'initTelegramWebApp();\n      switchTab("map");',
-                'initTelegramWebApp();\n      onReportTypeChange("gt");\n      switchTab("map");',
+                '<span id="user-badge"',
+                '<button type="button" id="tma-role-toggle" onclick="togglePreviewRole()" title="Switch Admin (5400514256) vs User View" class="px-2.5 py-1 rounded-full text-[10px] font-bold border cursor-pointer transition-colors" style="background-color: var(--tma-accent-soft); border-color: var(--tma-accent); color: var(--tma-accent);">🛡️ Admin (5400514256)</button>\n        <span id="user-badge"',
+            )
+
+        # Inject Admin role access logic & call applyRoleAccessUI on boot
+        if "const ADMIN_TELEGRAM_IDS = new Set([5400514256]);" not in html:
+            html = html.replace(
+                'window.addEventListener("DOMContentLoaded", () => {',
+                ADMIN_ACCESS_JS + '\n    window.addEventListener("DOMContentLoaded", () => {',
+            )
+        if "applyRoleAccessUI();" not in html:
+            html = html.replace(
+                'initTelegramWebApp();',
+                'initTelegramWebApp();\n      applyRoleAccessUI();',
+            )
+        if 'onReportTypeChange("gt");\n      switchTab("map");' not in html and 'onReportTypeChange("gt");\n      switchTab(isCurrentUserAdmin()' not in html:
+            html = html.replace(
+                'switchTab("map");',
+                'onReportTypeChange("gt");\n      switchTab(isCurrentUserAdmin() ? "map" : "new");',
+            )
+        else:
+            html = html.replace(
+                'switchTab("map");',
+                'switchTab(isCurrentUserAdmin() ? "map" : "new");',
             )
         if 'if (notify) showToast("Form cleared", "info");' in html and 'onReportTypeChange("gt");\n      if (notify) showToast("Form cleared", "info");' not in html:
             html = html.replace(
@@ -2108,6 +2176,7 @@ def strip_horeca(html: str, is_standalone_dashboard: bool = False) -> str:
                 'onReportTypeChange("gt");\n      if (notify) showToast("Form cleared", "info");',
             )
     else:
+        # Clean cmfb_white_dashboard.html & modern_dashboard.html
         html = re.sub(r'[ \t]*<button[^>]*id="pill-horeca"[^>]*>.*?</button>\r?\n', "", html)
         html = html.replace(
             "Daily outlet coverage comparison across General Trade and HORECA",
@@ -2145,12 +2214,33 @@ def strip_horeca(html: str, is_standalone_dashboard: bool = False) -> str:
                 "Object.keys(pills).forEach(k => {",
                 "Object.keys(pills).forEach(k => {\n        if (!pills[k]) return;",
             )
+        # Remove 3. PRODUCT BENCHMARK MATRIX (CMFB vs. Competitor Offtake Benchmark)
+        html = re.sub(
+            r"[ \t]*<!-- ==================== 3\. PRODUCT BENCHMARK MATRIX ==================== -->[\s\S]*?</section>\r?\n*",
+            "",
+            html,
+        )
+        # Remove 4. LIVE SUBMISSIONS TABLE (Recent Field Submissions)
+        html = re.sub(
+            r"[ \t]*<!-- ==================== 4\. LIVE SUBMISSIONS TABLE ==================== -->[\s\S]*?</section>\r?\n*",
+            "",
+            html,
+        )
+        # Guard renderTable & filterTable when #table-body is removed
+        html = html.replace(
+            'const tbody = document.getElementById("table-body");\n      tbody.innerHTML = "";',
+            'const tbody = document.getElementById("table-body");\n      if (!tbody) return;\n      tbody.innerHTML = "";',
+        )
+        html = html.replace(
+            'const region = document.getElementById("region-filter").value;',
+            'const rEl = document.getElementById("region-filter");\n      const region = rEl ? rEl.value : "ALL";',
+        )
     return html
 
 
-def patch_file(path: Path, kml_str: str, stations_json: str, logo_uri: str, is_standalone_dashboard: bool = False) -> None:
+def patch_file(path: Path, kml_str: str, communes_str: str, stations_json: str, logo_uri: str, is_standalone_dashboard: bool = False) -> None:
     html = path.read_text(encoding="utf-8")
-    html = strip_horeca(html, is_standalone_dashboard=is_standalone_dashboard)
+    html = strip_horeca_and_clean(html, is_standalone_dashboard=is_standalone_dashboard)
 
     kml_const_line = f"    const KML_TERRITORIES = {kml_str};"
     if "const KML_TERRITORIES = " in html:
@@ -2185,10 +2275,11 @@ def patch_file(path: Path, kml_str: str, stations_json: str, logo_uri: str, is_s
     js_code = (
         NEW_MAP_DASHBOARD_JS_TEMPLATE
         .replace("__DEALER_STATIONS_JSON__", stations_json)
+        .replace("__KML_COMMUNES_JSON__", communes_str)
         .replace("__DEALER_LOGO_URI__", logo_uri)
     )
     js_start = "    // ==================== VIEW 4:"
-    js_end = '    window.addEventListener("DOMContentLoaded", () => {'
+    js_end = "    // ==================== ADMIN ROLE-BASED ACCESS" if (not is_standalone_dashboard and "    // ==================== ADMIN ROLE-BASED ACCESS" in html) else '    window.addEventListener("DOMContentLoaded", () => {'
     html = replace_block(html, js_start, js_end, js_code + "\n\n", include_end=False)
 
     path.write_text(html, encoding="utf-8")
@@ -2197,14 +2288,15 @@ def patch_file(path: Path, kml_str: str, stations_json: str, logo_uri: str, is_s
 
 def main() -> None:
     kml_str = KML_JSON.read_text(encoding="utf-8").strip()
+    communes_str = KML_COMMUNES_JSON.read_text(encoding="utf-8").strip() if KML_COMMUNES_JSON.exists() else "{}"
     stations = load_dealer_stations()
     stations_json = json.dumps(stations, separators=(",", ":"))
     logo_uri = load_dealer_logo_data_uri()
-    print(f"Loaded {len(stations)} dealer stations & CMFB logo ({len(logo_uri)} chars)")
+    print(f"Loaded {len(stations)} stations, KML communes ({len(communes_str)} bytes), logo ({len(logo_uri)} chars)")
     for p in (SURVEY_ARTIFACT, WEB_SURVEY, WEB_TMA):
-        patch_file(p, kml_str, stations_json, logo_uri, is_standalone_dashboard=False)
+        patch_file(p, kml_str, communes_str, stations_json, logo_uri, is_standalone_dashboard=False)
     for p in (WEB_DASHBOARD, DASHBOARD_ARTIFACT):
-        patch_file(p, kml_str, stations_json, logo_uri, is_standalone_dashboard=True)
+        patch_file(p, kml_str, communes_str, stations_json, logo_uri, is_standalone_dashboard=True)
 
 
 if __name__ == "__main__":
