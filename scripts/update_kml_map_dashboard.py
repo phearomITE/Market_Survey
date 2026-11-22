@@ -344,9 +344,8 @@ NEW_VIEW_MAP_HTML = """    <!-- ==================== VIEW 4: INTERACTIVE WIN / L
           <div class="xl:col-span-9 cmfb-dash-card overflow-hidden">
             <div class="px-4 py-2.5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2 bg-white">
               <div id="dash-map-legend" class="flex flex-wrap items-center gap-3 text-[11px] font-semibold text-slate-600">
-                <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500 ring-2 ring-emerald-200"></span>Win</span>
-                <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-rose-500 ring-2 ring-rose-200"></span>Lose</span>
-                <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-400 ring-2 ring-amber-200"></span>Tie</span>
+                <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-red-600 ring-2 ring-red-200"></span>Emergency (&lt;5)</span>
+                <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-500 ring-2 ring-amber-200"></span>Critical (5–7)</span>
                 <span class="text-slate-200">|</span>
                 <span class="inline-flex items-center gap-1.5">
                   <img id="dash-legend-dealer-logo" src="__DEALER_LOGO_URI__" alt="Dealer" class="w-4 h-4 rounded-full border border-slate-200 bg-white object-contain p-[1px]" />
@@ -1071,6 +1070,16 @@ NEW_MAP_DASHBOARD_JS_TEMPLATE = r"""    // ==================== VIEW 4: LIVE SAT
       return outlets;
     }
 
+    function getOutletRiskSeverity(outlet) {
+      const activeProds = getActiveProducts();
+      let minOwn = 10;
+      activeProds.forEach(p => {
+        const val = outlet.cwMove[p.idx];
+        if (val < minOwn) minOwn = val;
+      });
+      return classifySeverity(minOwn); // "EMERGENCY" (<5) | "CRITICAL" (5-7) | "NORMAL" (8-10)
+    }
+
     function getDashOutletStatus(outlet) {
       const activeProds = getActiveProducts();
       if (activeProds.length === 1) return outlet.scores[activeProds[0].idx] || "tie";
@@ -1231,10 +1240,11 @@ NEW_MAP_DASHBOARD_JS_TEMPLATE = r"""    // ==================== VIEW 4: LIVE SAT
       if (!tip) return;
       if (!hit) { tip.classList.add("hidden"); return; }
       const o = hit.outlet;
-      const st = hit.status;
-      const pill = st === "win" ? "bg-emerald-500/20 text-emerald-300 border-emerald-400/40"
-        : (st === "lose" ? "bg-rose-500/20 text-rose-300 border-rose-400/40"
-        : "bg-amber-500/20 text-amber-200 border-amber-400/40");
+      const sev = hit.severity || getOutletRiskSeverity(o);
+      const pill = sev === "EMERGENCY"
+        ? "bg-red-500/25 text-red-200 border-red-400/50"
+        : "bg-amber-500/25 text-amber-200 border-amber-400/50";
+      const sevLabel = sev === "EMERGENCY" ? "EMERGENCY (<5)" : "CRITICAL (5–7)";
       const activeProds = getActiveProducts().slice(0, 4);
       const rows = activeProds.map(p => {
         const s = o.scores[p.idx];
@@ -1249,7 +1259,7 @@ NEW_MAP_DASHBOARD_JS_TEMPLATE = r"""    // ==================== VIEW 4: LIVE SAT
       tip.innerHTML = `
         <div class="flex items-center justify-between gap-2 mb-1">
           <span class="font-bold text-white truncate">${o.name}</span>
-          <span class="px-1.5 py-0.5 rounded-full text-[9px] font-bold border ${pill}">${st.toUpperCase()}</span>
+          <span class="px-1.5 py-0.5 rounded-full text-[9px] font-bold border ${pill}">${sevLabel}</span>
         </div>
         <div class="text-[10px] text-slate-300 space-y-0.5 mb-2 bg-white/5 rounded-lg p-1.5">
           <div><span class="text-slate-400">Province:</span> <strong>${o.province}</strong> · <span class="text-slate-400">District:</span> ${o.district}</div>
@@ -1743,27 +1753,32 @@ NEW_MAP_DASHBOARD_JS_TEMPLATE = r"""    // ==================== VIEW 4: LIVE SAT
         });
       }
 
-      // Movement Points ONLY (clean, NO permanent floating white note box over map!)
+      // Map Points: Show ONLY 2 Alert Tiers (<5 Emergency = Red, 5-7 Critical = Amber; Normal 8-10 hidden)
       const pins = [];
-      const basePinR = filtered.length > 220 ? 4.8 : (filtered.length > 80 ? 6.0 : 7.4);
-      filtered.forEach(o => {
+      const alertOutlets = filtered.filter(o => {
+        const sev = getOutletRiskSeverity(o);
+        return sev === "EMERGENCY" || sev === "CRITICAL";
+      });
+      const basePinR = alertOutlets.length > 220 ? 4.8 : (alertOutlets.length > 80 ? 6.0 : 7.4);
+      alertOutlets.forEach(o => {
         const [x, y] = proj(o.lon, o.lat);
         if (x < -20 || x > W + 20 || y < -20 || y > H + 20) return;
+        const sev = getOutletRiskSeverity(o);
         const st = getDashOutletStatus(o);
         const isHov = o.id === dashMapState.hoveredId;
         const rad = isHov ? Math.max(9.5, basePinR + 3.5) : basePinR;
 
-        const fillCol = st === "win" ? "#10b981" : (st === "lose" ? "#ef4444" : "#f59e0b");
-        const ringCol = st === "win" ? "rgba(16, 185, 129, 0.30)" : (st === "lose" ? "rgba(239, 68, 68, 0.30)" : "rgba(245, 158, 11, 0.32)");
+        const fillCol = sev === "EMERGENCY" ? "#dc2626" : "#f59e0b";
+        const ringCol = sev === "EMERGENCY" ? "rgba(220, 38, 38, 0.34)" : "rgba(245, 158, 11, 0.34)";
 
-        if (isHov || filtered.length <= 140) {
+        if (isHov || alertOutlets.length <= 140) {
           ctx.beginPath();
-          ctx.arc(x, y, rad + (isHov ? 5.5 : 2.4), 0, Math.PI * 2);
+          ctx.arc(x, y, rad + (isHov ? 5.5 : 2.6), 0, Math.PI * 2);
           ctx.fillStyle = ringCol;
           ctx.fill();
         }
         ctx.save();
-        ctx.shadowColor = "rgba(0, 0, 0, 0.38)";
+        ctx.shadowColor = "rgba(0, 0, 0, 0.40)";
         ctx.shadowBlur = isHov ? 9 : 3.5;
         ctx.shadowOffsetY = 1.2;
         ctx.beginPath();
@@ -1775,7 +1790,7 @@ NEW_MAP_DASHBOARD_JS_TEMPLATE = r"""    // ==================== VIEW 4: LIVE SAT
         ctx.strokeStyle = "#ffffff";
         ctx.stroke();
 
-        pins.push({ x, y, r: rad, outlet: o, status: st });
+        pins.push({ x, y, r: rad, outlet: o, status: st, severity: sev });
       });
 
       // Chip Mong FoodBev Logo Pins for Dealer Locations
@@ -2134,13 +2149,27 @@ def strip_horeca_and_clean(html: str, is_standalone_dashboard: bool = False) -> 
             html,
         )
 
-        # Remove Sheet 2: Own Win-Lose Map from Generate Report view
+        # Remove Sheet 2: Own Win-Lose Map completely & restore Sheet 1: Market Improvement Report active/visible
         html = re.sub(r'\s*<button type="button" id="btn-sheet-2"[\s\S]*?</button>', "", html)
         html = html.replace(
             'Excel (.xlsx) includes <strong>both sheets</strong> • PNG exports the <strong>active sheet</strong>',
             'Excel (.xlsx) &amp; PNG export for Market Improvement Report',
         )
         html = re.sub(r'\s*<!-- Product Matchup Filter \(visible on Sheet 2\) -->[\s\S]*?</div>\s*</div>', '\n      </div>', html, count=1)
+        html = html.replace(
+            '<div id="report-sheet1-wrap" class="hidden overflow-x-auto rounded-2xl border shadow-lg"',
+            '<div id="report-sheet1-wrap" class="overflow-x-auto rounded-2xl border shadow-lg"',
+        )
+        html = re.sub(
+            r'\s*<!-- Visual Sheet 2 Preview: Own Product Win / Lose Geospatial Map -->[\s\S]*?</div>\s*</div>',
+            '',
+            html,
+        )
+        html = html.replace('let activeReportSheet = "sheet2";', 'let activeReportSheet = "sheet1";')
+        html = html.replace(
+            'if (!b1 || !b2) return;',
+            'if (!b1) return;\n      b1.style.backgroundColor = "var(--tma-accent-soft)";\n      b1.style.borderColor = "var(--tma-accent)";\n      b1.style.color = "var(--tma-accent)";\n      if (w1) w1.classList.remove("hidden");\n      if (w2) w2.classList.add("hidden");\n      if (fbar) fbar.classList.add("hidden");\n      if (!b2) return;',
+        )
 
         # Add preview role toggle button next to @surveyor pill if not already present
         if 'id="tma-role-toggle"' not in html:
