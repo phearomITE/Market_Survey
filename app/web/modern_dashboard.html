@@ -259,11 +259,13 @@
         .cmfb-scroll-strip::-webkit-scrollbar { height: 5px; width: 5px; }
         .cmfb-scroll-strip::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.38); border-radius: 999px; }
         .cmfb-scroll-strip::-webkit-scrollbar-track { background: transparent; }
+        .ms-popover {
+          animation: cmfbPopIn 0.18s cubic-bezier(0.22, 1, 0.36, 1) both;
+        }
         @keyframes cmfbPopIn {
-          0% { opacity: 0; transform: translateY(8px) scale(0.985); }
+          0% { opacity: 0; transform: translateY(6px) scale(0.985); }
           100% { opacity: 1; transform: translateY(0) scale(1); }
         }
-        .cmfb-pop { animation: cmfbPopIn 0.32s cubic-bezier(0.22, 1, 0.36, 1) both; }
       </style>
 
       <!-- Clean & Premium White Executive Dashboard Shell -->
@@ -285,7 +287,7 @@
                 </span>
               </div>
               <p id="dash-active-context" class="text-xs text-slate-500 mt-0.5">
-                Cambodia KML Territory Intelligence • All Regions • All 18 CMFB Own Products • Current Week vs Last Week
+                Cambodia KML Territory Intelligence • All Regions • All 18 CMFB Products • Last Week vs Current Week
               </p>
             </div>
           </div>
@@ -310,57 +312,97 @@
           </div>
         </div>
 
-        <!-- 2. Compact 5-Filter Command Bar (100% Cross-Reactive) -->
-        <div class="cmfb-dash-card p-3.5 flex flex-wrap items-end gap-2.5">
-          <div class="flex-1 min-w-[92px]">
-            <label for="dash-region-sel" class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Region</label>
-            <select id="dash-region-sel" onchange="onDashRegionChange(this.value)"
-              class="w-full rounded-xl bg-slate-50/90 hover:bg-white border border-slate-200/90 px-2.5 py-2 text-xs font-semibold text-slate-800 focus:bg-white focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/15 transition-all cursor-pointer">
-              <option value="ALL">All</option>
-              <option value="R1">R1</option>
-              <option value="R2">R2</option>
-              <option value="R3">R3</option>
-              <option value="R4">R4</option>
-              <option value="R5">R5</option>
-              <option value="R6">R6</option>
-              <option value="R7">R7</option>
-              <option value="R8">R8</option>
-            </select>
+        <!-- 2. Multi-Select 5-Filter Command Bar (Region · Dealer · Province · Category · Product) -->
+        <div id="dash-filter-bar" class="cmfb-dash-card p-3.5 flex flex-wrap items-end gap-2.5 relative z-30">
+          <!-- Region Multi-Select -->
+          <div class="flex-1 min-w-[112px] relative" data-ms-root="region">
+            <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Region</label>
+            <button type="button" id="ms-btn-region" onclick="toggleMsDropdown('region', event)"
+              class="w-full flex items-center justify-between gap-2 rounded-xl bg-slate-50/90 hover:bg-white border border-slate-200/90 px-2.5 py-2 text-xs font-semibold text-slate-800 transition-all cursor-pointer">
+              <span id="ms-lbl-region" class="truncate">All</span>
+              <svg class="w-3.5 h-3.5 text-slate-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+            </button>
+            <div id="ms-pop-region" class="hidden ms-popover absolute left-0 top-full mt-1.5 w-48 bg-white rounded-2xl border border-slate-200 shadow-2xl p-2 z-50">
+              <div class="flex items-center justify-between px-1.5 pb-1.5 mb-1 border-b border-slate-100 text-[10px] font-bold">
+                <button type="button" onclick="msSelectAll('region')" class="text-emerald-700 hover:underline cursor-pointer">All</button>
+                <button type="button" onclick="msClear('region')" class="text-slate-400 hover:text-rose-600 cursor-pointer">Clear</button>
+              </div>
+              <div id="ms-list-region" class="max-h-52 overflow-y-auto space-y-0.5 cmfb-scroll-strip"></div>
+            </div>
           </div>
 
-          <div class="flex-1 min-w-[104px]">
-            <label for="dash-dealer-sel" class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Dealer</label>
-            <select id="dash-dealer-sel" onchange="onDashDealerChange(this.value)"
-              class="w-full rounded-xl bg-slate-50/90 hover:bg-white border border-slate-200/90 px-2.5 py-2 text-xs font-semibold text-slate-800 focus:bg-white focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/15 transition-all cursor-pointer">
-              <option value="ALL">All</option>
-            </select>
+          <!-- Dealer Multi-Select -->
+          <div class="flex-1 min-w-[126px] relative" data-ms-root="dealer">
+            <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Dealer</label>
+            <button type="button" id="ms-btn-dealer" onclick="toggleMsDropdown('dealer', event)"
+              class="w-full flex items-center justify-between gap-2 rounded-xl bg-slate-50/90 hover:bg-white border border-slate-200/90 px-2.5 py-2 text-xs font-semibold text-slate-800 transition-all cursor-pointer">
+              <span id="ms-lbl-dealer" class="truncate">All (65)</span>
+              <svg class="w-3.5 h-3.5 text-slate-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+            </button>
+            <div id="ms-pop-dealer" class="hidden ms-popover absolute left-0 top-full mt-1.5 w-56 bg-white rounded-2xl border border-slate-200 shadow-2xl p-2 z-50">
+              <input type="text" id="ms-search-dealer" oninput="renderMsList('dealer')" placeholder="Search dealer..."
+                class="w-full rounded-lg bg-slate-50 border border-slate-200 px-2 py-1 text-[11px] mb-1.5 focus:outline-none focus:border-emerald-500" />
+              <div class="flex items-center justify-between px-1.5 pb-1.5 mb-1 border-b border-slate-100 text-[10px] font-bold">
+                <button type="button" onclick="msSelectAll('dealer')" class="text-emerald-700 hover:underline cursor-pointer">Select All</button>
+                <button type="button" onclick="msClear('dealer')" class="text-slate-400 hover:text-rose-600 cursor-pointer">Clear</button>
+              </div>
+              <div id="ms-list-dealer" class="max-h-56 overflow-y-auto space-y-0.5 cmfb-scroll-strip"></div>
+            </div>
           </div>
 
-          <div class="flex-1 min-w-[130px]">
-            <label for="dash-province-sel" class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Province</label>
-            <select id="dash-province-sel" onchange="onDashProvinceChange(this.value)"
-              class="w-full rounded-xl bg-slate-50/90 hover:bg-white border border-slate-200/90 px-2.5 py-2 text-xs font-semibold text-slate-800 focus:bg-white focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/15 transition-all cursor-pointer">
-              <option value="ALL">All</option>
-            </select>
+          <!-- Province Multi-Select -->
+          <div class="flex-1 min-w-[140px] relative" data-ms-root="province">
+            <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Province</label>
+            <button type="button" id="ms-btn-province" onclick="toggleMsDropdown('province', event)"
+              class="w-full flex items-center justify-between gap-2 rounded-xl bg-slate-50/90 hover:bg-white border border-slate-200/90 px-2.5 py-2 text-xs font-semibold text-slate-800 transition-all cursor-pointer">
+              <span id="ms-lbl-province" class="truncate">All (25)</span>
+              <svg class="w-3.5 h-3.5 text-slate-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+            </button>
+            <div id="ms-pop-province" class="hidden ms-popover absolute left-0 top-full mt-1.5 w-60 bg-white rounded-2xl border border-slate-200 shadow-2xl p-2 z-50">
+              <input type="text" id="ms-search-province" oninput="renderMsList('province')" placeholder="Search province..."
+                class="w-full rounded-lg bg-slate-50 border border-slate-200 px-2 py-1 text-[11px] mb-1.5 focus:outline-none focus:border-emerald-500" />
+              <div class="flex items-center justify-between px-1.5 pb-1.5 mb-1 border-b border-slate-100 text-[10px] font-bold">
+                <button type="button" onclick="msSelectAll('province')" class="text-emerald-700 hover:underline cursor-pointer">Select All</button>
+                <button type="button" onclick="msClear('province')" class="text-slate-400 hover:text-rose-600 cursor-pointer">Clear</button>
+              </div>
+              <div id="ms-list-province" class="max-h-56 overflow-y-auto space-y-0.5 cmfb-scroll-strip"></div>
+            </div>
           </div>
 
-          <div class="flex-1 min-w-[116px]">
-            <label for="dash-cat-sel" class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Category</label>
-            <select id="dash-cat-sel" onchange="onDashCategoryChange(this.value)"
-              class="w-full rounded-xl bg-slate-50/90 hover:bg-white border border-slate-200/90 px-2.5 py-2 text-xs font-semibold text-slate-800 focus:bg-white focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/15 transition-all cursor-pointer">
-              <option value="ALL">All</option>
-              <option value="BEER">BEER</option>
-              <option value="BEVERAGE">BEVERAGE</option>
-              <option value="WATER">WATER</option>
-            </select>
+          <!-- Category Multi-Select -->
+          <div class="flex-1 min-w-[120px] relative" data-ms-root="category">
+            <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Category</label>
+            <button type="button" id="ms-btn-category" onclick="toggleMsDropdown('category', event)"
+              class="w-full flex items-center justify-between gap-2 rounded-xl bg-slate-50/90 hover:bg-white border border-slate-200/90 px-2.5 py-2 text-xs font-semibold text-slate-800 transition-all cursor-pointer">
+              <span id="ms-lbl-category" class="truncate">All</span>
+              <svg class="w-3.5 h-3.5 text-slate-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+            </button>
+            <div id="ms-pop-category" class="hidden ms-popover absolute left-0 top-full mt-1.5 w-48 bg-white rounded-2xl border border-slate-200 shadow-2xl p-2 z-50">
+              <div class="flex items-center justify-between px-1.5 pb-1.5 mb-1 border-b border-slate-100 text-[10px] font-bold">
+                <button type="button" onclick="msSelectAll('category')" class="text-emerald-700 hover:underline cursor-pointer">All</button>
+                <button type="button" onclick="msClear('category')" class="text-slate-400 hover:text-rose-600 cursor-pointer">Clear</button>
+              </div>
+              <div id="ms-list-category" class="max-h-48 overflow-y-auto space-y-0.5 cmfb-scroll-strip"></div>
+            </div>
           </div>
 
-          <div class="flex-[1.4] min-w-[168px]">
-            <label for="dash-prod-sel" class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Product</label>
-            <select id="dash-prod-sel" onchange="onDashProductDropdownChange(this.value)"
-              class="w-full rounded-xl bg-slate-50/90 hover:bg-white border border-slate-200/90 px-2.5 py-2 text-xs font-semibold text-slate-800 focus:bg-white focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/15 transition-all cursor-pointer">
-              <option value="all">All (18 Products)</option>
-            </select>
+          <!-- Product Multi-Select -->
+          <div class="flex-[1.35] min-w-[168px] relative" data-ms-root="product">
+            <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Product</label>
+            <button type="button" id="ms-btn-product" onclick="toggleMsDropdown('product', event)"
+              class="w-full flex items-center justify-between gap-2 rounded-xl bg-slate-50/90 hover:bg-white border border-slate-200/90 px-2.5 py-2 text-xs font-semibold text-slate-800 transition-all cursor-pointer">
+              <span id="ms-lbl-product" class="truncate">All (18)</span>
+              <svg class="w-3.5 h-3.5 text-slate-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+            </button>
+            <div id="ms-pop-product" class="hidden ms-popover absolute right-0 sm:left-0 top-full mt-1.5 w-64 bg-white rounded-2xl border border-slate-200 shadow-2xl p-2 z-50">
+              <input type="text" id="ms-search-product" oninput="renderMsList('product')" placeholder="Search product..."
+                class="w-full rounded-lg bg-slate-50 border border-slate-200 px-2 py-1 text-[11px] mb-1.5 focus:outline-none focus:border-emerald-500" />
+              <div class="flex items-center justify-between px-1.5 pb-1.5 mb-1 border-b border-slate-100 text-[10px] font-bold">
+                <button type="button" onclick="msSelectAll('product')" class="text-emerald-700 hover:underline cursor-pointer">Select All</button>
+                <button type="button" onclick="msClear('product')" class="text-slate-400 hover:text-rose-600 cursor-pointer">Clear</button>
+              </div>
+              <div id="ms-list-product" class="max-h-60 overflow-y-auto space-y-0.5 cmfb-scroll-strip"></div>
+            </div>
           </div>
 
           <button type="button" onclick="resetDashAllFilters()"
@@ -372,26 +414,24 @@
 
         <!-- 3. Executive KPI Cards Row (5 Clean Minimal Cards with WoW Comparison) -->
         <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3">
-          <!-- KPI 1: Outlets Visited CW vs LW -->
           <div class="cmfb-dash-card cmfb-kpi-lift p-4 flex flex-col justify-between">
             <div class="flex items-center justify-between gap-2">
               <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Outlets Visited</span>
-              <span id="dash-kpi-total-wow" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 tabular-nums">+6 vs LW</span>
+              <span id="dash-kpi-total-wow" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 tabular-nums">+76 vs LW</span>
             </div>
             <div class="mt-2 flex items-baseline gap-2">
-              <span id="dash-kpi-total" class="text-2xl sm:text-[28px] font-extrabold text-slate-900 tabular-nums leading-none">34</span>
-              <span id="dash-kpi-lw-total" class="text-[11px] font-semibold text-slate-400 tabular-nums">LW: 28</span>
+              <span id="dash-kpi-total" class="text-2xl sm:text-[28px] font-extrabold text-slate-900 tabular-nums leading-none">500</span>
+              <span id="dash-kpi-lw-total" class="text-[11px] font-semibold text-slate-400 tabular-nums">LW: 424</span>
             </div>
             <div class="mt-3 h-1.5 w-full rounded-full bg-slate-100 overflow-hidden">
               <div id="dash-kpi-total-bar" class="h-full rounded-full bg-slate-800 transition-all duration-500" style="width: 100%"></div>
             </div>
             <div class="text-[10px] text-slate-400 mt-1.5 flex items-center justify-between">
               <span>KML GPS Verified</span>
-              <span id="dash-kpi-cov-pct" class="font-bold text-slate-600 tabular-nums">+21% WoW</span>
+              <span id="dash-kpi-cov-pct" class="font-bold text-slate-600 tabular-nums">+18% WoW</span>
             </div>
           </div>
 
-          <!-- KPI 2: Win Outlets -->
           <div class="cmfb-dash-card cmfb-kpi-lift p-4 flex flex-col justify-between">
             <div class="flex items-center justify-between gap-2">
               <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-700">Win Outlets</span>
@@ -399,7 +439,7 @@
             </div>
             <div class="mt-2 flex items-baseline gap-2">
               <span id="dash-kpi-win" class="text-2xl sm:text-[28px] font-extrabold text-emerald-600 tabular-nums leading-none">0</span>
-              <span id="dash-kpi-win-wow" class="text-[11px] font-semibold text-emerald-600/80 tabular-nums">CMFB leads</span>
+              <span class="text-[11px] font-semibold text-emerald-600/80">CMFB leads</span>
             </div>
             <div class="mt-3 h-1.5 w-full rounded-full bg-emerald-100/70 overflow-hidden">
               <div id="dash-kpi-win-bar" class="h-full rounded-full bg-emerald-500 transition-all duration-500" style="width: 0%"></div>
@@ -407,7 +447,6 @@
             <div class="text-[10px] text-slate-400 mt-1.5">CMFB outpaces rival</div>
           </div>
 
-          <!-- KPI 3: Lose Outlets -->
           <div class="cmfb-dash-card cmfb-kpi-lift p-4 flex flex-col justify-between">
             <div class="flex items-center justify-between gap-2">
               <span class="text-[10px] font-bold uppercase tracking-wider text-rose-700">Lose Outlets</span>
@@ -415,7 +454,7 @@
             </div>
             <div class="mt-2 flex items-baseline gap-2">
               <span id="dash-kpi-lose" class="text-2xl sm:text-[28px] font-extrabold text-rose-600 tabular-nums leading-none">0</span>
-              <span id="dash-kpi-lose-wow" class="text-[11px] font-semibold text-rose-500/80 tabular-nums">Rival leads</span>
+              <span class="text-[11px] font-semibold text-rose-500/80">Rival leads</span>
             </div>
             <div class="mt-3 h-1.5 w-full rounded-full bg-rose-100/70 overflow-hidden">
               <div id="dash-kpi-lose-bar" class="h-full rounded-full bg-rose-500 transition-all duration-500" style="width: 0%"></div>
@@ -423,7 +462,6 @@
             <div class="text-[10px] text-slate-400 mt-1.5">Competitor advantage</div>
           </div>
 
-          <!-- KPI 4: Tie Outlets -->
           <div class="cmfb-dash-card cmfb-kpi-lift p-4 flex flex-col justify-between">
             <div class="flex items-center justify-between gap-2">
               <span class="text-[10px] font-bold uppercase tracking-wider text-amber-700">Tie Outlets</span>
@@ -439,7 +477,6 @@
             <div class="text-[10px] text-slate-400 mt-1.5">Equal movement score</div>
           </div>
 
-          <!-- KPI 5: Signature CMFB Win Rate & Avg Movement -->
           <div class="col-span-2 md:col-span-1 rounded-[20px] p-4 bg-gradient-to-br from-[#006837] via-[#047857] to-[#065f46] text-white shadow-[0_14px_30px_-12px_rgba(0,104,55,0.48)] flex flex-col justify-between cmfb-kpi-lift transition-transform">
             <div class="flex items-center justify-between gap-2">
               <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-100/90">CMFB Win Rate</span>
@@ -456,14 +493,14 @@
           </div>
         </div>
 
-        <!-- 4. Interactive Product Portfolio Strip (Scrollable, Click Any SKU to Filter) -->
+        <!-- 4. Interactive Product Portfolio Strip (Scrollable, Click Any SKU to Toggle Multi-Select) -->
         <div class="space-y-2">
           <div class="flex items-center justify-between px-0.5">
             <div class="flex items-center gap-2">
               <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Product Matchup Cards</span>
               <span id="dash-strip-count" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-200/70 text-slate-600 tabular-nums">18 SKUs</span>
             </div>
-            <span class="text-[10px] text-slate-400">Click any card to filter entire dashboard</span>
+            <span class="text-[10px] text-slate-400">Click cards to multi-select / compare SKUs</span>
           </div>
           <div id="dash-product-cards" class="flex gap-2.5 overflow-x-auto pb-1.5 cmfb-scroll-strip snap-x"></div>
         </div>
@@ -471,44 +508,64 @@
         <!-- 5. Main Geospatial Workspace: KML Map (8 cols) + Outlet Inspector & Win/Lose Share (4 cols) -->
         <div class="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start">
 
-          <!-- Left 8 cols: Interactive KML Territory Map -->
+          <!-- Left 8 cols: Interactive KML Territory & Dealer Station Map -->
           <div class="xl:col-span-8 cmfb-dash-card overflow-hidden">
-            <div class="px-4 py-3 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2 bg-white">
-              <div class="flex items-center gap-3 text-[11px] font-semibold text-slate-600">
-                <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500 shadow-[0_0_0_2px_rgba(16,185,129,0.2)]"></span>Win</span>
-                <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-rose-500 shadow-[0_0_0_2px_rgba(244,63,94,0.2)]"></span>Lose</span>
-                <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-400 shadow-[0_0_0_2px_rgba(251,191,36,0.22)]"></span>Tie</span>
-                <span class="text-slate-200">|</span>
-                <label class="inline-flex items-center gap-1.5 text-slate-500 cursor-pointer select-none hover:text-slate-800 transition-colors">
-                  <input type="checkbox" id="dash-opt-dealers" checked onchange="renderDashMap()" class="accent-emerald-600 rounded w-3.5 h-3.5" />
-                  <span>Dealer Codes</span>
-                </label>
+            <div class="px-4 py-2.5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2 bg-white">
+              <!-- Dynamic Point Legend -->
+              <div id="dash-map-legend" class="flex flex-wrap items-center gap-3 text-[11px] font-semibold text-slate-600">
+                <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[#111827] ring-2 ring-slate-300"></span>Last Week (Black)</span>
+                <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[#cbd5e1] border border-slate-500"></span>Current Week (Silver Grey)</span>
+                <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-[#006837] border border-white shadow-xs"></span>Dealer Station</span>
               </div>
-              <span id="dash-map-status-note" class="text-[10px] font-medium text-slate-400">Scroll to zoom • Drag to pan • Click point to inspect</span>
+
+              <!-- Point Color Mode Switcher -->
+              <div class="inline-flex items-center p-0.5 rounded-xl bg-slate-100 border border-slate-200/80 text-[10px] font-bold">
+                <button type="button" id="btn-color-week" onclick="setDashColorMode('week')"
+                  class="px-2.5 py-1 rounded-lg bg-white text-slate-900 shadow-2xs cursor-pointer transition-all">LW Black / CW Silver</button>
+                <button type="button" id="btn-color-winlose" onclick="setDashColorMode('winlose')"
+                  class="px-2.5 py-1 rounded-lg text-slate-500 hover:text-slate-800 cursor-pointer transition-all">Win / Lose</button>
+              </div>
             </div>
 
-            <div id="dash-map-stage" class="relative w-full overflow-hidden bg-[#eef3f8] select-none" style="aspect-ratio: 1320 / 980; min-height: 440px;">
+            <div id="dash-map-stage" class="relative w-full overflow-hidden bg-[#eef3f8] select-none" style="aspect-ratio: 1320 / 980; min-height: 450px;">
               <canvas id="dash-map-canvas" width="1320" height="980" class="w-full h-full block cursor-grab active:cursor-grabbing"></canvas>
 
-              <!-- Floating Minimal Glass Zoom Controls -->
-              <div class="absolute top-3.5 right-3.5 flex flex-col gap-1 bg-white/88 backdrop-blur-md p-1 rounded-2xl border border-slate-200/80 shadow-md z-10">
+              <!-- Floating Top-Left Layer Switcher Pill (Street | Satellite | Areas | Dealers) -->
+              <div class="absolute top-3.5 left-3.5 flex items-center gap-1 bg-white/95 backdrop-blur-md px-2 py-1.5 rounded-2xl border border-slate-200/90 shadow-lg z-10 text-xs font-semibold">
+                <svg class="w-4 h-4 text-slate-500 ml-1 mr-0.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>
+                </svg>
+                <button type="button" id="btn-layer-street" onclick="setDashMapLayer('street')"
+                  class="px-2.5 py-1 rounded-xl text-slate-600 hover:text-slate-900 transition-colors cursor-pointer">Street</button>
+                <button type="button" id="btn-layer-satellite" onclick="setDashMapLayer('satellite')"
+                  class="px-2.5 py-1 rounded-xl text-slate-600 hover:text-slate-900 transition-colors cursor-pointer">Satellite</button>
+                <button type="button" id="btn-layer-areas" onclick="setDashMapLayer('areas')"
+                  class="px-2.5 py-1 rounded-xl bg-emerald-50 text-emerald-700 font-bold transition-colors cursor-pointer">Areas</button>
+                <span class="w-px h-4 bg-slate-200 mx-0.5"></span>
+                <label class="inline-flex items-center gap-1.5 px-2 py-1 text-slate-700 cursor-pointer select-none hover:text-emerald-700">
+                  <input type="checkbox" id="dash-opt-dealers" checked onchange="renderDashMap()" class="accent-blue-600 rounded w-3.5 h-3.5 cursor-pointer" />
+                  <span>Dealers</span>
+                </label>
+              </div>
+
+              <!-- Floating Top-Right Minimal Glass Zoom Controls -->
+              <div class="absolute top-3.5 right-3.5 flex flex-col gap-1 bg-white/92 backdrop-blur-md p-1 rounded-2xl border border-slate-200/80 shadow-lg z-10">
                 <button type="button" onclick="dashMapZoom(1.25)" title="Zoom In"
                   class="w-8 h-8 rounded-xl text-sm font-bold text-slate-700 hover:bg-emerald-50 hover:text-emerald-700 transition-colors cursor-pointer flex items-center justify-center">+</button>
                 <button type="button" onclick="dashMapZoom(0.8)" title="Zoom Out"
                   class="w-8 h-8 rounded-xl text-sm font-bold text-slate-700 hover:bg-emerald-50 hover:text-emerald-700 transition-colors cursor-pointer flex items-center justify-center">−</button>
                 <div class="h-px bg-slate-200/70 mx-1"></div>
-                <button type="button" onclick="dashMapReset()" title="Reset View"
-                  class="w-8 h-8 rounded-xl text-xs font-bold text-slate-600 hover:bg-emerald-50 hover:text-emerald-700 transition-colors cursor-pointer flex items-center justify-center">↺</button>
+                <button type="button" onclick="dashMapReset()" title="Center & Fit"
+                  class="w-8 h-8 rounded-xl text-xs font-bold text-slate-600 hover:bg-emerald-50 hover:text-emerald-700 transition-colors cursor-pointer flex items-center justify-center">◎</button>
               </div>
 
               <!-- Floating Tooltip -->
-              <div id="dash-map-tooltip" class="hidden pointer-events-none absolute z-20 max-w-[270px] rounded-2xl bg-slate-900/95 backdrop-blur-md text-white p-3 shadow-2xl border border-white/10 text-xs"></div>
+              <div id="dash-map-tooltip" class="hidden pointer-events-none absolute z-20 max-w-[275px] rounded-2xl bg-slate-900/95 backdrop-blur-md text-white p-3 shadow-2xl border border-white/10 text-xs"></div>
             </div>
           </div>
 
           <!-- Right 4 cols: Outlet Inspector + Win/Lose Share -->
           <div class="xl:col-span-4 space-y-4">
-            <!-- Selected Outlet Inspector -->
             <div class="cmfb-dash-card p-4">
               <div class="flex items-center justify-between gap-2 pb-2.5 border-b border-slate-100">
                 <div class="flex items-center gap-2">
@@ -522,7 +579,6 @@
               </div>
             </div>
 
-            <!-- Win / Lose Share Breakdown -->
             <div class="cmfb-dash-card p-4">
               <div class="flex items-center justify-between gap-2 pb-2.5 border-b border-slate-100">
                 <h3 class="text-xs font-extrabold text-slate-900 tracking-tight">Win / Lose Share (%)</h3>
@@ -535,8 +591,6 @@
 
         <!-- 6. Weekly History & Performance Tables (Movement Rate LW vs CW + Outlet Visits LW vs CW by Province) -->
         <div class="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start">
-
-          <!-- Table A (7 cols): History Movement Rate — Last Week vs Current Week -->
           <div class="xl:col-span-7 cmfb-dash-card overflow-hidden">
             <div class="px-4 py-3.5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2 bg-white">
               <div>
@@ -563,14 +617,13 @@
             </div>
           </div>
 
-          <!-- Table B (5 cols): Outlet Visit History (LW vs CW) & Win/Lose By Province -->
           <div class="xl:col-span-5 cmfb-dash-card overflow-hidden">
             <div class="px-4 py-3.5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2 bg-white">
               <div>
                 <h3 class="text-xs sm:text-sm font-extrabold text-slate-900 tracking-tight">Outlet Visits (LW vs CW) &amp; By Province</h3>
-                <p class="text-[10px] text-slate-400 mt-0.5">Click any province row to filter &amp; focus on map</p>
+                <p class="text-[10px] text-slate-400 mt-0.5">Click any province row to toggle multi-select &amp; focus on map</p>
               </div>
-              <span id="dash-visit-wow-badge" class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200/70 tabular-nums">CW 34 vs LW 28</span>
+              <span id="dash-visit-wow-badge" class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200/70 tabular-nums">CW 500 vs LW 424</span>
             </div>
             <div class="overflow-x-auto max-h-[360px] overflow-y-auto cmfb-scroll-strip">
               <table class="w-full text-[11px] text-left border-collapse">
@@ -590,7 +643,7 @@
           </div>
         </div>
 
-        <!-- 7. Automated Executive Analysis Strip (Dynamic Insights Based on Active Filters) -->
+        <!-- 7. Automated Executive Analysis Strip -->
         <div id="dash-insights-grid" class="grid grid-cols-1 md:grid-cols-3 gap-3"></div>
 
       </div>
@@ -1163,14 +1216,14 @@
 
 
     // ==================== VIEW 4: INTERACTIVE KML MAP & EXECUTIVE ANALYTICS CONTROLLER ====================
+    const DEALER_STATIONS_GPS = [{"dealer":"CA1","region":"R1","lat":11.624147,"lon":104.758987},{"dealer":"CA2","region":"R1","lat":11.537092,"lon":104.917502},{"dealer":"CA3","region":"R1","lat":11.47048,"lon":104.897657},{"dealer":"CA4","region":"R1","lat":11.497235,"lon":104.813769},{"dealer":"CA5","region":"R1","lat":11.585611,"lon":104.853083},{"dealer":"CA6","region":"R1","lat":11.472674,"lon":104.97989},{"dealer":"CA7","region":"R1","lat":11.499264,"lon":104.772726},{"dealer":"CA8","region":"R1","lat":11.707052,"lon":104.946052},{"dealer":"CA9","region":"R1","lat":11.552622,"lon":104.858211},{"dealer":"PTM6","region":"R1","lat":11.669322,"lon":105.081411},{"dealer":"BTI6","region":"R2","lat":11.272682,"lon":104.760767},{"dealer":"CPH2","region":"R2","lat":11.042043,"lon":105.972847},{"dealer":"KDL1","region":"R2","lat":11.465752,"lon":104.934168},{"dealer":"KHT3","region":"R2","lat":11.158197,"lon":105.062102},{"dealer":"KRV5","region":"R2","lat":10.681793,"lon":104.854436},{"dealer":"KSV5","region":"R2","lat":11.500433,"lon":105.064498},{"dealer":"KTB1","region":"R2","lat":11.148414,"lon":105.558356},{"dealer":"PKB4","region":"R2","lat":11.176791,"lon":104.813348},{"dealer":"PMR5","region":"R2","lat":11.273444,"lon":105.283808},{"dealer":"SVA7","region":"R2","lat":11.559611,"lon":105.408554},{"dealer":"SVR4","region":"R2","lat":11.079203,"lon":105.794689},{"dealer":"TAK2","region":"R2","lat":10.980198,"lon":104.784225},{"dealer":"CUK7","region":"R3","lat":10.813166,"lon":104.42172},{"dealer":"KKG3","region":"R3","lat":11.605172,"lon":103.026609},{"dealer":"KPS7","region":"R3","lat":11.20489,"lon":104.579341},{"dealer":"KPT2","region":"R3","lat":10.651606,"lon":104.197658},{"dealer":"KSM1","region":"R3","lat":10.617875,"lon":103.547026},{"dealer":"KSP3","region":"R3","lat":11.482658,"lon":104.509878},{"dealer":"KTR4","region":"R3","lat":10.553459,"lon":104.511313},{"dealer":"PNP6","region":"R3","lat":10.672378,"lon":103.797907},{"dealer":"TPG2","region":"R3","lat":11.724872,"lon":104.489771},{"dealer":"BMC2","region":"R4","lat":13.595317,"lon":102.979354},{"dealer":"BTB1","region":"R4","lat":13.104317,"lon":103.179797},{"dealer":"BVL6","region":"R4","lat":13.256917,"lon":102.875056},{"dealer":"KCG4","region":"R4","lat":12.225361,"lon":104.664828},{"dealer":"KRG7","region":"R4","lat":13.218257,"lon":102.397157},{"dealer":"KTL6","region":"R4","lat":11.874984,"lon":104.631036},{"dealer":"MRS5","region":"R4","lat":12.77908,"lon":103.450123},{"dealer":"PLN4","region":"R4","lat":12.838446,"lon":102.631208},{"dealer":"PPR8","region":"R4","lat":13.641698,"lon":103.191288},{"dealer":"PPT3","region":"R4","lat":13.636522,"lon":102.590014},{"dealer":"PUS5","region":"R4","lat":12.547071,"lon":103.887333},{"dealer":"AVG4","region":"R5","lat":14.217088,"lon":104.072552},{"dealer":"CHK6","region":"R5","lat":13.131194,"lon":104.329486},{"dealer":"CKS1","region":"R5","lat":14.174353,"lon":104.786719},{"dealer":"KTH2","region":"R5","lat":12.731746,"lon":104.8948},{"dealer":"KTM8","region":"R5","lat":12.499321,"lon":105.127975},{"dealer":"PUK7","region":"R5","lat":13.462807,"lon":103.691738},{"dealer":"PVH3","region":"R5","lat":13.795057,"lon":104.97863},{"dealer":"SMR5","region":"R5","lat":14.167527,"lon":103.516335},{"dealer":"SRP1","region":"R5","lat":13.356527,"lon":103.911194},{"dealer":"BKE7","region":"R6","lat":13.687282,"lon":107.21015},{"dealer":"BTY8","region":"R6","lat":12.017186,"lon":104.965928},{"dealer":"KCM1","region":"R6","lat":12.005349,"lon":105.437861},{"dealer":"KSA5","region":"R6","lat":12.137756,"lon":106.721793},{"dealer":"MMT3","region":"R6","lat":11.827204,"lon":106.167446},{"dealer":"RTK4","region":"R6","lat":13.712442,"lon":106.977906},{"dealer":"SNL6","region":"R6","lat":12.092608,"lon":106.424969},{"dealer":"STR3","region":"R6","lat":13.523491,"lon":105.992686},{"dealer":"STT4","region":"R6","lat":12.303403,"lon":105.395858},{"dealer":"TKM2","region":"R6","lat":11.913222,"lon":105.639139},{"dealer":"KRT1","region":"R7","lat":12.407854,"lon":106.019174},{"dealer":"MDK2","region":"R7","lat":13.077513,"lon":107.041955}];
+
     // Full Official CMFB Own Product Catalog (18 SKUs — Zero ORD, Zero NCP)
     const ALL_CMFB_PRODUCTS = [
-      // BEER (4)
       { idx: 0,  key: "cb_lite",            cmfb: "CB LITE",               comp: "GB SNOW",             cat: "BEER",     baseCw: 7.0, baseLw: 6.6, baseComp: 10.0, baseWinRate: 0.41, baseTieRate: 0.06 },
       { idx: 1,  key: "cbc_44",             cmfb: "CBC 4.4",               comp: "GB Original",         cat: "BEER",     baseCw: 6.8, baseLw: 6.2, baseComp: 7.6,  baseWinRate: 0.44, baseTieRate: 0.12 },
       { idx: 2,  key: "cb_original",        cmfb: "CB Original",           comp: "GB Original",         cat: "BEER",     baseCw: 7.4, baseLw: 7.0, baseComp: 7.5,  baseWinRate: 0.50, baseTieRate: 0.12 },
       { idx: 3,  key: "cb_black",           cmfb: "CB BLACK",              comp: "Hanuman Black",       cat: "BEER",     baseCw: 6.4, baseLw: 6.0, baseComp: 8.5,  baseWinRate: 0.35, baseTieRate: 0.10 },
-      // BEVERAGE (12)
       { idx: 4,  key: "wurkz",              cmfb: "WURKZ",                 comp: "Boostrong",           cat: "BEVERAGE", baseCw: 10.0, baseLw: 9.4, baseComp: 9.0, baseWinRate: 0.59, baseTieRate: 0.06 },
       { idx: 5,  key: "exprez_can",         cmfb: "EXPREZ Can",            comp: "Idol Can 330ml",      cat: "BEVERAGE", baseCw: 10.0, baseLw: 9.1, baseComp: 8.0, baseWinRate: 0.56, baseTieRate: 0.06 },
       { idx: 6,  key: "exprez_melon",       cmfb: "EXPREZ Melon",          comp: "Sting Can 330ml",     cat: "BEVERAGE", baseCw: 8.6, baseLw: 8.0, baseComp: 7.4,  baseWinRate: 0.62, baseTieRate: 0.09 },
@@ -1183,29 +1236,33 @@
       { idx: 13, key: "ize_cola_500",       cmfb: "IZE COLA 500ml",        comp: "Coca 650ml",          cat: "BEVERAGE", baseCw: 8.9, baseLw: 8.2, baseComp: 6.8,  baseWinRate: 0.65, baseTieRate: 0.09 },
       { idx: 14, key: "cambodia_cola",      cmfb: "CAMBODIA COLA",         comp: "Coca Cola 330ml",     cat: "BEVERAGE", baseCw: 6.5, baseLw: 6.1, baseComp: 9.4,  baseWinRate: 0.29, baseTieRate: 0.09 },
       { idx: 15, key: "cambodia_sport_500", cmfb: "CAMBODIA Sport 500ml",  comp: "Pocari Sweat",        cat: "BEVERAGE", baseCw: 8.7, baseLw: 8.1, baseComp: 6.2,  baseWinRate: 0.68, baseTieRate: 0.10 },
-      // WATER (2)
       { idx: 16, key: "cambodia_water_500", cmfb: "CAMBODIA WATER 500ml",  comp: "Vital 500mL",         cat: "WATER",    baseCw: 7.0, baseLw: 6.8, baseComp: 10.0, baseWinRate: 0.32, baseTieRate: 0.06 },
       { idx: 17, key: "cambodia_water_1500",cmfb: "CAMBODIA WATER 1500ml", comp: "Vital 1500mL",        cat: "WATER",    baseCw: 8.9, baseLw: 8.4, baseComp: 9.5,  baseWinRate: 0.47, baseTieRate: 0.09 }
     ];
 
+    const ALL_REGIONS = ["R1", "R2", "R3", "R4", "R5", "R6", "R7", "R8"];
+    const ALL_CATEGORIES = ["BEER", "BEVERAGE", "WATER"];
+
     const DASH_REGION_PALETTE = {
-      R1: "rgba(16, 185, 129, 0.10)",
-      R2: "rgba(59, 130, 246, 0.09)",
-      R3: "rgba(14, 165, 233, 0.09)",
-      R4: "rgba(245, 158, 11, 0.10)",
-      R5: "rgba(139, 92, 246, 0.09)",
-      R6: "rgba(249, 115, 22, 0.10)",
-      R7: "rgba(20, 184, 166, 0.09)",
-      R8: "rgba(236, 72, 153, 0.08)"
+      R1: "rgba(16, 185, 129, 0.11)",
+      R2: "rgba(59, 130, 246, 0.10)",
+      R3: "rgba(14, 165, 233, 0.10)",
+      R4: "rgba(245, 158, 11, 0.11)",
+      R5: "rgba(139, 92, 246, 0.10)",
+      R6: "rgba(249, 115, 22, 0.11)",
+      R7: "rgba(20, 184, 166, 0.10)",
+      R8: "rgba(236, 72, 153, 0.09)"
     };
 
     const dashMapState = {
       source: "template",
-      region: "ALL",
-      dealer: "ALL",
-      province: "ALL",
-      category: "ALL",
-      product: "all",
+      regions: new Set(),     // empty = All
+      dealers: new Set(),     // empty = All
+      provinces: new Set(),   // empty = All
+      categories: new Set(),  // empty = All
+      products: new Set(),    // empty = All (stores string idx e.g. "0")
+      mapLayer: "areas",      // "street" | "satellite" | "areas"
+      colorMode: "week",      // "week" (LW Black / CW Silver Grey) | "winlose" (Green / Red / Amber)
       zoom: 1.0,
       panX: 0,
       panY: 0,
@@ -1215,10 +1272,10 @@
       selectedId: null,
       hoveredId: null,
       renderedPins: [],
+      renderedStations: [],
       initialized: false
     };
 
-    // Deterministic pseudo-random generator for reproducible realistic per-outlet 18-SKU metrics
     function dashHash(seed) {
       let x = Math.sin(seed * 9301 + 49297) * 233280;
       return x - Math.floor(x);
@@ -1259,11 +1316,15 @@
         return { rings, bbox: [minLon, minLat, maxLon, maxLat], label: [cx, cy] };
       };
 
+      const stationByCode = {};
+      (DEALER_STATIONS_GPS || []).forEach(s => { stationByCode[s.dealer] = s; });
+
       const dealers = (KML_TERRITORIES.dealers || []).map(item => {
         if (!Array.isArray(item)) return item;
         const [code, region, provList, flatRings] = item;
         const geo = unpackRings(flatRings);
         const provinces = Array.isArray(provList) ? provList : [String(provList || "Phnom Penh")];
+        const st = stationByCode[String(code)];
         return {
           code: String(code),
           region: String(region),
@@ -1271,7 +1332,10 @@
           provinces,
           rings: geo.rings,
           bbox: geo.bbox,
-          label: geo.label
+          label: geo.label,
+          stationLat: st ? st.lat : geo.label[1],
+          stationLon: st ? st.lon : geo.label[0],
+          hasCsvStation: !!st
         };
       });
 
@@ -1279,25 +1343,15 @@
         if (!Array.isArray(item)) return item;
         const [name, flatRings] = item;
         const geo = unpackRings(flatRings);
-        return {
-          name: String(name),
-          rings: geo.rings,
-          bbox: geo.bbox,
-          label: geo.label
-        };
+        return { name: String(name), rings: geo.rings, bbox: geo.bbox, label: geo.label };
       });
 
       _decodedKmlCache = { dealers, provinces };
       return _decodedKmlCache;
     }
 
-    function getKmlDealersList() {
-      return decodeKmlTerritories().dealers;
-    }
-
-    function getKmlProvincesList() {
-      return decodeKmlTerritories().provinces;
-    }
+    function getKmlDealersList() { return decodeKmlTerritories().dealers; }
+    function getKmlProvincesList() { return decodeKmlTerritories().provinces; }
 
     function pointInRing(lon, lat, ring) {
       let inside = false;
@@ -1317,23 +1371,255 @@
       return false;
     }
 
-    function getActiveProducts() {
-      if (dashMapState.product !== "all") {
-        const idx = Number(dashMapState.product);
-        const found = ALL_CMFB_PRODUCTS.find(p => p.idx === idx);
-        return found ? [found] : ALL_CMFB_PRODUCTS;
-      }
-      if (dashMapState.category !== "ALL") {
-        return ALL_CMFB_PRODUCTS.filter(p => p.cat === dashMapState.category);
+    function getCategoryProducts() {
+      if (dashMapState.categories.size > 0) {
+        return ALL_CMFB_PRODUCTS.filter(p => dashMapState.categories.has(p.cat));
       }
       return ALL_CMFB_PRODUCTS;
     }
 
-    function getCategoryProducts() {
-      if (dashMapState.category !== "ALL") {
-        return ALL_CMFB_PRODUCTS.filter(p => p.cat === dashMapState.category);
+    function getActiveProducts() {
+      const catProds = getCategoryProducts();
+      if (dashMapState.products.size > 0) {
+        const chosen = catProds.filter(p => dashMapState.products.has(String(p.idx)));
+        return chosen.length ? chosen : catProds;
       }
-      return ALL_CMFB_PRODUCTS;
+      return catProds;
+    }
+
+    // ==================== MULTI-SELECT POPOVER SYSTEM ====================
+    function getMsAvailableOptions(kind) {
+      const dealers = getKmlDealersList();
+      const provinces = getKmlProvincesList();
+      if (kind === "region") {
+        return ALL_REGIONS.map(r => ({ value: r, label: r }));
+      }
+      if (kind === "dealer") {
+        return dealers
+          .filter(d => (dashMapState.regions.size === 0 || dashMapState.regions.has(d.region))
+                    && (dashMapState.provinces.size === 0 || d.provinces.some(pn => dashMapState.provinces.has(pn))))
+          .sort((a, b) => a.code.localeCompare(b.code))
+          .map(d => ({ value: d.code, label: `${d.code}`, sub: d.region }));
+      }
+      if (kind === "province") {
+        const allowed = new Set();
+        dealers
+          .filter(d => (dashMapState.regions.size === 0 || dashMapState.regions.has(d.region))
+                    && (dashMapState.dealers.size === 0 || dashMapState.dealers.has(d.code)))
+          .forEach(d => d.provinces.forEach(pn => allowed.add(pn)));
+        return provinces
+          .filter(p => (dashMapState.regions.size === 0 && dashMapState.dealers.size === 0) || allowed.has(p.name))
+          .sort((a, b) => a.name.localeCompare(b.name))
+          .map(p => ({ value: p.name, label: p.name }));
+      }
+      if (kind === "category") {
+        return ALL_CATEGORIES.map(c => ({ value: c, label: c }));
+      }
+      if (kind === "product") {
+        return getCategoryProducts().map(p => ({ value: String(p.idx), label: p.cmfb, sub: p.cat }));
+      }
+      return [];
+    }
+
+    function getMsSet(kind) {
+      if (kind === "region") return dashMapState.regions;
+      if (kind === "dealer") return dashMapState.dealers;
+      if (kind === "province") return dashMapState.provinces;
+      if (kind === "category") return dashMapState.categories;
+      return dashMapState.products;
+    }
+
+    function closeAllMsPopovers(exceptKind = null) {
+      ["region", "dealer", "province", "category", "product"].forEach(k => {
+        if (k === exceptKind) return;
+        const pop = document.getElementById("ms-pop-" + k);
+        if (pop) pop.classList.add("hidden");
+      });
+    }
+
+    function toggleMsDropdown(kind, evt) {
+      if (evt) evt.stopPropagation();
+      const pop = document.getElementById("ms-pop-" + kind);
+      if (!pop) return;
+      const willOpen = pop.classList.contains("hidden");
+      closeAllMsPopovers(willOpen ? kind : null);
+      if (willOpen) {
+        renderMsList(kind);
+        pop.classList.remove("hidden");
+      } else {
+        pop.classList.add("hidden");
+      }
+    }
+
+    function renderMsList(kind) {
+      const host = document.getElementById("ms-list-" + kind);
+      if (!host) return;
+      const searchEl = document.getElementById("ms-search-" + kind);
+      const q = (searchEl ? searchEl.value : "").trim().toLowerCase();
+      const opts = getMsAvailableOptions(kind).filter(o => !q || o.label.toLowerCase().includes(q) || (o.sub && o.sub.toLowerCase().includes(q)));
+      const selSet = getMsSet(kind);
+
+      if (!opts.length) {
+        host.innerHTML = `<div class="py-3 text-center text-[11px] text-slate-400">No matches</div>`;
+        return;
+      }
+
+      host.innerHTML = opts.map(o => {
+        const checked = selSet.has(o.value);
+        const safeVal = o.value.replace(/'/g, "\\'");
+        return `
+          <label class="flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg text-[11px] cursor-pointer transition-colors ${checked ? "bg-emerald-50 text-emerald-800 font-bold" : "text-slate-700 hover:bg-slate-50"}">
+            <span class="flex items-center gap-2 min-w-0">
+              <input type="checkbox" ${checked ? "checked" : ""} onchange="msToggleItem('${kind}', '${safeVal}')"
+                class="accent-emerald-600 rounded w-3.5 h-3.5 cursor-pointer shrink-0" />
+              <span class="truncate">${o.label}</span>
+            </span>
+            ${o.sub ? `<span class="text-[9px] font-bold text-slate-400 shrink-0">${o.sub}</span>` : ""}
+          </label>`;
+      }).join("");
+    }
+
+    function updateMsButtonLabels() {
+      const configs = [
+        { kind: "region",   allText: "All" },
+        { kind: "dealer",   allText: null },
+        { kind: "province", allText: null },
+        { kind: "category", allText: "All" },
+        { kind: "product",  allText: null }
+      ];
+      configs.forEach(({ kind, allText }) => {
+        const lbl = document.getElementById("ms-lbl-" + kind);
+        const btn = document.getElementById("ms-btn-" + kind);
+        if (!lbl) return;
+        const opts = getMsAvailableOptions(kind);
+        const set = getMsSet(kind);
+        // Prune unavailable items when parent filter narrows
+        const validVals = new Set(opts.map(o => o.value));
+        [...set].forEach(v => { if (!validVals.has(v)) set.delete(v); });
+
+        if (set.size === 0) {
+          lbl.textContent = allText || `All (${opts.length})`;
+          if (btn) btn.classList.remove("border-emerald-500", "bg-emerald-50/50", "text-emerald-800");
+        } else {
+          const labels = opts.filter(o => set.has(o.value)).map(o => o.label);
+          lbl.textContent = labels.length <= 2 ? labels.join(", ") : `${labels.slice(0, 2).join(", ")} +${labels.length - 2}`;
+          if (btn) btn.classList.add("border-emerald-500", "bg-emerald-50/50", "text-emerald-800");
+        }
+      });
+    }
+
+    function msToggleItem(kind, val) {
+      const set = getMsSet(kind);
+      if (set.has(val)) set.delete(val);
+      else set.add(val);
+      onMsFilterChanged(kind);
+    }
+
+    function msSelectAll(kind) {
+      const set = getMsSet(kind);
+      set.clear(); // empty set = All selected
+      onMsFilterChanged(kind);
+    }
+
+    function msClear(kind) {
+      const set = getMsSet(kind);
+      set.clear();
+      onMsFilterChanged(kind);
+    }
+
+    function onMsFilterChanged(kind) {
+      updateMsButtonLabels();
+      renderMsList(kind);
+      if (kind === "region" || kind === "dealer" || kind === "province") {
+        dashMapState.selectedId = null;
+        autoFitDashMapToSelection();
+      }
+      renderDashMapDashboard();
+    }
+
+    function setDashProduct(prodKey) {
+      if (prodKey === "all") {
+        dashMapState.products.clear();
+      } else {
+        const k = String(prodKey);
+        if (dashMapState.products.has(k)) dashMapState.products.delete(k);
+        else dashMapState.products.add(k);
+      }
+      updateMsButtonLabels();
+      renderDashMapDashboard();
+    }
+
+    function focusDashProvince(provName) {
+      if (dashMapState.provinces.has(provName)) dashMapState.provinces.delete(provName);
+      else dashMapState.provinces.add(provName);
+      updateMsButtonLabels();
+      autoFitDashMapToSelection();
+      renderDashMapDashboard();
+    }
+
+    function resetDashAllFilters() {
+      dashMapState.regions.clear();
+      dashMapState.dealers.clear();
+      dashMapState.provinces.clear();
+      dashMapState.categories.clear();
+      dashMapState.products.clear();
+      dashMapState.selectedId = null;
+      dashMapState.zoom = 1.0;
+      dashMapState.panX = 0;
+      dashMapState.panY = 0;
+      closeAllMsPopovers();
+      updateMsButtonLabels();
+      renderDashMapDashboard();
+    }
+
+    function setDashMapLayer(layer) {
+      dashMapState.mapLayer = layer;
+      ["street", "satellite", "areas"].forEach(l => {
+        const b = document.getElementById("btn-layer-" + l);
+        if (!b) return;
+        if (l === layer) {
+          b.className = "px-2.5 py-1 rounded-xl bg-emerald-50 text-emerald-700 font-bold transition-colors cursor-pointer";
+        } else {
+          b.className = "px-2.5 py-1 rounded-xl text-slate-600 hover:text-slate-900 transition-colors cursor-pointer";
+        }
+      });
+      renderDashMap();
+    }
+
+    function setDashColorMode(mode) {
+      dashMapState.colorMode = mode;
+      const bW = document.getElementById("btn-color-week");
+      const bWL = document.getElementById("btn-color-winlose");
+      if (bW && bWL) {
+        bW.className = mode === "week"
+          ? "px-2.5 py-1 rounded-lg bg-white text-slate-900 shadow-2xs cursor-pointer transition-all"
+          : "px-2.5 py-1 rounded-lg text-slate-500 hover:text-slate-800 cursor-pointer transition-all";
+        bWL.className = mode === "winlose"
+          ? "px-2.5 py-1 rounded-lg bg-white text-slate-900 shadow-2xs cursor-pointer transition-all"
+          : "px-2.5 py-1 rounded-lg text-slate-500 hover:text-slate-800 cursor-pointer transition-all";
+      }
+      const leg = document.getElementById("dash-map-legend");
+      if (leg) {
+        if (mode === "week") {
+          leg.innerHTML = `
+            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[#111827] ring-2 ring-slate-300"></span>Last Week (Black)</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[#cbd5e1] border border-slate-500"></span>Current Week (Silver Grey)</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-[#006837] border border-white shadow-xs"></span>Dealer Station</span>`;
+        } else {
+          leg.innerHTML = `
+            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>Win</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>Lose</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>Tie</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-[#006837] border border-white shadow-xs"></span>Dealer Station</span>`;
+        }
+      }
+      renderDashMap();
+    }
+
+    function onDashSourceChange(val) {
+      dashMapState.source = val;
+      dashMapState.selectedId = null;
+      renderDashMapDashboard();
     }
 
     function buildDashOutletsDataset() {
@@ -1358,10 +1644,7 @@
             const lat = Number(p.lat) || (center[1] + Math.sin(ang) * dist);
             const lon = Number(p.lon) || (center[0] + Math.cos(ang) * dist);
 
-            const scores = [];
-            const cwMove = [];
-            const lwMove = [];
-            const compCwMove = [];
+            const scores = [], cwMove = [], lwMove = [], compCwMove = [];
             ALL_CMFB_PRODUCTS.forEach((prod, pi) => {
               const r = dashHash((idx + 1) * 31 + pi * 17);
               const cmfbScore = prod.key === "cb_lite" ? scoreMove(p["fresh_cb_lite_ord_move"])
@@ -1375,31 +1658,25 @@
                 : prod.key === "wurkz" ? scoreMove(p["comp_boostrong_move"])
                 : Math.min(10, Math.max(2, +(prod.baseComp + (0.5 - r) * 3.2).toFixed(1)));
               const lw = Math.min(10, Math.max(1.5, +(cmfbScore - (r - 0.38) * 1.4).toFixed(1)));
-              cwMove.push(cmfbScore);
-              lwMove.push(lw);
-              compCwMove.push(compScore);
+              cwMove.push(cmfbScore); lwMove.push(lw); compCwMove.push(compScore);
               scores.push(cmfbScore > compScore + 0.3 ? "win" : (cmfbScore + 0.3 < compScore ? "lose" : "tie"));
             });
 
             return {
               id: row.id || ("LIVE-" + idx),
               name: row.outlet || ("Outlet " + (idx + 1)),
-              region: reg,
-              dealer: dCode,
-              province: provName,
+              region: reg, dealer: dCode, province: provName,
               channel: row.channel || "GT",
-              lat, lon,
-              date: row.date || "Current Week",
+              lat, lon, date: row.date || "Current Week",
               lwVisited: idx % 5 !== 0,
+              visitTag: idx % 2 === 0 ? "CW" : "LW",
               scores, cwMove, lwMove, compCwMove
             };
           });
         }
       }
 
-      // Build cached 500-outlet nationwide Cambodia GT dataset across ALL 8 Regions, 65 Dealers & 25 Provinces
       if (window._cmfb500OutletsCache) return window._cmfb500OutletsCache;
-
       const dealers = getKmlDealersList();
       if (!dealers.length) return [];
 
@@ -1441,18 +1718,13 @@
         for (let k = 0; k < nOut; k++) {
           globalIdx++;
           const seedBase = (dIdx + 1) * 137 + (k + 1) * 29;
-
-          // Place outlet cleanly inside the dealer's KML polygon
-          let lon = d.label[0], lat = d.label[1];
-          let placed = false;
+          let lon = d.label[0], lat = d.label[1], placed = false;
           for (let attempt = 0; attempt < 24; attempt++) {
             const rx = dashHash(seedBase + attempt * 7.3);
             const ry = dashHash(seedBase + attempt * 13.7 + 91);
             const cLon = minLon + (0.08 + rx * 0.84) * spanLon;
             const cLat = minLat + (0.08 + ry * 0.84) * spanLat;
-            if (pointInRings(cLon, cLat, d.rings)) {
-              lon = cLon; lat = cLat; placed = true; break;
-            }
+            if (pointInRings(cLon, cLat, d.rings)) { lon = cLon; lat = cLat; placed = true; break; }
           }
           if (!placed) {
             const ang = (k * 2.39996 + dIdx) % (Math.PI * 2);
@@ -1461,61 +1733,40 @@
             lat = d.label[1] + Math.sin(ang) * spanLat * rad;
           }
 
-          const scores = [];
-          const cwMove = [];
-          const lwMove = [];
-          const compCwMove = [];
-
+          const scores = [], cwMove = [], lwMove = [], compCwMove = [];
           ALL_CMFB_PRODUCTS.forEach((prod, pi) => {
             const r1 = dashHash(seedBase * 1.7 + (pi + 1) * 19.3);
             const r2 = dashHash(seedBase * 2.3 + (pi + 5) * 11.9);
             const adjWin = Math.min(0.92, Math.max(0.10, prod.baseWinRate + rBias * 0.14));
             const adjTie = prod.baseTieRate;
-            let outcome;
-            if (r1 < adjWin) outcome = "win";
-            else if (r1 < adjWin + adjTie) outcome = "tie";
-            else outcome = "lose";
+            const outcome = r1 < adjWin ? "win" : (r1 < adjWin + adjTie ? "tie" : "lose");
 
             let cw = prod.baseCw + rBias * 0.50 + (r1 - 0.5) * 2.4;
             let comp = prod.baseComp - rBias * 0.40 + (r2 - 0.5) * 2.2;
             if (outcome === "win" && cw <= comp) cw = Math.min(10, comp + 0.7 + r2 * 1.2);
             if (outcome === "lose" && comp <= cw) comp = Math.min(10, cw + 0.7 + r1 * 1.2);
-            if (outcome === "tie") {
-              const avg = (cw + comp) / 2;
-              cw = avg; comp = avg;
-            }
+            if (outcome === "tie") { const avg = (cw + comp) / 2; cw = avg; comp = avg; }
             cw = Math.min(10, Math.max(2.0, +cw.toFixed(1)));
             comp = Math.min(10, Math.max(2.0, +comp.toFixed(1)));
 
             const wowShift = (prod.baseCw - prod.baseLw) + (r2 - 0.44) * 0.95;
             const lw = Math.min(10, Math.max(1.5, +(cw - wowShift).toFixed(1)));
 
-            scores.push(outcome);
-            cwMove.push(cw);
-            lwMove.push(lw);
-            compCwMove.push(comp);
+            scores.push(outcome); cwMove.push(cw); lwMove.push(lw); compCwMove.push(comp);
           });
 
           const provName = d.provinces[k % d.provinces.length] || d.province;
           const shopName = `${shopPrefixes[(globalIdx + dIdx) % shopPrefixes.length]} (${d.code}-${String(k + 1).padStart(2, "0")})`;
           const channel = channels[(globalIdx + k) % channels.length];
-          // ~84% of outlets also visited Last Week (e.g. ~422 LW vs 500 CW => +78 WoW)
           const lwVisited = dashHash(seedBase * 3.1 + 17) < 0.845;
+          // Distinct visual tag for Week Map: ~45% Last Week (Black) & ~55% Current Week (Silver Grey)
+          const visitTag = (dashHash(seedBase * 5.3 + 41) < 0.46) ? "LW" : "CW";
 
           outlets.push({
             id: "OUT-" + String(globalIdx).padStart(3, "0"),
-            name: shopName,
-            region: d.region,
-            dealer: d.code,
-            province: provName,
-            channel,
-            lat, lon,
-            date: "Current Week",
-            lwVisited,
-            scores,
-            cwMove,
-            lwMove,
-            compCwMove
+            name: shopName, region: d.region, dealer: d.code, province: provName,
+            channel, lat, lon, date: visitTag === "CW" ? "Current Week" : "Last Week",
+            lwVisited, visitTag, scores, cwMove, lwMove, compCwMove
           });
         }
       });
@@ -1526,9 +1777,7 @@
 
     function getDashOutletStatus(outlet) {
       const activeProds = getActiveProducts();
-      if (activeProds.length === 1) {
-        return outlet.scores[activeProds[0].idx] || "tie";
-      }
+      if (activeProds.length === 1) return outlet.scores[activeProds[0].idx] || "tie";
       let w = 0, l = 0;
       activeProds.forEach(p => {
         const s = outlet.scores[p.idx];
@@ -1540,190 +1789,51 @@
 
     function getDashFilteredOutlets(all) {
       return all.filter(o => {
-        if (dashMapState.region !== "ALL" && o.region !== dashMapState.region) return false;
-        if (dashMapState.dealer !== "ALL" && o.dealer !== dashMapState.dealer) return false;
-        if (dashMapState.province !== "ALL" && o.province !== dashMapState.province) return false;
+        if (dashMapState.regions.size > 0 && !dashMapState.regions.has(o.region)) return false;
+        if (dashMapState.dealers.size > 0 && !dashMapState.dealers.has(o.dealer)) return false;
+        if (dashMapState.provinces.size > 0 && !dashMapState.provinces.has(o.province)) return false;
         return true;
       });
-    }
-
-    function populateDashLocationDropdowns() {
-      const dealers = getKmlDealersList();
-      const provinces = getKmlProvincesList();
-
-      const dealerSel = document.getElementById("dash-dealer-sel");
-      if (dealerSel) {
-        const availDealers = dealers
-          .filter(d => (dashMapState.region === "ALL" || d.region === dashMapState.region)
-                    && (dashMapState.province === "ALL" || (d.provinces && d.provinces.includes(dashMapState.province)) || d.province === dashMapState.province))
-          .sort((a, b) => a.code.localeCompare(b.code));
-        const cur = dashMapState.dealer;
-        dealerSel.innerHTML = `<option value="ALL">All (${availDealers.length})</option>` +
-          availDealers.map(d => `<option value="${d.code}">${d.code}</option>`).join("");
-        if (cur !== "ALL" && availDealers.some(d => d.code === cur)) dealerSel.value = cur;
-        else { dealerSel.value = "ALL"; dashMapState.dealer = "ALL"; }
-      }
-
-      const provSel = document.getElementById("dash-province-sel");
-      if (provSel) {
-        const allowedProvNames = new Set();
-        dealers
-          .filter(d => (dashMapState.region === "ALL" || d.region === dashMapState.region)
-                    && (dashMapState.dealer === "ALL" || d.code === dashMapState.dealer))
-          .forEach(d => (d.provinces || [d.province]).forEach(pn => allowedProvNames.add(pn)));
-        const availProvs = provinces
-          .filter(p => (dashMapState.region === "ALL" && dashMapState.dealer === "ALL") || allowedProvNames.has(p.name))
-          .sort((a, b) => a.name.localeCompare(b.name));
-        const curP = dashMapState.province;
-        provSel.innerHTML = `<option value="ALL">All (${availProvs.length})</option>` +
-          availProvs.map(p => `<option value="${p.name}">${p.name}</option>`).join("");
-        if (curP !== "ALL" && availProvs.some(p => p.name === curP)) provSel.value = curP;
-        else { provSel.value = "ALL"; dashMapState.province = "ALL"; }
-      }
-
-      const prodSel = document.getElementById("dash-prod-sel");
-      if (prodSel) {
-        const catProds = getCategoryProducts();
-        const curProd = dashMapState.product;
-        prodSel.innerHTML = `<option value="all">All (${catProds.length})</option>` +
-          catProds.map(p => `<option value="${p.idx}">${p.cmfb}</option>`).join("");
-        if (curProd !== "all" && catProds.some(p => String(p.idx) === String(curProd))) {
-          prodSel.value = String(curProd);
-        } else {
-          prodSel.value = "all";
-          dashMapState.product = "all";
-        }
-      }
     }
 
     function autoFitDashMapToSelection() {
       const dealers = getKmlDealersList();
       const provinces = getKmlProvincesList();
-      let targetBbox = null;
+      let boxes = [];
 
-      if (dashMapState.dealer !== "ALL") {
-        const d = dealers.find(x => x.code === dashMapState.dealer);
-        if (d) targetBbox = d.bbox;
-      } else if (dashMapState.province !== "ALL") {
-        const p = provinces.find(x => x.name === dashMapState.province);
-        if (p) targetBbox = p.bbox;
-      } else if (dashMapState.region !== "ALL") {
-        const rDealers = dealers.filter(x => x.region === dashMapState.region);
-        if (rDealers.length) {
-          let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-          rDealers.forEach(d => {
-            x0 = Math.min(x0, d.bbox[0]); y0 = Math.min(y0, d.bbox[1]);
-            x1 = Math.max(x1, d.bbox[2]); y1 = Math.max(y1, d.bbox[3]);
-          });
-          targetBbox = [x0, y0, x1, y1];
-        }
+      if (dashMapState.dealers.size > 0) {
+        boxes = dealers.filter(d => dashMapState.dealers.has(d.code)).map(d => d.bbox);
+      } else if (dashMapState.provinces.size > 0) {
+        boxes = provinces.filter(p => dashMapState.provinces.has(p.name)).map(p => p.bbox);
+      } else if (dashMapState.regions.size > 0) {
+        boxes = dealers.filter(d => dashMapState.regions.has(d.region)).map(d => d.bbox);
       }
 
-      if (!targetBbox) {
+      if (!boxes.length) {
         dashMapState.zoom = 1.0; dashMapState.panX = 0; dashMapState.panY = 0;
         return;
       }
 
+      let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+      boxes.forEach(b => {
+        x0 = Math.min(x0, b[0]); y0 = Math.min(y0, b[1]);
+        x1 = Math.max(x1, b[2]); y1 = Math.max(y1, b[3]);
+      });
+
       const W = 1320, H = 980;
-      const baseProj = (lon, lat) => {
-        const x = 110 + ((lon - 102.25) / (107.75 - 102.25)) * (W - 220);
-        const y = 70 + ((14.78 - lat) / (14.78 - 10.30)) * (H - 135);
-        return [x, y];
-      };
-      const [px0, py1] = baseProj(targetBbox[0], targetBbox[1]);
-      const [px1, py0] = baseProj(targetBbox[2], targetBbox[3]);
+      const baseProj = (lon, lat) => [
+        110 + ((lon - 102.25) / (107.75 - 102.25)) * (W - 220),
+        70 + ((14.78 - lat) / (14.78 - 10.30)) * (H - 135)
+      ];
+      const [px0, py1] = baseProj(x0, y0);
+      const [px1, py0] = baseProj(x1, y1);
       const bw = Math.max(70, Math.abs(px1 - px0));
       const bh = Math.max(70, Math.abs(py1 - py0));
-      const cx = (px0 + px1) / 2;
-      const cy = (py0 + py1) / 2;
-      const fitZ = Math.max(1.15, Math.min(4.6, Math.min((W * 0.62) / bw, (H * 0.62) / bh)));
+      const cx = (px0 + px1) / 2, cy = (py0 + py1) / 2;
+      const fitZ = Math.max(1.1, Math.min(4.6, Math.min((W * 0.62) / bw, (H * 0.62) / bh)));
       dashMapState.zoom = fitZ;
       dashMapState.panX = (W / 2 - cx) * fitZ;
       dashMapState.panY = (H / 2 - cy) * fitZ;
-    }
-
-    function onDashSourceChange(val) {
-      dashMapState.source = val;
-      dashMapState.selectedId = null;
-      renderDashMapDashboard();
-    }
-
-    function onDashRegionChange(val) {
-      dashMapState.region = val;
-      dashMapState.dealer = "ALL";
-      dashMapState.province = "ALL";
-      dashMapState.selectedId = null;
-      populateDashLocationDropdowns();
-      autoFitDashMapToSelection();
-      renderDashMapDashboard();
-    }
-
-    function onDashDealerChange(val) {
-      dashMapState.dealer = val;
-      if (val !== "ALL") {
-        const d = getKmlDealersList().find(x => x.code === val);
-        if (d) {
-          dashMapState.region = d.region;
-          const rSel = document.getElementById("dash-region-sel");
-          if (rSel) rSel.value = d.region;
-        }
-      }
-      dashMapState.selectedId = null;
-      populateDashLocationDropdowns();
-      autoFitDashMapToSelection();
-      renderDashMapDashboard();
-    }
-
-    function onDashProvinceChange(val) {
-      dashMapState.province = val;
-      dashMapState.dealer = "ALL";
-      dashMapState.selectedId = null;
-      populateDashLocationDropdowns();
-      autoFitDashMapToSelection();
-      renderDashMapDashboard();
-    }
-
-    function onDashCategoryChange(val) {
-      dashMapState.category = val;
-      dashMapState.product = "all";
-      populateDashLocationDropdowns();
-      renderDashMapDashboard();
-    }
-
-    function onDashProductDropdownChange(val) {
-      dashMapState.product = val;
-      if (val !== "all") {
-        const prod = ALL_CMFB_PRODUCTS.find(p => String(p.idx) === String(val));
-        if (prod && dashMapState.category !== "ALL" && dashMapState.category !== prod.cat) {
-          dashMapState.category = prod.cat;
-          const cSel = document.getElementById("dash-cat-sel");
-          if (cSel) cSel.value = prod.cat;
-        }
-      }
-      renderDashMapDashboard();
-    }
-
-    function setDashProduct(prodKey) {
-      dashMapState.product = String(prodKey);
-      const pSel = document.getElementById("dash-prod-sel");
-      if (pSel) pSel.value = String(prodKey);
-      renderDashMapDashboard();
-    }
-
-    function resetDashAllFilters() {
-      dashMapState.region = "ALL";
-      dashMapState.dealer = "ALL";
-      dashMapState.province = "ALL";
-      dashMapState.category = "ALL";
-      dashMapState.product = "all";
-      dashMapState.selectedId = null;
-      dashMapState.zoom = 1.0;
-      dashMapState.panX = 0;
-      dashMapState.panY = 0;
-      const rSel = document.getElementById("dash-region-sel"); if (rSel) rSel.value = "ALL";
-      const cSel = document.getElementById("dash-cat-sel"); if (cSel) cSel.value = "ALL";
-      populateDashLocationDropdowns();
-      renderDashMapDashboard();
     }
 
     function dashMapZoom(factor) {
@@ -1736,23 +1846,15 @@
       renderDashMap();
     }
 
-    function focusDashProvince(provName) {
-      if (dashMapState.province === provName) {
-        onDashProvinceChange("ALL");
-      } else {
-        dashMapState.province = provName;
-        dashMapState.dealer = "ALL";
-        populateDashLocationDropdowns();
-        autoFitDashMapToSelection();
-        renderDashMapDashboard();
-      }
-    }
-
     function initDashMapInteractions() {
       if (dashMapState.initialized) return;
       const canvas = document.getElementById("dash-map-canvas");
       if (!canvas) return;
       dashMapState.initialized = true;
+
+      document.addEventListener("click", (e) => {
+        if (!e.target.closest("[data-ms-root]")) closeAllMsPopovers();
+      });
 
       canvas.addEventListener("wheel", (e) => {
         e.preventDefault();
@@ -1784,11 +1886,22 @@
           return;
         }
 
+        // Check dealer station pins first
+        let hitStation = null;
+        for (let i = dashMapState.renderedStations.length - 1; i >= 0; i--) {
+          const st = dashMapState.renderedStations[i];
+          if (Math.hypot(cx - st.x, cy - st.y) <= 12) { hitStation = st; break; }
+        }
+        if (hitStation) {
+          canvas.style.cursor = "pointer";
+          updateDashStationTooltip(hitStation, e.clientX - rect.left, e.clientY - rect.top, rect.width, rect.height);
+          return;
+        }
+
         let hit = null;
         for (let i = dashMapState.renderedPins.length - 1; i >= 0; i--) {
           const pin = dashMapState.renderedPins[i];
-          const d = Math.hypot(cx - pin.x, cy - pin.y);
-          if (d <= Math.max(14, pin.r + 7)) { hit = pin; break; }
+          if (Math.hypot(cx - pin.x, cy - pin.y) <= Math.max(12, pin.r + 6)) { hit = pin; break; }
         }
         const prevHover = dashMapState.hoveredId;
         dashMapState.hoveredId = hit ? hit.outlet.id : null;
@@ -1808,10 +1921,20 @@
         const rect = canvas.getBoundingClientRect();
         const cx = (e.clientX - rect.left) * (canvas.width / rect.width);
         const cy = (e.clientY - rect.top) * (canvas.height / rect.height);
+
+        // Clicking a Dealer Station toggles that dealer filter
+        for (let i = dashMapState.renderedStations.length - 1; i >= 0; i--) {
+          const st = dashMapState.renderedStations[i];
+          if (Math.hypot(cx - st.x, cy - st.y) <= 12) {
+            msToggleItem("dealer", st.dealer.code);
+            return;
+          }
+        }
+
         let hit = null;
         for (let i = dashMapState.renderedPins.length - 1; i >= 0; i--) {
           const pin = dashMapState.renderedPins[i];
-          if (Math.hypot(cx - pin.x, cy - pin.y) <= Math.max(15, pin.r + 8)) { hit = pin; break; }
+          if (Math.hypot(cx - pin.x, cy - pin.y) <= Math.max(13, pin.r + 7)) { hit = pin; break; }
         }
         if (hit) {
           dashMapState.selectedId = hit.outlet.id;
@@ -1821,12 +1944,33 @@
       });
     }
 
+    function updateDashStationTooltip(st, mx, my, stageW, stageH) {
+      const tip = document.getElementById("dash-map-tooltip");
+      if (!tip) return;
+      const d = st.dealer;
+      tip.innerHTML = `
+        <div class="flex items-center justify-between gap-2 mb-1">
+          <span class="font-extrabold text-emerald-300">🏢 Dealer Station: ${d.code}</span>
+          <span class="px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-emerald-500/20 text-emerald-200 border border-emerald-400/40">${d.region}</span>
+        </div>
+        <div class="text-[10px] text-slate-300">${d.provinces.join(", ")}</div>
+        <div class="text-[10px] text-slate-400 font-mono mt-1">${d.stationLat.toFixed(5)}, ${d.stationLon.toFixed(5)}</div>
+        <div class="text-[9px] text-emerald-300/90 mt-1.5">Click station pin to toggle ${d.code} filter</div>
+      `;
+      tip.classList.remove("hidden");
+      tip.style.left = Math.min(stageW - 265, Math.max(10, mx + 14)) + "px";
+      tip.style.top = Math.min(stageH - 120, Math.max(10, my - 10)) + "px";
+    }
+
     function updateDashTooltip(hit, mx, my, stageW, stageH) {
       const tip = document.getElementById("dash-map-tooltip");
       if (!tip) return;
       if (!hit) { tip.classList.add("hidden"); return; }
       const o = hit.outlet;
       const st = hit.status;
+      const wkBadge = o.visitTag === "LW"
+        ? `<span class="px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-black text-white border border-slate-500">LW (Black)</span>`
+        : `<span class="px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-slate-300 text-slate-900">CW (Silver)</span>`;
       const pill = st === "win" ? "bg-emerald-500/20 text-emerald-300 border-emerald-400/40"
         : (st === "lose" ? "bg-rose-500/20 text-rose-300 border-rose-400/40"
         : "bg-amber-500/20 text-amber-200 border-amber-400/40");
@@ -1841,19 +1985,20 @@
       }).join("");
       const moreCount = getActiveProducts().length - activeProds.length;
       tip.innerHTML = `
-        <div class="flex items-center justify-between gap-2 mb-1">
+        <div class="flex items-center justify-between gap-1.5 mb-1">
           <span class="font-bold text-white truncate">${o.name}</span>
+          ${wkBadge}
+        </div>
+        <div class="flex items-center justify-between gap-2 text-[10px] text-slate-400 mb-2">
+          <span>${o.region}-${o.dealer} • ${o.province}</span>
           <span class="px-1.5 py-0.5 rounded-full text-[9px] font-bold border ${pill}">${st.toUpperCase()}</span>
         </div>
-        <div class="text-[10px] text-slate-400 mb-2">${o.region}-${o.dealer} • ${o.province} • ${o.channel}</div>
         <div class="space-y-1 border-t border-white/10 pt-1.5">${rows}</div>
         ${moreCount > 0 ? `<div class="text-[9px] text-slate-400 mt-1">+${moreCount} more SKUs (click to inspect all)</div>` : ""}
       `;
       tip.classList.remove("hidden");
-      const left = Math.min(stageW - 275, Math.max(10, mx + 14));
-      const top = Math.min(stageH - 175, Math.max(10, my - 10));
-      tip.style.left = left + "px";
-      tip.style.top = top + "px";
+      tip.style.left = Math.min(stageW - 280, Math.max(10, mx + 14)) + "px";
+      tip.style.top = Math.min(stageH - 185, Math.max(10, my - 10)) + "px";
     }
 
     function computeProductStats(outlets, prod) {
@@ -1884,14 +2029,13 @@
 
     function renderDashMapDashboard() {
       initDashMapInteractions();
-      populateDashLocationDropdowns();
+      updateMsButtonLabels();
 
       const allOutlets = buildDashOutletsDataset();
       const filtered = getDashFilteredOutlets(allOutlets);
       const activeProds = getActiveProducts();
       const catProds = getCategoryProducts();
 
-      // Calculate KPI aggregates dynamically for filtered outlets + active products
       let winC = 0, loseC = 0, tieC = 0, lwVisits = 0;
       let sumCwMove = 0, sumLwMove = 0, moveCount = 0;
       filtered.forEach(o => {
@@ -1922,11 +2066,10 @@
       const bestStat = [...prodStats].sort((a, b) => b.winPct - a.winPct || b.cwAvg - a.cwAvg)[0];
       const worstStat = [...prodStats].sort((a, b) => a.winPct - b.winPct || b.l - a.l)[0];
 
-      // Header context badges
       const dealerCount = getKmlDealersList().filter(d =>
-        (dashMapState.region === "ALL" || d.region === dashMapState.region) &&
-        (dashMapState.dealer === "ALL" || d.code === dashMapState.dealer) &&
-        (dashMapState.province === "ALL" || d.province === dashMapState.province)
+        (dashMapState.regions.size === 0 || dashMapState.regions.has(d.region)) &&
+        (dashMapState.dealers.size === 0 || dashMapState.dealers.has(d.code)) &&
+        (dashMapState.provinces.size === 0 || d.provinces.some(pn => dashMapState.provinces.has(pn)))
       ).length;
       const regBadge = document.getElementById("dash-map-region-badge");
       if (regBadge) regBadge.textContent = `${dealerCount} Dealers • ${total} Outlets • ${activeProds.length} SKU${activeProds.length === 1 ? "" : "s"}`;
@@ -1934,17 +2077,16 @@
       const ctxLine = document.getElementById("dash-active-context");
       if (ctxLine) {
         const locParts = [
-          dashMapState.region === "ALL" ? "All Regions" : dashMapState.region,
-          dashMapState.dealer === "ALL" ? null : `Dealer ${dashMapState.dealer}`,
-          dashMapState.province === "ALL" ? null : dashMapState.province
+          dashMapState.regions.size ? [...dashMapState.regions].join(", ") : "All Regions",
+          dashMapState.dealers.size ? `Dealers: ${[...dashMapState.dealers].slice(0, 3).join(", ")}${dashMapState.dealers.size > 3 ? "…" : ""}` : null,
+          dashMapState.provinces.size ? [...dashMapState.provinces].slice(0, 2).join(", ") + (dashMapState.provinces.size > 2 ? "…" : "") : null
         ].filter(Boolean).join(" › ");
-        const prodPart = dashMapState.product !== "all"
-          ? activeProds[0].cmfb
-          : (dashMapState.category === "ALL" ? `All ${ALL_CMFB_PRODUCTS.length} CMFB Products` : `${dashMapState.category} (${activeProds.length} SKUs)`);
+        const prodPart = dashMapState.products.size
+          ? `${activeProds.length} Selected SKU${activeProds.length === 1 ? "" : "s"}`
+          : (dashMapState.categories.size ? [...dashMapState.categories].join(" + ") : `All ${ALL_CMFB_PRODUCTS.length} CMFB Products`);
         ctxLine.textContent = `Cambodia KML Territory Intelligence • ${locParts} • ${prodPart} • LW vs CW`;
       }
 
-      // Update KPI Cards
       const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
       const setW = (id, pct) => { const el = document.getElementById(id); if (el) el.style.width = `${Math.max(0, Math.min(100, pct))}%`; };
 
@@ -1970,16 +2112,15 @@
       setTxt("dash-kpi-move-pill", `Avg ${avgCwMove}/10`);
       setTxt("dash-kpi-move-wow", `${avgMoveDelta >= 0 ? "▲ +" : "▼ "}${avgMoveDelta} WoW`);
       setW("dash-kpi-rate-bar", winPct);
-      setTxt("dash-kpi-top-sku", bestStat ? `Top: ${bestStat.prod.cmfb} (${bestStat.winPct}%)` : "No outlets in filter");
+      setTxt("dash-kpi-top-sku", bestStat && total ? `Top: ${bestStat.prod.cmfb} (${bestStat.winPct}%)` : "No outlets in filter");
 
-      // Render Product Portfolio Strip (All active category products)
       const stripCount = document.getElementById("dash-strip-count");
       if (stripCount) stripCount.textContent = `${catProds.length} SKU${catProds.length === 1 ? "" : "s"}`;
 
       const cardsHost = document.getElementById("dash-product-cards");
       if (cardsHost) {
-        const allActive = dashMapState.product === "all";
-        const portfolioLabel = dashMapState.category === "ALL" ? `All ${ALL_CMFB_PRODUCTS.length} Products` : `All ${dashMapState.category} (${catProds.length})`;
+        const allActive = dashMapState.products.size === 0;
+        const portfolioLabel = dashMapState.categories.size === 0 ? `All ${ALL_CMFB_PRODUCTS.length} Products` : `${[...dashMapState.categories].join("+")} (${catProds.length})`;
         const allCard = `
           <button type="button" onclick="setDashProduct('all')"
             class="snap-start shrink-0 w-[186px] text-left rounded-2xl p-3 border transition-all duration-200 cursor-pointer ${allActive
@@ -1999,7 +2140,7 @@
           </button>`;
 
         const skuCards = catStats.map(st => {
-          const isSel = String(dashMapState.product) === String(st.prod.idx);
+          const isSel = dashMapState.products.has(String(st.prod.idx));
           const isWin = st.cwAvg >= st.compAvg;
           const ratioPill = isWin ? "bg-emerald-50 text-emerald-700" : "bg-rose-50 text-rose-600";
           const deltaCls = st.delta > 0 ? "text-emerald-600" : (st.delta < 0 ? "text-rose-600" : "text-slate-400");
@@ -2025,7 +2166,6 @@
         cardsHost.innerHTML = allCard + skuCards;
       }
 
-      // Render Win/Lose Share (%) Breakdown Bars (dynamic for active products)
       const shareSub = document.getElementById("dash-share-subtitle");
       if (shareSub) shareSub.textContent = `${prodStats.length} SKU${prodStats.length === 1 ? "" : "s"} • ${total} Outlets`;
       const barsHost = document.getElementById("dash-product-bars");
@@ -2051,16 +2191,15 @@
         }
       }
 
-      // Render Table A: History Movement Rate (Last Week vs Current Week)
       const histBadge = document.getElementById("dash-hist-move-badge");
       if (histBadge) histBadge.textContent = `Avg ${avgLwMove} → ${avgCwMove} (${avgMoveDelta >= 0 ? "+" : ""}${avgMoveDelta})`;
       const histTbody = document.getElementById("dash-history-movement-tbody");
       if (histTbody) {
         if (!total) {
-          histTbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-slate-400 text-xs">No outlets match the selected Region / Dealer / Province.</td></tr>`;
+          histTbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-slate-400 text-xs">No outlets match the selected filters.</td></tr>`;
         } else {
           histTbody.innerHTML = prodStats.map(st => {
-            const isSel = String(dashMapState.product) === String(st.prod.idx);
+            const isSel = dashMapState.products.has(String(st.prod.idx));
             const deltaPill = st.delta > 0
               ? `<span class="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 tabular-nums">▲ +${st.delta}</span>`
               : (st.delta < 0
@@ -2097,7 +2236,6 @@
         }
       }
 
-      // Render Table B: Outlet Visits (LW vs CW) & Win/Lose By Province
       const visitBadge = document.getElementById("dash-visit-wow-badge");
       if (visitBadge) visitBadge.textContent = `CW ${total} vs LW ${lwVisits} (${visitDelta >= 0 ? "+" : ""}${visitDelta})`;
       const provMap = {};
@@ -2119,7 +2257,7 @@
           provTbody.innerHTML = provRows.map(([prov, d]) => {
             const pct = d.cw ? Math.round((d.w / d.cw) * 100) : 0;
             const vd = d.cw - d.lw;
-            const isSel = dashMapState.province === prov;
+            const isSel = dashMapState.provinces.has(prov);
             const vdBadge = vd > 0
               ? `<span class="text-emerald-600 font-bold tabular-nums">+${vd}</span>`
               : (vd < 0 ? `<span class="text-rose-600 font-bold tabular-nums">${vd}</span>` : `<span class="text-slate-400 tabular-nums">0</span>`);
@@ -2139,7 +2277,6 @@
         }
       }
 
-      // Render Automated Executive Analysis Insights
       const insightsHost = document.getElementById("dash-insights-grid");
       if (insightsHost) {
         const topProv = provRows.length ? [...provRows].sort((a, b) => (b[1].w / b[1].cw) - (a[1].w / a[1].cw) || b[1].cw - a[1].cw)[0] : null;
@@ -2183,11 +2320,9 @@
                 Outlet visits ${visitDelta >= 0 ? "expanded" : "changed"} from ${lwVisits} (LW) to ${total} (CW) (${visitPct >= 0 ? "+" : ""}${visitPct}% WoW).
               </div>
             </div>
-          </div>
-        `;
+          </div>`;
       }
 
-      // Render Selected Outlet Inspector
       const selOutlet = filtered.find(o => o.id === dashMapState.selectedId) || filtered[0] || null;
       if (selOutlet) {
         dashMapState.selectedId = selOutlet.id;
@@ -2207,12 +2342,13 @@
       const badgeCls = overall === "win" ? "bg-emerald-50 text-emerald-700 border-emerald-200"
         : (overall === "lose" ? "bg-rose-50 text-rose-600 border-rose-200"
         : "bg-amber-50 text-amber-700 border-amber-200");
+      const wkPill = o.visitTag === "LW"
+        ? `<span class="px-1.5 py-0.5 rounded-md bg-[#111827] text-white font-bold text-[9px]">LW • Black</span>`
+        : `<span class="px-1.5 py-0.5 rounded-md bg-[#cbd5e1] text-slate-800 font-bold text-[9px]">CW • Silver Grey</span>`;
       const activeProds = getActiveProducts();
       const rows = activeProds.map(p => {
         const s = o.scores[p.idx];
-        const cw = o.cwMove[p.idx];
-        const lw = o.lwMove[p.idx];
-        const comp = o.compCwMove[p.idx];
+        const cw = o.cwMove[p.idx], lw = o.lwMove[p.idx], comp = o.compCwMove[p.idx];
         const d = +(cw - lw).toFixed(1);
         const sBadge = s === "win" ? "bg-emerald-50 text-emerald-700"
           : (s === "lose" ? "bg-rose-50 text-rose-600" : "bg-amber-50 text-amber-700");
@@ -2232,14 +2368,14 @@
             <div class="text-sm font-extrabold text-slate-900 truncate">${o.name}</div>
             <div class="flex flex-wrap items-center gap-1.5 mt-1">
               <span class="px-1.5 py-0.5 rounded-md bg-slate-100 text-slate-700 font-bold text-[10px]">${o.region}-${o.dealer}</span>
+              ${wkPill}
               <span class="text-[10px] text-slate-500 font-medium">${o.province} • ${o.channel}</span>
             </div>
             <div class="text-[10px] text-slate-400 mt-1 font-mono tabular-nums">${o.lat.toFixed(5)}, ${o.lon.toFixed(5)}</div>
           </div>
           <span class="px-2.5 py-1 rounded-full text-[10px] font-extrabold border shrink-0 ${badgeCls}">● ${overall.toUpperCase()}</span>
         </div>
-        <div class="max-h-[215px] overflow-y-auto pr-1 cmfb-scroll-strip">${rows}</div>
-      `;
+        <div class="max-h-[215px] overflow-y-auto pr-1 cmfb-scroll-strip">${rows}</div>`;
     }
 
     function renderDashMap() {
@@ -2248,6 +2384,9 @@
       const ctx = canvas.getContext("2d");
       const W = canvas.width, H = canvas.height;
       const showDealers = document.getElementById("dash-opt-dealers")?.checked ?? true;
+      const layer = dashMapState.mapLayer;
+      const isSat = layer === "satellite";
+      const isStreet = layer === "street";
 
       const allOutlets = buildDashOutletsDataset();
       const filtered = getDashFilteredOutlets(allOutlets);
@@ -2258,16 +2397,21 @@
       const proj = (lon, lat) => {
         const bx = 110 + ((lon - 102.25) / (107.75 - 102.25)) * (W - 220);
         const by = 70 + ((14.78 - lat) / (14.78 - 10.30)) * (H - 135);
-        return [
-          (bx - W / 2) * z + W / 2 + pxOff,
-          (by - H / 2) * z + H / 2 + pyOff
-        ];
+        return [(bx - W / 2) * z + W / 2 + pxOff, (by - H / 2) * z + H / 2 + pyOff];
       };
 
-      // 1. Clean Minimal Soft Slate-Blue Canvas Background
+      // 1. Layer-Specific Background Canvas
       const bg = ctx.createLinearGradient(0, 0, 0, H);
-      bg.addColorStop(0, "#eef3f8");
-      bg.addColorStop(1, "#e5edf5");
+      if (isSat) {
+        bg.addColorStop(0, "#102838");
+        bg.addColorStop(1, "#0b1e2d");
+      } else if (isStreet) {
+        bg.addColorStop(0, "#d9ecfa");
+        bg.addColorStop(1, "#cde4f7");
+      } else {
+        bg.addColorStop(0, "#eef3f8");
+        bg.addColorStop(1, "#e5edf5");
+      }
       ctx.fillStyle = bg;
       ctx.fillRect(0, 0, W, H);
 
@@ -2287,7 +2431,7 @@
       const provinces = getKmlProvincesList();
 
       // 2. Neighbor Labels
-      ctx.fillStyle = "#94a3b8";
+      ctx.fillStyle = isSat ? "rgba(226, 232, 240, 0.45)" : "#94a3b8";
       ctx.font = `700 ${Math.max(12, Math.round(14 * Math.min(1.2, z)))}px Inter, system-ui, sans-serif`;
       ctx.textAlign = "center";
       [[102.6, 13.7, "THAILAND"], [105.5, 14.52, "LAOS"], [107.45, 11.95, "VIETNAM"], [103.3, 10.42, "GULF OF THAILAND"]].forEach(([lo, la, t]) => {
@@ -2295,73 +2439,72 @@
         ctx.fillText(t, x, y);
       });
 
-      // 3. KML Dealer Territory Polygons (65 Official CMFB Dealers)
+      // 3. KML Dealer Territory Polygons
       dealers.forEach(d => {
-        const isRegionMatch = dashMapState.region === "ALL" || d.region === dashMapState.region;
-        const isDealerMatch = dashMapState.dealer === "ALL" || d.code === dashMapState.dealer;
-        const isProvMatch = dashMapState.province === "ALL" || d.province === dashMapState.province;
+        const isRegionMatch = dashMapState.regions.size === 0 || dashMapState.regions.has(d.region);
+        const isDealerMatch = dashMapState.dealers.size === 0 || dashMapState.dealers.has(d.code);
+        const isProvMatch = dashMapState.provinces.size === 0 || d.provinces.some(pn => dashMapState.provinces.has(pn));
         const isActive = isRegionMatch && isDealerMatch && isProvMatch;
+        const isSelDealer = dashMapState.dealers.has(d.code);
 
         traceRings(d.rings);
-        ctx.fillStyle = "#ffffff";
-        ctx.fill();
-
-        ctx.fillStyle = isActive
-          ? (dashMapState.dealer === d.code ? "rgba(0, 104, 55, 0.16)" : (DASH_REGION_PALETTE[d.region] || "rgba(16,185,129,0.08)"))
-          : "rgba(241, 245, 249, 0.72)";
-        ctx.fill();
-
-        ctx.strokeStyle = (dashMapState.dealer === d.code) ? "#006837" : (isActive ? "#cbd5e1" : "#e2e8f0");
-        ctx.lineWidth = (dashMapState.dealer === d.code) ? 2.2 : 0.75;
-        ctx.stroke();
+        if (isSat) {
+          ctx.fillStyle = isActive ? (isSelDealer ? "#2e5438" : "#27412d") : "#1c2e24";
+          ctx.fill();
+          ctx.strokeStyle = isSelDealer ? "#34d399" : "rgba(255,255,255,0.22)";
+          ctx.lineWidth = isSelDealer ? 2.2 : 0.75;
+          ctx.stroke();
+        } else if (isStreet) {
+          ctx.fillStyle = isActive ? (isSelDealer ? "#e6f7ef" : "#f9faf8") : "#edf1f5";
+          ctx.fill();
+          ctx.strokeStyle = isSelDealer ? "#006837" : "#cbd5e1";
+          ctx.lineWidth = isSelDealer ? 2.2 : 0.7;
+          ctx.stroke();
+        } else {
+          ctx.fillStyle = "#ffffff";
+          ctx.fill();
+          ctx.fillStyle = isActive
+            ? (isSelDealer ? "rgba(0, 104, 55, 0.16)" : (DASH_REGION_PALETTE[d.region] || "rgba(16,185,129,0.08)"))
+            : "rgba(241, 245, 249, 0.75)";
+          ctx.fill();
+          ctx.strokeStyle = isSelDealer ? "#006837" : (isActive ? "#cbd5e1" : "#e2e8f0");
+          ctx.lineWidth = isSelDealer ? 2.2 : 0.75;
+          ctx.stroke();
+        }
       });
 
-      // 4. KML Province Boundaries (25 Official Provinces)
+      // 4. KML Province Boundaries
       provinces.forEach(p => {
-        const isSelProv = dashMapState.province === p.name;
+        const isSelProv = dashMapState.provinces.has(p.name);
         traceRings(p.rings);
         if (isSelProv) {
-          ctx.fillStyle = "rgba(0, 104, 55, 0.08)";
+          ctx.fillStyle = isSat ? "rgba(52, 211, 153, 0.14)" : "rgba(0, 104, 55, 0.08)";
           ctx.fill();
         }
-        ctx.strokeStyle = isSelProv ? "#006837" : "#94a3b8";
+        ctx.strokeStyle = isSelProv ? (isSat ? "#34d399" : "#006837") : (isSat ? "rgba(226, 232, 240, 0.42)" : "#94a3b8");
         ctx.lineWidth = isSelProv ? 2.4 : 1.05;
         ctx.stroke();
       });
 
-      // 5. Province Names & Dealer Codes
+      // 5. Province Labels
       provinces.forEach(p => {
         const [lx, ly] = proj(p.label[0], p.label[1]);
-        const isSel = dashMapState.province === p.name;
-        ctx.fillStyle = isSel ? "#006837" : "#64748b";
+        const isSel = dashMapState.provinces.has(p.name);
+        ctx.fillStyle = isSat ? (isSel ? "#6ee7b7" : "rgba(241, 245, 249, 0.75)") : (isSel ? "#006837" : "#64748b");
         ctx.font = `${isSel ? "800" : "700"} ${Math.max(9, Math.round(10 * Math.min(1.3, z)))}px Inter, system-ui, sans-serif`;
         ctx.textAlign = "center";
         ctx.fillText(p.name.toUpperCase(), lx, ly);
       });
 
-      if (showDealers) {
-        dealers.forEach(d => {
-          const isMatch = (dashMapState.region === "ALL" || d.region === dashMapState.region)
-            && (dashMapState.dealer === "ALL" || d.code === dashMapState.dealer)
-            && (dashMapState.province === "ALL" || d.province === dashMapState.province);
-          if (!isMatch && z < 1.3) return;
-          const [lx, ly] = proj(d.label[0], d.label[1]);
-          ctx.fillStyle = dashMapState.dealer === d.code ? "#006837" : (isMatch ? "#475569" : "#cbd5e1");
-          ctx.font = `${dashMapState.dealer === d.code ? "800" : "600"} ${Math.max(8, Math.round(8.5 * Math.min(1.3, z)))}px Inter, system-ui, sans-serif`;
-          ctx.textAlign = "center";
-          ctx.fillText(d.code, lx, ly + 11);
-        });
-      }
-
       // 6. Key City Anchors
       if (typeof KH_CITIES !== "undefined") {
         KH_CITIES.forEach(c => {
           const [x, y] = proj(c.lon, c.lat);
-          ctx.fillStyle = "#334155";
+          ctx.fillStyle = isSat ? "#e2e8f0" : "#334155";
           ctx.beginPath();
           ctx.arc(x, y, c.major ? 3.2 : 2.1, 0, Math.PI * 2);
           ctx.fill();
-          ctx.fillStyle = "#0f172a";
+          ctx.fillStyle = isSat ? "#ffffff" : "#0f172a";
           ctx.font = c.major
             ? `800 ${Math.round(14 * Math.min(1.25, z))}px Inter, system-ui, sans-serif`
             : `600 ${Math.round(11 * Math.min(1.2, z))}px Inter, system-ui, sans-serif`;
@@ -2370,30 +2513,43 @@
         });
       }
 
-      // 7. Small, Crisp, Minimal Outlet Pins (adaptive for 500 nationwide vs filtered subset)
+      // 7. Small, Crisp Outlet Pins (Last Week = Black, Current Week = Silver Grey — or Win/Lose toggle)
       dashMapState.renderedPins = [];
-      const basePinR = filtered.length > 180 ? 4.8 : (filtered.length > 60 ? 6.2 : 7.8);
+      const basePinR = filtered.length > 180 ? 4.7 : (filtered.length > 60 ? 6.1 : 7.6);
       filtered.forEach(o => {
         const [x, y] = proj(o.lon, o.lat);
         const st = getDashOutletStatus(o);
         const isSel = o.id === dashMapState.selectedId;
         const isHov = o.id === dashMapState.hoveredId;
         const isFocus = isSel || isHov;
-
         const rad = (isFocus ? Math.max(9.5, basePinR + 3.5) : basePinR) * Math.pow(z, 0.22);
 
-        const fillCol = st === "win" ? "#10b981" : (st === "lose" ? "#ef4444" : "#f59e0b");
-        const ringCol = st === "win" ? "rgba(16, 185, 129, 0.22)" : (st === "lose" ? "rgba(239, 68, 68, 0.22)" : "rgba(245, 158, 11, 0.25)");
+        let fillCol, strokeCol, ringCol;
+        if (dashMapState.colorMode === "week") {
+          if (o.visitTag === "LW") {
+            fillCol = "#111827";      // Last Week = Black
+            strokeCol = "#ffffff";
+            ringCol = "rgba(17, 24, 39, 0.26)";
+          } else {
+            fillCol = "#cbd5e1";      // Current Week = Silver Grey
+            strokeCol = "#475569";
+            ringCol = "rgba(148, 163, 184, 0.34)";
+          }
+        } else {
+          fillCol = st === "win" ? "#10b981" : (st === "lose" ? "#ef4444" : "#f59e0b");
+          strokeCol = "#ffffff";
+          ringCol = st === "win" ? "rgba(16, 185, 129, 0.24)" : (st === "lose" ? "rgba(239, 68, 68, 0.24)" : "rgba(245, 158, 11, 0.26)");
+        }
 
         if (isFocus || filtered.length <= 120) {
           ctx.beginPath();
-          ctx.arc(x, y, rad + (isFocus ? 5.5 : 2.5), 0, Math.PI * 2);
+          ctx.arc(x, y, rad + (isFocus ? 5.5 : 2.2), 0, Math.PI * 2);
           ctx.fillStyle = ringCol;
           ctx.fill();
         }
 
         ctx.save();
-        ctx.shadowColor = "rgba(15, 23, 42, 0.18)";
+        ctx.shadowColor = "rgba(15, 23, 42, 0.24)";
         ctx.shadowBlur = isFocus ? 8 : 2.5;
         ctx.shadowOffsetY = 1;
         ctx.beginPath();
@@ -2402,19 +2558,50 @@
         ctx.fill();
         ctx.restore();
 
-        ctx.lineWidth = isFocus ? 2.2 : 1.15;
-        ctx.strokeStyle = "#ffffff";
+        ctx.lineWidth = isFocus ? 2.2 : 1.25;
+        ctx.strokeStyle = strokeCol;
         ctx.stroke();
 
         if (isFocus) {
           ctx.beginPath();
           ctx.arc(x, y, 2.2, 0, Math.PI * 2);
-          ctx.fillStyle = "#ffffff";
+          ctx.fillStyle = dashMapState.colorMode === "week" && o.visitTag === "CW" ? "#0f172a" : "#ffffff";
           ctx.fill();
         }
 
         dashMapState.renderedPins.push({ x, y, r: rad, outlet: o, status: st });
       });
+
+      // 8. Real Dealer Station Hub Pins from dealer_stations.csv (when Dealers checkbox is ON)
+      dashMapState.renderedStations = [];
+      if (showDealers) {
+        dealers.forEach(d => {
+          const isMatch = (dashMapState.regions.size === 0 || dashMapState.regions.has(d.region))
+            && (dashMapState.dealers.size === 0 || dashMapState.dealers.has(d.code))
+            && (dashMapState.provinces.size === 0 || d.provinces.some(pn => dashMapState.provinces.has(pn)));
+          if (!isMatch && z < 1.3) return;
+          const [sx, sy] = proj(d.stationLon, d.stationLat);
+          const isSel = dashMapState.dealers.has(d.code);
+          const sz = isSel ? 7 : 5.2;
+
+          ctx.save();
+          ctx.fillStyle = isSel ? "#006837" : (isMatch ? "#0f766e" : "rgba(100,116,139,0.5)");
+          ctx.strokeStyle = "#ffffff";
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.roundRect(sx - sz, sy - sz, sz * 2, sz * 2, 3);
+          ctx.fill();
+          ctx.stroke();
+          ctx.restore();
+
+          ctx.fillStyle = isSat ? "#ffffff" : (isSel ? "#006837" : (isMatch ? "#1e293b" : "#94a3b8"));
+          ctx.font = `${isSel ? "800" : "700"} ${Math.max(8, Math.round(8.5 * Math.min(1.25, z)))}px Inter, system-ui, sans-serif`;
+          ctx.textAlign = "center";
+          ctx.fillText(d.code, sx, sy + sz + 9.5);
+
+          dashMapState.renderedStations.push({ x: sx, y: sy, dealer: d });
+        });
+      }
     }
 
     function downloadDashboardMapPNG() {
@@ -2425,7 +2612,7 @@
         if (!blob) return;
         const a = document.createElement("a");
         a.href = URL.createObjectURL(blob);
-        a.download = `CMFB_KML_Win_Lose_Map_${dashMapState.region}_${dashMapState.dealer}.png`;
+        a.download = `CMFB_KML_Map_LW_vs_CW.png`;
         document.body.appendChild(a);
         a.click();
         setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
