@@ -734,7 +734,7 @@
               <div class="flex flex-wrap items-center gap-2">
                 <h2 class="text-base sm:text-lg font-extrabold text-slate-900 tracking-tight">CMFB Executive Market &amp; Win/Lose Analytics</h2>
                 <span id="dash-map-region-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200/80 tabular-nums">
-                  65 Dealers • 34 Outlets • 18 SKUs
+                  65 Dealers • 500 Outlets • 18 SKUs
                 </span>
               </div>
               <p id="dash-active-context" class="text-xs text-slate-500 mt-0.5">
@@ -746,7 +746,7 @@
           <div class="flex flex-wrap items-center gap-2">
             <select id="dash-source-sel" onchange="onDashSourceChange(this.value)"
               class="rounded-xl bg-white hover:bg-slate-50 border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 focus:outline-none focus:border-emerald-600 transition-colors cursor-pointer shadow-2xs">
-              <option value="template">Sample (34 Outlets)</option>
+              <option value="template">Nationwide (500 Outlets)</option>
               <option value="live">Live Week Data</option>
             </select>
             <button type="button" onclick="downloadDashboardMapPNG()"
@@ -4695,12 +4695,97 @@
       return x - Math.floor(x);
     }
 
+    let _decodedKmlCache = null;
+    function decodeKmlTerritories() {
+      if (_decodedKmlCache) return _decodedKmlCache;
+      if (typeof KML_TERRITORIES === "undefined" || !KML_TERRITORIES) {
+        return { dealers: [], provinces: [] };
+      }
+      const scale = KML_TERRITORIES.scale || 1000;
+      const unpackRings = (flatRings) => {
+        let minLon = Infinity, minLat = Infinity, maxLon = -Infinity, maxLat = -Infinity;
+        let bestRing = null;
+        const rings = (flatRings || []).map(flat => {
+          const pts = [];
+          for (let i = 0; i < flat.length; i += 2) {
+            const lon = flat[i] / scale;
+            const lat = flat[i + 1] / scale;
+            pts.push([lon, lat]);
+            if (lon < minLon) minLon = lon;
+            if (lon > maxLon) maxLon = lon;
+            if (lat < minLat) minLat = lat;
+            if (lat > maxLat) maxLat = lat;
+          }
+          if (!bestRing || pts.length > bestRing.length) bestRing = pts;
+          return pts;
+        }).filter(r => r.length >= 3);
+
+        let cx = (minLon + maxLon) / 2, cy = (minLat + maxLat) / 2;
+        if (bestRing && bestRing.length >= 3) {
+          let sx = 0, sy = 0;
+          bestRing.forEach(p => { sx += p[0]; sy += p[1]; });
+          cx = sx / bestRing.length;
+          cy = sy / bestRing.length;
+        }
+        return { rings, bbox: [minLon, minLat, maxLon, maxLat], label: [cx, cy] };
+      };
+
+      const dealers = (KML_TERRITORIES.dealers || []).map(item => {
+        if (!Array.isArray(item)) return item;
+        const [code, region, provList, flatRings] = item;
+        const geo = unpackRings(flatRings);
+        const provinces = Array.isArray(provList) ? provList : [String(provList || "Phnom Penh")];
+        return {
+          code: String(code),
+          region: String(region),
+          province: provinces[0] || "Phnom Penh",
+          provinces,
+          rings: geo.rings,
+          bbox: geo.bbox,
+          label: geo.label
+        };
+      });
+
+      const provinces = (KML_TERRITORIES.provinces || []).map(item => {
+        if (!Array.isArray(item)) return item;
+        const [name, flatRings] = item;
+        const geo = unpackRings(flatRings);
+        return {
+          name: String(name),
+          rings: geo.rings,
+          bbox: geo.bbox,
+          label: geo.label
+        };
+      });
+
+      _decodedKmlCache = { dealers, provinces };
+      return _decodedKmlCache;
+    }
+
     function getKmlDealersList() {
-      return (typeof KML_TERRITORIES !== "undefined" && KML_TERRITORIES && KML_TERRITORIES.dealers) ? KML_TERRITORIES.dealers : [];
+      return decodeKmlTerritories().dealers;
     }
 
     function getKmlProvincesList() {
-      return (typeof KML_TERRITORIES !== "undefined" && KML_TERRITORIES && KML_TERRITORIES.provinces) ? KML_TERRITORIES.provinces : [];
+      return decodeKmlTerritories().provinces;
+    }
+
+    function pointInRing(lon, lat, ring) {
+      let inside = false;
+      for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+        const xi = ring[i][0], yi = ring[i][1];
+        const xj = ring[j][0], yj = ring[j][1];
+        const intersect = ((yi > lat) !== (yj > lat)) && (lon < (xj - xi) * (lat - yi) / ((yj - yi) || 1e-9) + xi);
+        if (intersect) inside = !inside;
+      }
+      return inside;
+    }
+
+    function pointInRings(lon, lat, rings) {
+      for (let i = 0; i < rings.length; i++) {
+        if (pointInRing(lon, lat, rings[i])) return true;
+      }
+      return false;
     }
 
     function getActiveProducts() {
@@ -4783,116 +4868,131 @@
         }
       }
 
-      // Build rich 34-outlet Cambodia benchmark with full 18-SKU CW & LW movement + LW visit history
-      const basePts = (typeof MAP_OUTLET_POINTS !== "undefined" && Array.isArray(MAP_OUTLET_POINTS)) ? MAP_OUTLET_POINTS : [];
+      // Build cached 500-outlet nationwide Cambodia GT dataset across ALL 8 Regions, 65 Dealers & 25 Provinces
+      if (window._cmfb500OutletsCache) return window._cmfb500OutletsCache;
+
       const dealers = getKmlDealersList();
-      const dealerByProv = {};
-      dealers.forEach(d => {
-        if (!dealerByProv[d.province]) dealerByProv[d.province] = [];
-        dealerByProv[d.province].push(d);
-      });
+      if (!dealers.length) return [];
 
-      const normProv = (p) => {
-        if (!p) return "Phnom Penh";
-        if (p === "Sihanoukville") return "Preah Sihanouk";
-        return p;
+      const regionWeight = { R1: 11, R2: 8, R3: 8, R4: 8, R5: 8, R6: 8, R7: 6, R8: 6 };
+      const rawWeights = dealers.map(d => regionWeight[d.region] || 7);
+      const sumW = rawWeights.reduce((a, b) => a + b, 0);
+      const TARGET_TOTAL = 500;
+      const counts = rawWeights.map(w => Math.max(4, Math.floor((w / sumW) * TARGET_TOTAL)));
+      let diff = TARGET_TOTAL - counts.reduce((a, b) => a + b, 0);
+      let cursor = 0;
+      while (diff > 0) { counts[cursor % counts.length]++; diff--; cursor++; }
+      while (diff < 0) {
+        const i = cursor % counts.length;
+        if (counts[i] > 4) { counts[i]--; diff++; }
+        cursor++;
+      }
+
+      const regionBias = {
+        R1: +0.75, R2: +0.65, R3: -0.25, R4: -0.80,
+        R5: -0.65, R6: +0.35, R7: +0.15, R8: -0.10
       };
+      const shopPrefixes = [
+        "តូប សុខា", "ដេប៉ូ ហេង ហេង", "ហាង ស្រីនីន", "តូប មរកត", "ដេប៉ូ រតនា",
+        "ហាង ចំរើន", "តូប បុប្ផា", "ហាង ពិសិដ្ឋ", "ដេប៉ូ វិបុល", "តូប ស្រីមុំ",
+        "ហាង ដារ៉ា", "តូប ចន្ទ្រា", "ដេប៉ូ សំណាង", "ហាង គឹមសាន", "តូប លីដា"
+      ];
+      const channels = ["Drink Shop", "Drink Shop", "Drink Shop", "Wholesale", "Wet Market", "Trolley"];
 
-      // Regional strength modifiers so Region/Province filtering produces meaningful analytical contrast
-      const provBias = {
-        "Phnom Penh": +0.65,
-        "Kandal": +1.15,
-        "Takeo": +0.95,
-        "Svay Rieng": +0.80,
-        "Kampong Cham": +0.20,
-        "Kratie": +0.10,
-        "Preah Sihanouk": -0.35,
-        "Kampot": -0.75,
-        "Kampong Thom": -0.60,
-        "Siem Reap": -1.15,
-        "Battambang": -1.05
-      };
+      const outlets = [];
+      let globalIdx = 0;
 
-      return basePts.map((pt, idx) => {
-        const prov = normProv(pt.prov);
-        const candidates = dealerByProv[prov] || [];
-        let bestDealer = null;
-        let bestDist = Infinity;
-        candidates.forEach(d => {
-          const dx = d.label[0] - pt.lon;
-          const dy = d.label[1] - pt.lat;
-          const dd = dx * dx + dy * dy;
-          if (dd < bestDist) { bestDist = dd; bestDealer = d; }
-        });
-        const dCode = bestDealer ? bestDealer.code : "PTM6";
-        const reg = bestDealer ? bestDealer.region : "R1";
-        const pBias = provBias[prov] || 0;
+      dealers.forEach((d, dIdx) => {
+        const nOut = counts[dIdx];
+        const [minLon, minLat, maxLon, maxLat] = d.bbox;
+        const spanLon = Math.max(0.015, maxLon - minLon);
+        const spanLat = Math.max(0.015, maxLat - minLat);
+        const rBias = regionBias[d.region] || 0;
 
-        // Core 4 scores preserve the exact benchmark patterns when present
-        const legacy4 = pt.scores || ["lose", "lose", "win", "win"]; // [CB LITE, WATER 500, EXPREZ Can, WURKZ]
-        const scores = [];
-        const cwMove = [];
-        const lwMove = [];
-        const compCwMove = [];
+        for (let k = 0; k < nOut; k++) {
+          globalIdx++;
+          const seedBase = (dIdx + 1) * 137 + (k + 1) * 29;
 
-        ALL_CMFB_PRODUCTS.forEach((prod, pi) => {
-          const r1 = dashHash((idx + 3) * 41 + (pi + 1) * 19);
-          const r2 = dashHash((idx + 7) * 29 + (pi + 5) * 13);
+          // Place outlet cleanly inside the dealer's KML polygon
+          let lon = d.label[0], lat = d.label[1];
+          let placed = false;
+          for (let attempt = 0; attempt < 24; attempt++) {
+            const rx = dashHash(seedBase + attempt * 7.3);
+            const ry = dashHash(seedBase + attempt * 13.7 + 91);
+            const cLon = minLon + (0.08 + rx * 0.84) * spanLon;
+            const cLat = minLat + (0.08 + ry * 0.84) * spanLat;
+            if (pointInRings(cLon, cLat, d.rings)) {
+              lon = cLon; lat = cLat; placed = true; break;
+            }
+          }
+          if (!placed) {
+            const ang = (k * 2.39996 + dIdx) % (Math.PI * 2);
+            const rad = 0.08 + (k % 4) * 0.05;
+            lon = d.label[0] + Math.cos(ang) * spanLon * rad;
+            lat = d.label[1] + Math.sin(ang) * spanLat * rad;
+          }
 
-          let outcome;
-          if (pi === 0) outcome = legacy4[0];
-          else if (pi === 16) outcome = legacy4[1];
-          else if (pi === 5) outcome = legacy4[2];
-          else if (pi === 4) outcome = legacy4[3];
-          else {
-            const adjWin = Math.min(0.92, Math.max(0.08, prod.baseWinRate + pBias * 0.14));
+          const scores = [];
+          const cwMove = [];
+          const lwMove = [];
+          const compCwMove = [];
+
+          ALL_CMFB_PRODUCTS.forEach((prod, pi) => {
+            const r1 = dashHash(seedBase * 1.7 + (pi + 1) * 19.3);
+            const r2 = dashHash(seedBase * 2.3 + (pi + 5) * 11.9);
+            const adjWin = Math.min(0.92, Math.max(0.10, prod.baseWinRate + rBias * 0.14));
             const adjTie = prod.baseTieRate;
+            let outcome;
             if (r1 < adjWin) outcome = "win";
             else if (r1 < adjWin + adjTie) outcome = "tie";
             else outcome = "lose";
-          }
 
-          let cw = prod.baseCw + pBias * 0.55 + (r1 - 0.5) * 2.2;
-          let comp = prod.baseComp - pBias * 0.45 + (r2 - 0.5) * 2.0;
-          if (outcome === "win" && cw <= comp) cw = Math.min(10, comp + 0.8 + r2 * 1.1);
-          if (outcome === "lose" && comp <= cw) comp = Math.min(10, cw + 0.8 + r1 * 1.1);
-          if (outcome === "tie") {
-            const avg = (cw + comp) / 2;
-            cw = avg; comp = avg;
-          }
-          cw = Math.min(10, Math.max(2.0, +cw.toFixed(1)));
-          comp = Math.min(10, Math.max(2.0, +comp.toFixed(1)));
+            let cw = prod.baseCw + rBias * 0.50 + (r1 - 0.5) * 2.4;
+            let comp = prod.baseComp - rBias * 0.40 + (r2 - 0.5) * 2.2;
+            if (outcome === "win" && cw <= comp) cw = Math.min(10, comp + 0.7 + r2 * 1.2);
+            if (outcome === "lose" && comp <= cw) comp = Math.min(10, cw + 0.7 + r1 * 1.2);
+            if (outcome === "tie") {
+              const avg = (cw + comp) / 2;
+              cw = avg; comp = avg;
+            }
+            cw = Math.min(10, Math.max(2.0, +cw.toFixed(1)));
+            comp = Math.min(10, Math.max(2.0, +comp.toFixed(1)));
 
-          // Last Week movement: slight realistic WoW progression (improving in strongholds, dip in competitive zones)
-          const wowShift = (prod.baseCw - prod.baseLw) + (r2 - 0.45) * 0.9;
-          const lw = Math.min(10, Math.max(1.5, +(cw - wowShift).toFixed(1)));
+            const wowShift = (prod.baseCw - prod.baseLw) + (r2 - 0.44) * 0.95;
+            const lw = Math.min(10, Math.max(1.5, +(cw - wowShift).toFixed(1)));
 
-          scores.push(outcome);
-          cwMove.push(cw);
-          lwMove.push(lw);
-          compCwMove.push(comp);
-        });
+            scores.push(outcome);
+            cwMove.push(cw);
+            lwMove.push(lw);
+            compCwMove.push(comp);
+          });
 
-        // 28 of 34 outlets were also visited Last Week (6 new CW visits => +21% WoW coverage)
-        const lwVisited = (idx % 6 !== 5);
+          const provName = d.provinces[k % d.provinces.length] || d.province;
+          const shopName = `${shopPrefixes[(globalIdx + dIdx) % shopPrefixes.length]} (${d.code}-${String(k + 1).padStart(2, "0")})`;
+          const channel = channels[(globalIdx + k) % channels.length];
+          // ~84% of outlets also visited Last Week (e.g. ~422 LW vs 500 CW => +78 WoW)
+          const lwVisited = dashHash(seedBase * 3.1 + 17) < 0.845;
 
-        return {
-          id: "TPL-" + (idx + 1),
-          name: pt.name,
-          region: reg,
-          dealer: dCode,
-          province: prov,
-          channel: pt.type || "Drink Shop",
-          lat: pt.lat,
-          lon: pt.lon,
-          date: "07 Nov 2026",
-          lwVisited,
-          scores,
-          cwMove,
-          lwMove,
-          compCwMove
-        };
+          outlets.push({
+            id: "OUT-" + String(globalIdx).padStart(3, "0"),
+            name: shopName,
+            region: d.region,
+            dealer: d.code,
+            province: provName,
+            channel,
+            lat, lon,
+            date: "Current Week",
+            lwVisited,
+            scores,
+            cwMove,
+            lwMove,
+            compCwMove
+          });
+        }
       });
+
+      window._cmfb500OutletsCache = outlets;
+      return outlets;
     }
 
     function getDashOutletStatus(outlet) {
@@ -4926,7 +5026,7 @@
       if (dealerSel) {
         const availDealers = dealers
           .filter(d => (dashMapState.region === "ALL" || d.region === dashMapState.region)
-                    && (dashMapState.province === "ALL" || d.province === dashMapState.province))
+                    && (dashMapState.province === "ALL" || (d.provinces && d.provinces.includes(dashMapState.province)) || d.province === dashMapState.province))
           .sort((a, b) => a.code.localeCompare(b.code));
         const cur = dashMapState.dealer;
         dealerSel.innerHTML = `<option value="ALL">All (${availDealers.length})</option>` +
@@ -4937,12 +5037,11 @@
 
       const provSel = document.getElementById("dash-province-sel");
       if (provSel) {
-        const allowedProvNames = new Set(
-          dealers
-            .filter(d => (dashMapState.region === "ALL" || d.region === dashMapState.region)
-                      && (dashMapState.dealer === "ALL" || d.code === dashMapState.dealer))
-            .map(d => d.province)
-        );
+        const allowedProvNames = new Set();
+        dealers
+          .filter(d => (dashMapState.region === "ALL" || d.region === dashMapState.region)
+                    && (dashMapState.dealer === "ALL" || d.code === dashMapState.dealer))
+          .forEach(d => (d.provinces || [d.province]).forEach(pn => allowedProvNames.add(pn)));
         const availProvs = provinces
           .filter(p => (dashMapState.region === "ALL" && dashMapState.dealer === "ALL") || allowedProvNames.has(p.name))
           .sort((a, b) => a.name.localeCompare(b.name));
@@ -5738,8 +5837,9 @@
         });
       }
 
-      // 7. Small, Crisp, Minimal Outlet Pins (100% reactive to active Category / Product)
+      // 7. Small, Crisp, Minimal Outlet Pins (adaptive for 500 nationwide vs filtered subset)
       dashMapState.renderedPins = [];
+      const basePinR = filtered.length > 180 ? 4.8 : (filtered.length > 60 ? 6.2 : 7.8);
       filtered.forEach(o => {
         const [x, y] = proj(o.lon, o.lat);
         const st = getDashOutletStatus(o);
@@ -5747,33 +5847,35 @@
         const isHov = o.id === dashMapState.hoveredId;
         const isFocus = isSel || isHov;
 
-        const rad = (isFocus ? 11.5 : 8.2) * Math.pow(z, 0.22);
+        const rad = (isFocus ? Math.max(9.5, basePinR + 3.5) : basePinR) * Math.pow(z, 0.22);
 
         const fillCol = st === "win" ? "#10b981" : (st === "lose" ? "#ef4444" : "#f59e0b");
-        const ringCol = st === "win" ? "rgba(16, 185, 129, 0.24)" : (st === "lose" ? "rgba(239, 68, 68, 0.24)" : "rgba(245, 158, 11, 0.28)");
+        const ringCol = st === "win" ? "rgba(16, 185, 129, 0.22)" : (st === "lose" ? "rgba(239, 68, 68, 0.22)" : "rgba(245, 158, 11, 0.25)");
 
-        ctx.beginPath();
-        ctx.arc(x, y, rad + (isFocus ? 6.5 : 3.2), 0, Math.PI * 2);
-        ctx.fillStyle = ringCol;
-        ctx.fill();
+        if (isFocus || filtered.length <= 120) {
+          ctx.beginPath();
+          ctx.arc(x, y, rad + (isFocus ? 5.5 : 2.5), 0, Math.PI * 2);
+          ctx.fillStyle = ringCol;
+          ctx.fill();
+        }
 
         ctx.save();
-        ctx.shadowColor = "rgba(15, 23, 42, 0.22)";
-        ctx.shadowBlur = isFocus ? 9 : 4;
-        ctx.shadowOffsetY = 1.5;
+        ctx.shadowColor = "rgba(15, 23, 42, 0.18)";
+        ctx.shadowBlur = isFocus ? 8 : 2.5;
+        ctx.shadowOffsetY = 1;
         ctx.beginPath();
         ctx.arc(x, y, rad, 0, Math.PI * 2);
         ctx.fillStyle = fillCol;
         ctx.fill();
         ctx.restore();
 
-        ctx.lineWidth = isFocus ? 2.5 : 1.75;
+        ctx.lineWidth = isFocus ? 2.2 : 1.15;
         ctx.strokeStyle = "#ffffff";
         ctx.stroke();
 
         if (isFocus) {
           ctx.beginPath();
-          ctx.arc(x, y, 2.6, 0, Math.PI * 2);
+          ctx.arc(x, y, 2.2, 0, Math.PI * 2);
           ctx.fillStyle = "#ffffff";
           ctx.fill();
         }
