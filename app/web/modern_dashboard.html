@@ -485,22 +485,20 @@
           <div id="dash-product-cards" class="flex gap-2.5 overflow-x-auto pb-1.5 cmfb-scroll-strip snap-x"></div>
         </div>
 
-        <!-- 5. FULL-WIDTH 12-Col Executive Commune Choropleth Map (Win / Lose Share Removed!) -->
+        <!-- 5. FULL-WIDTH 12-Col Executive Commune Choropleth Map (3-Tier Scale + Non-Blocking Top 3 Emergency Callouts) -->
         <div class="cmfb-dash-card overflow-hidden">
           <div class="px-4 py-2.5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2 bg-white">
-            <div class="flex flex-wrap items-center gap-3 text-[11px] font-semibold text-slate-600">
+            <div class="flex flex-wrap items-center gap-3.5 text-[11px] font-semibold text-slate-600">
               <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-xs bg-[#dc2626] border border-slate-800/40"></span>Emergency Lose (&lt;5)</span>
-              <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-xs bg-[#f87171] border border-slate-800/40"></span>Critical Lose (5–7)</span>
-              <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-xs bg-[#fca5a5] border border-slate-800/40"></span>Mild Lose (8–9)</span>
-              <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-xs bg-[#34d399] border border-slate-800/40"></span>Win</span>
-              <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-xs bg-[#008445] border border-slate-800/40"></span>Strong Win</span>
+              <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-xs bg-[#f59e0b] border border-slate-800/40"></span>Critical Lose (5–7)</span>
+              <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-xs bg-[#008445] border border-slate-800/40"></span>Normal (8–10)</span>
               <span class="text-slate-200">|</span>
               <span class="inline-flex items-center gap-1.5">
                 <img id="dash-legend-dealer-logo" src="data:image/png;base64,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" alt="Dealer" class="w-4 h-4 rounded-full border border-slate-200 bg-white object-contain p-[1px]" />
                 <span>Dealer</span>
               </span>
             </div>
-            <span class="text-[10px] font-medium text-slate-400">Hover any Commune to inspect Province · District · Commune · Village · Movement</span>
+            <span class="text-[10px] font-medium text-slate-400">Top 3 Emergency communes pinned in open margin • Hover any commune for details</span>
           </div>
 
           <div id="dash-map-stage" class="relative w-full overflow-hidden bg-[#e5edf5] select-none" style="height: 76vh; min-height: 680px; max-height: 880px;">
@@ -524,7 +522,11 @@
               </label>
               <label class="inline-flex items-center gap-1.5 px-2 py-1 text-slate-700 cursor-pointer select-none hover:text-red-600">
                 <input type="checkbox" id="dash-opt-points" checked onchange="renderDashMap()" class="accent-red-600 rounded w-3.5 h-3.5 cursor-pointer" />
-                <span>Alert Points</span>
+                <span>Points</span>
+              </label>
+              <label class="inline-flex items-center gap-1.5 px-2 py-1 text-slate-700 cursor-pointer select-none hover:text-red-600">
+                <input type="checkbox" id="dash-opt-callouts" checked onchange="renderDashMap()" class="accent-red-600 rounded w-3.5 h-3.5 cursor-pointer" />
+                <span>Top 3 Notes</span>
               </label>
             </div>
 
@@ -539,18 +541,13 @@
                 class="w-8 h-8 rounded-xl text-xs font-bold text-slate-600 hover:bg-emerald-50 hover:text-emerald-700 transition-colors cursor-pointer flex items-center justify-center">◎</button>
             </div>
 
-            <!-- Floating Bottom-Left Diverging Choropleth Color Scale Bar -->
-            <div class="absolute bottom-3 left-3.5 bg-white/94 backdrop-blur-md px-3 py-2 rounded-2xl border border-slate-200/90 shadow-lg z-10">
-              <div class="text-[9px] font-extrabold uppercase tracking-wider text-slate-500 mb-1">Commune Movement Choropleth (Own vs Competitor)</div>
-              <div class="flex items-center gap-1 text-[9px] font-bold text-slate-600">
-                <span class="text-red-700">LOSE</span>
-                <span class="w-7 h-2.5 rounded-l-sm bg-[#dc2626]" title="Emergency (<5)"></span>
-                <span class="w-7 h-2.5 bg-[#f87171]" title="Critical (5–7)"></span>
-                <span class="w-7 h-2.5 bg-[#fca5a5]" title="Mild Lose (8–9)"></span>
-                <span class="w-px h-3 bg-slate-300 mx-0.5"></span>
-                <span class="w-7 h-2.5 bg-[#34d399]" title="Win"></span>
-                <span class="w-7 h-2.5 rounded-r-sm bg-[#008445]" title="Strong Win"></span>
-                <span style="color:#008445">WIN</span>
+            <!-- Floating Bottom-Left 3-Tier Choropleth Legend -->
+            <div class="absolute bottom-3 left-3.5 bg-white/94 backdrop-blur-md px-3.5 py-2 rounded-2xl border border-slate-200/90 shadow-lg z-10">
+              <div class="text-[9px] font-extrabold uppercase tracking-wider text-slate-500 mb-1.5">Commune Movement Status</div>
+              <div class="flex items-center gap-3 text-[10px] font-bold text-slate-700">
+                <span class="inline-flex items-center gap-1.5"><span class="w-3.5 h-2.5 rounded-xs bg-[#dc2626]"></span>Emergency (&lt;5)</span>
+                <span class="inline-flex items-center gap-1.5"><span class="w-3.5 h-2.5 rounded-xs bg-[#f59e0b]"></span>Critical (5–7)</span>
+                <span class="inline-flex items-center gap-1.5"><span class="w-3.5 h-2.5 rounded-xs bg-[#008445]"></span>Normal (8–10)</span>
               </div>
             </div>
 
@@ -1679,11 +1676,14 @@
       const W = 1600, H = 1040;
       const spanX0 = Math.max(1e-5, Math.abs(lonToWorldX(maxLon, 0) - lonToWorldX(minLon, 0)));
       const spanY0 = Math.max(1e-5, Math.abs(latToWorldY(minLat, 0) - latToWorldY(maxLat, 0)));
-      const zx = Math.log2((W * 0.86) / spanX0);
-      const zy = Math.log2((H * 0.86) / spanY0);
-      dashMapState.centerLon = (minLon + maxLon) / 2;
+      // Leave clean right margin for the Top 3 Emergency Callout Cards so they never overlap points!
+      const zx = Math.log2((W * 0.62) / spanX0);
+      const zy = Math.log2((H * 0.84) / spanY0);
+      const fitZ = Math.max(7.0, Math.min(14.5, Math.min(zx, zy)));
+      const lonOffset = (dashMapState.dealers.size > 0 || dashMapState.provinces.size > 0) ? (maxLon - minLon) * 0.24 : 0;
+      dashMapState.centerLon = (minLon + maxLon) / 2 + lonOffset;
       dashMapState.centerLat = (minLat + maxLat) / 2;
-      dashMapState.zoomLevel = Math.max(7.0, Math.min(14.5, Math.min(zx, zy)));
+      dashMapState.zoomLevel = fitZ;
     }
 
     function dashMapZoom(deltaZ) {
@@ -1956,16 +1956,14 @@
         const winPct = g.outlets.length ? Math.round((w / g.outlets.length) * 100) : 0;
         const severity = classifySeverity(finalOwn, finalComp);
 
-        // Diverging Choropleth Fill Color
+        // 3-Tier Choropleth Fill Color ONLY: Emergency (<5) Red | Critical (5-7) Amber | Normal (8-10) Emerald
         let fillColor;
-        if (status === "win") {
-          fillColor = winPct >= 70 ? "rgba(0, 132, 69, 0.78)" : "rgba(52, 211, 153, 0.70)";
+        if (severity === "EMERGENCY") {
+          fillColor = "rgba(220, 38, 38, 0.84)";   // Emergency Lose (<5) Red
+        } else if (severity === "CRITICAL") {
+          fillColor = "rgba(245, 158, 11, 0.72)";  // Critical Lose (5-7) Amber
         } else {
-          fillColor = finalOwn < 5
-            ? "rgba(220, 38, 38, 0.84)"   // Emergency (<5) Intense Crimson
-            : (finalOwn <= 7
-              ? "rgba(248, 113, 113, 0.76)" // Critical (5-7) Coral Red
-              : "rgba(252, 165, 165, 0.70)"); // Mild Lose (8-9) Soft Rose
+          fillColor = "rgba(0, 132, 69, 0.72)";    // Normal (8-10) CMFB Emerald
         }
 
         result.set(key, {
@@ -2205,9 +2203,9 @@
             }
           }
         }
-        // Soften bright OSM street tiles slightly so our choropleth colors pop just like the reference image!
+        // Soften bright OSM street tiles slightly so 3-tier choropleth colors & callouts pop cleanly
         if (isStreet && tilesDrawn > 0) {
-          ctx.fillStyle = "rgba(255, 255, 255, 0.28)";
+          ctx.fillStyle = "rgba(255, 255, 255, 0.36)";
           ctx.fillRect(0, 0, W, H);
         }
       }
@@ -2415,6 +2413,137 @@
         });
       }
 
+      // 6. Top 3 Worst Losing (Emergency) Commune Callout Notes Placed in Open Right Margin with Red Arrows (Never Blocking Map Points!)
+      const showCallouts = document.getElementById("dash-opt-callouts")?.checked ?? true;
+      if (showCallouts && renderedCommunes.length > 0) {
+        const losingComms = renderedCommunes
+          .filter(rc => rc.stats.status === "lose" && (rc.stats.severity === "EMERGENCY" || rc.stats.severity === "CRITICAL"))
+          .sort((a, b) => a.stats.finalOwn - b.stats.finalOwn || (a.stats.severity === "EMERGENCY" ? -1 : 1) || b.stats.count - a.stats.count)
+          .slice(0, 3);
+
+        if (losingComms.length > 0) {
+          // Sort top-to-bottom by screen Y so red arrows never cross each other!
+          const items = losingComms.map(rc => {
+            const [sx, sy] = proj(rc.comm.label[0], rc.comm.label[1]);
+            return { rc, sx, sy };
+          }).sort((a, b) => a.sy - b.sy);
+
+          const cardW = 288;
+          const cardX = W - cardW - 62; // Clean right margin (clear of zoom buttons & territory center)
+          const gapY = 14;
+          let curY = 82;
+
+          items.forEach(({ rc, sx, sy }) => {
+            const s = rc.stats;
+            const prods = s.prodLines.slice(0, 3);
+            const cardH = 104 + prods.length * 18;
+            if (curY + cardH > H - 44) curY = Math.max(76, H - cardH - 44);
+            const cardY = curY;
+            curY += cardH + gapY;
+
+            const isEm = s.severity === "EMERGENCY";
+            const accent = isEm ? "#dc2626" : "#d97706";
+
+            // Draw crisp leader arrow from commune centroid -> left edge of callout card
+            const targetX = cardX - 2;
+            const targetY = cardY + cardH / 2;
+            ctx.save();
+            ctx.strokeStyle = accent;
+            ctx.lineWidth = 2.6;
+            ctx.beginPath();
+            ctx.moveTo(sx, sy);
+            // Smooth elbow connector
+            const midX = sx + (targetX - sx) * 0.58;
+            ctx.quadraticCurveTo(midX, sy, targetX, targetY);
+            ctx.stroke();
+
+            // Red anchor dot on commune
+            ctx.fillStyle = accent;
+            ctx.strokeStyle = "#ffffff";
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(sx, sy, 4.5, 0, Math.PI * 2);
+            ctx.fill(); ctx.stroke();
+
+            // Crisp arrowhead pointing at the callout card
+            const ang = Math.atan2(targetY - sy, targetX - midX);
+            const headLen = 11;
+            ctx.fillStyle = accent;
+            ctx.beginPath();
+            ctx.moveTo(targetX, targetY);
+            ctx.lineTo(targetX - headLen * Math.cos(ang - 0.42), targetY - headLen * Math.sin(ang - 0.42));
+            ctx.lineTo(targetX - headLen * Math.cos(ang + 0.42), targetY - headLen * Math.sin(ang + 0.42));
+            ctx.closePath();
+            ctx.fill();
+
+            // Dark-slate executive callout card (matching user's uploaded dark popup design!)
+            ctx.shadowColor = "rgba(15, 23, 42, 0.36)";
+            ctx.shadowBlur = 18;
+            ctx.shadowOffsetY = 6;
+            ctx.fillStyle = "rgba(15, 23, 42, 0.95)";
+            ctx.beginPath();
+            ctx.roundRect(cardX, cardY, cardW, cardH, 16);
+            ctx.fill();
+            ctx.restore();
+
+            ctx.strokeStyle = isEm ? "rgba(220, 38, 38, 0.85)" : "rgba(245, 158, 11, 0.85)";
+            ctx.lineWidth = 1.8;
+            ctx.beginPath();
+            ctx.roundRect(cardX, cardY, cardW, cardH, 16);
+            ctx.stroke();
+
+            // Card Header: Commune Name + LOSE • EMERGENCY pill
+            ctx.fillStyle = "#ffffff";
+            ctx.font = "800 12.5px Inter, system-ui, sans-serif";
+            ctx.textAlign = "left";
+            const cName = rc.comm.commune.length > 18 ? rc.comm.commune.slice(0, 17) + "…" : rc.comm.commune;
+            ctx.fillText(cName, cardX + 14, cardY + 23);
+
+            const pillTxt = isEm ? "LOSE • EMERGENCY" : "LOSE • CRITICAL";
+            ctx.font = "800 9px Inter, system-ui, sans-serif";
+            const pw = ctx.measureText(pillTxt).width + 14;
+            ctx.fillStyle = isEm ? "rgba(220, 38, 38, 0.25)" : "rgba(245, 158, 11, 0.25)";
+            ctx.strokeStyle = isEm ? "rgba(248, 113, 113, 0.65)" : "rgba(251, 191, 36, 0.65)";
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.roundRect(cardX + cardW - pw - 12, cardY + 10, pw, 18, 9);
+            ctx.fill(); ctx.stroke();
+            ctx.fillStyle = isEm ? "#fecaca" : "#fde68a";
+            ctx.textAlign = "center";
+            ctx.fillText(pillTxt, cardX + cardW - pw / 2 - 12, cardY + 22);
+
+            // Inner Location Box (Province · District / Villages · Outlets / GPS)
+            ctx.fillStyle = "rgba(255, 255, 255, 0.06)";
+            ctx.beginPath();
+            ctx.roundRect(cardX + 12, cardY + 34, cardW - 24, 52, 10);
+            ctx.fill();
+
+            ctx.textAlign = "left";
+            ctx.fillStyle = "#cbd5e1";
+            ctx.font = "600 10px Inter, system-ui, sans-serif";
+            ctx.fillText(`Province: ${s.province} · Dist: ${rc.comm.district}`.slice(0, 42), cardX + 20, cardY + 49);
+            ctx.fillText(`Villages: ${s.villages.slice(0, 2).join(", ")} • Outlets: ${s.count}`.slice(0, 42), cardX + 20, cardY + 64);
+            ctx.fillStyle = "#94a3b8";
+            ctx.font = "500 9.5px ui-monospace, monospace";
+            ctx.fillText(`GPS: ${rc.comm.label[1].toFixed(5)}, ${rc.comm.label[0].toFixed(5)}`, cardX + 20, cardY + 78);
+
+            // Product Movement Rows (Own vs Competitor)
+            prods.forEach((pl, pi) => {
+              const py = cardY + 104 + pi * 18;
+              ctx.textAlign = "left";
+              ctx.fillStyle = "#f1f5f9";
+              ctx.font = "700 10.5px Inter, system-ui, sans-serif";
+              ctx.fillText(`${pl.cmfb} vs ${pl.comp}`.slice(0, 30), cardX + 14, py);
+
+              ctx.textAlign = "right";
+              ctx.fillStyle = pl.own >= pl.compScore ? "#34d399" : "#f87171";
+              ctx.font = "900 11.5px Inter, system-ui, sans-serif";
+              ctx.fillText(`${pl.own} : ${pl.compScore}`, cardX + cardW - 14, py);
+            });
+          });
+        }
+      }
+
       if (!forceOfflineVector) {
         dashMapState.renderedPins = pins;
         dashMapState.renderedStations = stations;
@@ -2491,27 +2620,28 @@
       ctx.strokeStyle = "#cbd5e1"; ctx.lineWidth = 1.5;
       ctx.strokeRect(24, mapTop, mapW, mapH);
 
-      // 3. Built-in Bottom-Left Choropleth Color Scale Legend
-      const lx = 44, ly = mapTop + mapH - 68, lw = 350, lh = 50;
+      // 3. Built-in Bottom-Left 3-Tier Choropleth Legend
+      const lx = 44, ly = mapTop + mapH - 68, lw = 380, lh = 50;
       ctx.fillStyle = "rgba(255, 255, 255, 0.94)";
       ctx.strokeStyle = "#cbd5e1"; ctx.lineWidth = 1.2;
       ctx.beginPath(); ctx.roundRect(lx, ly, lw, lh, 12); ctx.fill(); ctx.stroke();
 
       ctx.fillStyle = "#475569"; ctx.font = "800 10px Inter, system-ui, sans-serif"; ctx.textAlign = "left";
-      ctx.fillText("COMMUNE MOVEMENT CHOROPLETH (OWN VS COMPETITOR)", lx + 14, ly + 18);
+      ctx.fillText("COMMUNE MOVEMENT STATUS (OWN VS COMPETITOR)", lx + 14, ly + 18);
 
-      const swatches = [
-        ["#dc2626", "<5"], ["#f87171", "5–7"], ["#fca5a5", "8–9"],
-        ["#34d399", "Win"], ["#008445", "Strong"]
+      const tiers = [
+        ["#dc2626", "Emergency (<5)"],
+        ["#f59e0b", "Critical (5–7)"],
+        ["#008445", "Normal (8–10)"]
       ];
-      ctx.fillStyle = "#b91c1c"; ctx.font = "800 10px Inter, system-ui, sans-serif";
-      ctx.fillText("LOSE", lx + 14, ly + 38);
-      swatches.forEach(([col], idx) => {
+      tiers.forEach(([col, txt], idx) => {
+        const tx = lx + 14 + idx * 120;
         ctx.fillStyle = col;
-        ctx.fillRect(lx + 52 + idx * 46 + (idx >= 3 ? 8 : 0), ly + 28, 42, 12);
+        ctx.fillRect(tx, ly + 28, 14, 10);
+        ctx.fillStyle = "#1e293b";
+        ctx.font = "700 10.5px Inter, system-ui, sans-serif";
+        ctx.fillText(txt, tx + 19, ly + 37);
       });
-      ctx.fillStyle = "#008445"; ctx.font = "800 10px Inter, system-ui, sans-serif";
-      ctx.fillText("WIN", lx + 298, ly + 38);
 
       out.toBlob((blob) => {
         if (!blob) return;

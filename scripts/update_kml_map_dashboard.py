@@ -326,22 +326,20 @@ NEW_VIEW_MAP_HTML = """    <!-- ==================== VIEW 4: INTERACTIVE WIN / L
           <div id="dash-product-cards" class="flex gap-2.5 overflow-x-auto pb-1.5 cmfb-scroll-strip snap-x"></div>
         </div>
 
-        <!-- 5. FULL-WIDTH 12-Col Executive Commune Choropleth Map (Win / Lose Share Removed!) -->
+        <!-- 5. FULL-WIDTH 12-Col Executive Commune Choropleth Map (3-Tier Scale + Non-Blocking Top 3 Emergency Callouts) -->
         <div class="cmfb-dash-card overflow-hidden">
           <div class="px-4 py-2.5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2 bg-white">
-            <div class="flex flex-wrap items-center gap-3 text-[11px] font-semibold text-slate-600">
+            <div class="flex flex-wrap items-center gap-3.5 text-[11px] font-semibold text-slate-600">
               <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-xs bg-[#dc2626] border border-slate-800/40"></span>Emergency Lose (&lt;5)</span>
-              <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-xs bg-[#f87171] border border-slate-800/40"></span>Critical Lose (5–7)</span>
-              <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-xs bg-[#fca5a5] border border-slate-800/40"></span>Mild Lose (8–9)</span>
-              <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-xs bg-[#34d399] border border-slate-800/40"></span>Win</span>
-              <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-xs bg-[#008445] border border-slate-800/40"></span>Strong Win</span>
+              <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-xs bg-[#f59e0b] border border-slate-800/40"></span>Critical Lose (5–7)</span>
+              <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-xs bg-[#008445] border border-slate-800/40"></span>Normal (8–10)</span>
               <span class="text-slate-200">|</span>
               <span class="inline-flex items-center gap-1.5">
                 <img id="dash-legend-dealer-logo" src="__DEALER_LOGO_URI__" alt="Dealer" class="w-4 h-4 rounded-full border border-slate-200 bg-white object-contain p-[1px]" />
                 <span>Dealer</span>
               </span>
             </div>
-            <span class="text-[10px] font-medium text-slate-400">Hover any Commune to inspect Province · District · Commune · Village · Movement</span>
+            <span class="text-[10px] font-medium text-slate-400">Top 3 Emergency communes pinned in open margin • Hover any commune for details</span>
           </div>
 
           <div id="dash-map-stage" class="relative w-full overflow-hidden bg-[#e5edf5] select-none" style="height: 76vh; min-height: 680px; max-height: 880px;">
@@ -365,7 +363,11 @@ NEW_VIEW_MAP_HTML = """    <!-- ==================== VIEW 4: INTERACTIVE WIN / L
               </label>
               <label class="inline-flex items-center gap-1.5 px-2 py-1 text-slate-700 cursor-pointer select-none hover:text-red-600">
                 <input type="checkbox" id="dash-opt-points" checked onchange="renderDashMap()" class="accent-red-600 rounded w-3.5 h-3.5 cursor-pointer" />
-                <span>Alert Points</span>
+                <span>Points</span>
+              </label>
+              <label class="inline-flex items-center gap-1.5 px-2 py-1 text-slate-700 cursor-pointer select-none hover:text-red-600">
+                <input type="checkbox" id="dash-opt-callouts" checked onchange="renderDashMap()" class="accent-red-600 rounded w-3.5 h-3.5 cursor-pointer" />
+                <span>Top 3 Notes</span>
               </label>
             </div>
 
@@ -380,18 +382,13 @@ NEW_VIEW_MAP_HTML = """    <!-- ==================== VIEW 4: INTERACTIVE WIN / L
                 class="w-8 h-8 rounded-xl text-xs font-bold text-slate-600 hover:bg-emerald-50 hover:text-emerald-700 transition-colors cursor-pointer flex items-center justify-center">◎</button>
             </div>
 
-            <!-- Floating Bottom-Left Diverging Choropleth Color Scale Bar -->
-            <div class="absolute bottom-3 left-3.5 bg-white/94 backdrop-blur-md px-3 py-2 rounded-2xl border border-slate-200/90 shadow-lg z-10">
-              <div class="text-[9px] font-extrabold uppercase tracking-wider text-slate-500 mb-1">Commune Movement Choropleth (Own vs Competitor)</div>
-              <div class="flex items-center gap-1 text-[9px] font-bold text-slate-600">
-                <span class="text-red-700">LOSE</span>
-                <span class="w-7 h-2.5 rounded-l-sm bg-[#dc2626]" title="Emergency (<5)"></span>
-                <span class="w-7 h-2.5 bg-[#f87171]" title="Critical (5–7)"></span>
-                <span class="w-7 h-2.5 bg-[#fca5a5]" title="Mild Lose (8–9)"></span>
-                <span class="w-px h-3 bg-slate-300 mx-0.5"></span>
-                <span class="w-7 h-2.5 bg-[#34d399]" title="Win"></span>
-                <span class="w-7 h-2.5 rounded-r-sm bg-[#008445]" title="Strong Win"></span>
-                <span style="color:#008445">WIN</span>
+            <!-- Floating Bottom-Left 3-Tier Choropleth Legend -->
+            <div class="absolute bottom-3 left-3.5 bg-white/94 backdrop-blur-md px-3.5 py-2 rounded-2xl border border-slate-200/90 shadow-lg z-10">
+              <div class="text-[9px] font-extrabold uppercase tracking-wider text-slate-500 mb-1.5">Commune Movement Status</div>
+              <div class="flex items-center gap-3 text-[10px] font-bold text-slate-700">
+                <span class="inline-flex items-center gap-1.5"><span class="w-3.5 h-2.5 rounded-xs bg-[#dc2626]"></span>Emergency (&lt;5)</span>
+                <span class="inline-flex items-center gap-1.5"><span class="w-3.5 h-2.5 rounded-xs bg-[#f59e0b]"></span>Critical (5–7)</span>
+                <span class="inline-flex items-center gap-1.5"><span class="w-3.5 h-2.5 rounded-xs bg-[#008445]"></span>Normal (8–10)</span>
               </div>
             </div>
 
@@ -1138,11 +1135,14 @@ NEW_MAP_DASHBOARD_JS_TEMPLATE = r"""    // ==================== VIEW 4: EXECUTIV
       const W = 1600, H = 1040;
       const spanX0 = Math.max(1e-5, Math.abs(lonToWorldX(maxLon, 0) - lonToWorldX(minLon, 0)));
       const spanY0 = Math.max(1e-5, Math.abs(latToWorldY(minLat, 0) - latToWorldY(maxLat, 0)));
-      const zx = Math.log2((W * 0.86) / spanX0);
-      const zy = Math.log2((H * 0.86) / spanY0);
-      dashMapState.centerLon = (minLon + maxLon) / 2;
+      // Leave clean right margin for the Top 3 Emergency Callout Cards so they never overlap points!
+      const zx = Math.log2((W * 0.62) / spanX0);
+      const zy = Math.log2((H * 0.84) / spanY0);
+      const fitZ = Math.max(7.0, Math.min(14.5, Math.min(zx, zy)));
+      const lonOffset = (dashMapState.dealers.size > 0 || dashMapState.provinces.size > 0) ? (maxLon - minLon) * 0.24 : 0;
+      dashMapState.centerLon = (minLon + maxLon) / 2 + lonOffset;
       dashMapState.centerLat = (minLat + maxLat) / 2;
-      dashMapState.zoomLevel = Math.max(7.0, Math.min(14.5, Math.min(zx, zy)));
+      dashMapState.zoomLevel = fitZ;
     }
 
     function dashMapZoom(deltaZ) {
@@ -1415,16 +1415,14 @@ NEW_MAP_DASHBOARD_JS_TEMPLATE = r"""    // ==================== VIEW 4: EXECUTIV
         const winPct = g.outlets.length ? Math.round((w / g.outlets.length) * 100) : 0;
         const severity = classifySeverity(finalOwn, finalComp);
 
-        // Diverging Choropleth Fill Color
+        // 3-Tier Choropleth Fill Color ONLY: Emergency (<5) Red | Critical (5-7) Amber | Normal (8-10) Emerald
         let fillColor;
-        if (status === "win") {
-          fillColor = winPct >= 70 ? "rgba(0, 132, 69, 0.78)" : "rgba(52, 211, 153, 0.70)";
+        if (severity === "EMERGENCY") {
+          fillColor = "rgba(220, 38, 38, 0.84)";   // Emergency Lose (<5) Red
+        } else if (severity === "CRITICAL") {
+          fillColor = "rgba(245, 158, 11, 0.72)";  // Critical Lose (5-7) Amber
         } else {
-          fillColor = finalOwn < 5
-            ? "rgba(220, 38, 38, 0.84)"   // Emergency (<5) Intense Crimson
-            : (finalOwn <= 7
-              ? "rgba(248, 113, 113, 0.76)" // Critical (5-7) Coral Red
-              : "rgba(252, 165, 165, 0.70)"); // Mild Lose (8-9) Soft Rose
+          fillColor = "rgba(0, 132, 69, 0.72)";    // Normal (8-10) CMFB Emerald
         }
 
         result.set(key, {
@@ -1664,9 +1662,9 @@ NEW_MAP_DASHBOARD_JS_TEMPLATE = r"""    // ==================== VIEW 4: EXECUTIV
             }
           }
         }
-        // Soften bright OSM street tiles slightly so our choropleth colors pop just like the reference image!
+        // Soften bright OSM street tiles slightly so 3-tier choropleth colors & callouts pop cleanly
         if (isStreet && tilesDrawn > 0) {
-          ctx.fillStyle = "rgba(255, 255, 255, 0.28)";
+          ctx.fillStyle = "rgba(255, 255, 255, 0.36)";
           ctx.fillRect(0, 0, W, H);
         }
       }
@@ -1874,6 +1872,137 @@ NEW_MAP_DASHBOARD_JS_TEMPLATE = r"""    // ==================== VIEW 4: EXECUTIV
         });
       }
 
+      // 6. Top 3 Worst Losing (Emergency) Commune Callout Notes Placed in Open Right Margin with Red Arrows (Never Blocking Map Points!)
+      const showCallouts = document.getElementById("dash-opt-callouts")?.checked ?? true;
+      if (showCallouts && renderedCommunes.length > 0) {
+        const losingComms = renderedCommunes
+          .filter(rc => rc.stats.status === "lose" && (rc.stats.severity === "EMERGENCY" || rc.stats.severity === "CRITICAL"))
+          .sort((a, b) => a.stats.finalOwn - b.stats.finalOwn || (a.stats.severity === "EMERGENCY" ? -1 : 1) || b.stats.count - a.stats.count)
+          .slice(0, 3);
+
+        if (losingComms.length > 0) {
+          // Sort top-to-bottom by screen Y so red arrows never cross each other!
+          const items = losingComms.map(rc => {
+            const [sx, sy] = proj(rc.comm.label[0], rc.comm.label[1]);
+            return { rc, sx, sy };
+          }).sort((a, b) => a.sy - b.sy);
+
+          const cardW = 288;
+          const cardX = W - cardW - 62; // Clean right margin (clear of zoom buttons & territory center)
+          const gapY = 14;
+          let curY = 82;
+
+          items.forEach(({ rc, sx, sy }) => {
+            const s = rc.stats;
+            const prods = s.prodLines.slice(0, 3);
+            const cardH = 104 + prods.length * 18;
+            if (curY + cardH > H - 44) curY = Math.max(76, H - cardH - 44);
+            const cardY = curY;
+            curY += cardH + gapY;
+
+            const isEm = s.severity === "EMERGENCY";
+            const accent = isEm ? "#dc2626" : "#d97706";
+
+            // Draw crisp leader arrow from commune centroid -> left edge of callout card
+            const targetX = cardX - 2;
+            const targetY = cardY + cardH / 2;
+            ctx.save();
+            ctx.strokeStyle = accent;
+            ctx.lineWidth = 2.6;
+            ctx.beginPath();
+            ctx.moveTo(sx, sy);
+            // Smooth elbow connector
+            const midX = sx + (targetX - sx) * 0.58;
+            ctx.quadraticCurveTo(midX, sy, targetX, targetY);
+            ctx.stroke();
+
+            // Red anchor dot on commune
+            ctx.fillStyle = accent;
+            ctx.strokeStyle = "#ffffff";
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(sx, sy, 4.5, 0, Math.PI * 2);
+            ctx.fill(); ctx.stroke();
+
+            // Crisp arrowhead pointing at the callout card
+            const ang = Math.atan2(targetY - sy, targetX - midX);
+            const headLen = 11;
+            ctx.fillStyle = accent;
+            ctx.beginPath();
+            ctx.moveTo(targetX, targetY);
+            ctx.lineTo(targetX - headLen * Math.cos(ang - 0.42), targetY - headLen * Math.sin(ang - 0.42));
+            ctx.lineTo(targetX - headLen * Math.cos(ang + 0.42), targetY - headLen * Math.sin(ang + 0.42));
+            ctx.closePath();
+            ctx.fill();
+
+            // Dark-slate executive callout card (matching user's uploaded dark popup design!)
+            ctx.shadowColor = "rgba(15, 23, 42, 0.36)";
+            ctx.shadowBlur = 18;
+            ctx.shadowOffsetY = 6;
+            ctx.fillStyle = "rgba(15, 23, 42, 0.95)";
+            ctx.beginPath();
+            ctx.roundRect(cardX, cardY, cardW, cardH, 16);
+            ctx.fill();
+            ctx.restore();
+
+            ctx.strokeStyle = isEm ? "rgba(220, 38, 38, 0.85)" : "rgba(245, 158, 11, 0.85)";
+            ctx.lineWidth = 1.8;
+            ctx.beginPath();
+            ctx.roundRect(cardX, cardY, cardW, cardH, 16);
+            ctx.stroke();
+
+            // Card Header: Commune Name + LOSE • EMERGENCY pill
+            ctx.fillStyle = "#ffffff";
+            ctx.font = "800 12.5px Inter, system-ui, sans-serif";
+            ctx.textAlign = "left";
+            const cName = rc.comm.commune.length > 18 ? rc.comm.commune.slice(0, 17) + "…" : rc.comm.commune;
+            ctx.fillText(cName, cardX + 14, cardY + 23);
+
+            const pillTxt = isEm ? "LOSE • EMERGENCY" : "LOSE • CRITICAL";
+            ctx.font = "800 9px Inter, system-ui, sans-serif";
+            const pw = ctx.measureText(pillTxt).width + 14;
+            ctx.fillStyle = isEm ? "rgba(220, 38, 38, 0.25)" : "rgba(245, 158, 11, 0.25)";
+            ctx.strokeStyle = isEm ? "rgba(248, 113, 113, 0.65)" : "rgba(251, 191, 36, 0.65)";
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.roundRect(cardX + cardW - pw - 12, cardY + 10, pw, 18, 9);
+            ctx.fill(); ctx.stroke();
+            ctx.fillStyle = isEm ? "#fecaca" : "#fde68a";
+            ctx.textAlign = "center";
+            ctx.fillText(pillTxt, cardX + cardW - pw / 2 - 12, cardY + 22);
+
+            // Inner Location Box (Province · District / Villages · Outlets / GPS)
+            ctx.fillStyle = "rgba(255, 255, 255, 0.06)";
+            ctx.beginPath();
+            ctx.roundRect(cardX + 12, cardY + 34, cardW - 24, 52, 10);
+            ctx.fill();
+
+            ctx.textAlign = "left";
+            ctx.fillStyle = "#cbd5e1";
+            ctx.font = "600 10px Inter, system-ui, sans-serif";
+            ctx.fillText(`Province: ${s.province} · Dist: ${rc.comm.district}`.slice(0, 42), cardX + 20, cardY + 49);
+            ctx.fillText(`Villages: ${s.villages.slice(0, 2).join(", ")} • Outlets: ${s.count}`.slice(0, 42), cardX + 20, cardY + 64);
+            ctx.fillStyle = "#94a3b8";
+            ctx.font = "500 9.5px ui-monospace, monospace";
+            ctx.fillText(`GPS: ${rc.comm.label[1].toFixed(5)}, ${rc.comm.label[0].toFixed(5)}`, cardX + 20, cardY + 78);
+
+            // Product Movement Rows (Own vs Competitor)
+            prods.forEach((pl, pi) => {
+              const py = cardY + 104 + pi * 18;
+              ctx.textAlign = "left";
+              ctx.fillStyle = "#f1f5f9";
+              ctx.font = "700 10.5px Inter, system-ui, sans-serif";
+              ctx.fillText(`${pl.cmfb} vs ${pl.comp}`.slice(0, 30), cardX + 14, py);
+
+              ctx.textAlign = "right";
+              ctx.fillStyle = pl.own >= pl.compScore ? "#34d399" : "#f87171";
+              ctx.font = "900 11.5px Inter, system-ui, sans-serif";
+              ctx.fillText(`${pl.own} : ${pl.compScore}`, cardX + cardW - 14, py);
+            });
+          });
+        }
+      }
+
       if (!forceOfflineVector) {
         dashMapState.renderedPins = pins;
         dashMapState.renderedStations = stations;
@@ -1950,27 +2079,28 @@ NEW_MAP_DASHBOARD_JS_TEMPLATE = r"""    // ==================== VIEW 4: EXECUTIV
       ctx.strokeStyle = "#cbd5e1"; ctx.lineWidth = 1.5;
       ctx.strokeRect(24, mapTop, mapW, mapH);
 
-      // 3. Built-in Bottom-Left Choropleth Color Scale Legend
-      const lx = 44, ly = mapTop + mapH - 68, lw = 350, lh = 50;
+      // 3. Built-in Bottom-Left 3-Tier Choropleth Legend
+      const lx = 44, ly = mapTop + mapH - 68, lw = 380, lh = 50;
       ctx.fillStyle = "rgba(255, 255, 255, 0.94)";
       ctx.strokeStyle = "#cbd5e1"; ctx.lineWidth = 1.2;
       ctx.beginPath(); ctx.roundRect(lx, ly, lw, lh, 12); ctx.fill(); ctx.stroke();
 
       ctx.fillStyle = "#475569"; ctx.font = "800 10px Inter, system-ui, sans-serif"; ctx.textAlign = "left";
-      ctx.fillText("COMMUNE MOVEMENT CHOROPLETH (OWN VS COMPETITOR)", lx + 14, ly + 18);
+      ctx.fillText("COMMUNE MOVEMENT STATUS (OWN VS COMPETITOR)", lx + 14, ly + 18);
 
-      const swatches = [
-        ["#dc2626", "<5"], ["#f87171", "5–7"], ["#fca5a5", "8–9"],
-        ["#34d399", "Win"], ["#008445", "Strong"]
+      const tiers = [
+        ["#dc2626", "Emergency (<5)"],
+        ["#f59e0b", "Critical (5–7)"],
+        ["#008445", "Normal (8–10)"]
       ];
-      ctx.fillStyle = "#b91c1c"; ctx.font = "800 10px Inter, system-ui, sans-serif";
-      ctx.fillText("LOSE", lx + 14, ly + 38);
-      swatches.forEach(([col], idx) => {
+      tiers.forEach(([col, txt], idx) => {
+        const tx = lx + 14 + idx * 120;
         ctx.fillStyle = col;
-        ctx.fillRect(lx + 52 + idx * 46 + (idx >= 3 ? 8 : 0), ly + 28, 42, 12);
+        ctx.fillRect(tx, ly + 28, 14, 10);
+        ctx.fillStyle = "#1e293b";
+        ctx.font = "700 10.5px Inter, system-ui, sans-serif";
+        ctx.fillText(txt, tx + 19, ly + 37);
       });
-      ctx.fillStyle = "#008445"; ctx.font = "800 10px Inter, system-ui, sans-serif";
-      ctx.fillText("WIN", lx + 298, ly + 38);
 
       out.toBlob((blob) => {
         if (!blob) return;
