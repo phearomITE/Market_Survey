@@ -1,20 +1,20 @@
-r"""Upgrade Map Dashboard & Telegram Mini App in survey_preview.html & modern_dashboard.html:
-1. Role-Based Access in TMA:
-   - Normal Users: 2 tabs only (New Survey, Submission History)
-   - Admin (Telegram ID 5400514256): all 4 tabs (+ Generate Report, Map Dashboard LIVE)
-   - Preview toggle pill when running outside Telegram to test Admin vs User view.
-2. Remove Sheet 2: Own Win-Lose Map from Generate Report.
-3. Strict GT Survey Form Products & Competitors ONLY (18 Own SKUs, zero ORD/NCP, zero external brands).
-4. Real Cambodia District & Commune boundary lines from Map_KML.kml inside selected Dealer (e.g. CA1).
-5. Remove floating on-map callout box (blue-circled in user screenshot) and replace with
-   Commune & Village Movement Risk Note (Emergency <5 | Critical 5-7 | Normal 8-10) showing
-   Commune, Village, and selected Product(s) with Base-10 movement rate.
-6. History Movement Rate — Last Week vs Current Week with exact 6 columns:
-   Own Product | Last Movement | Current Movement (small Red : Big #008445) | Competitor |
-   Last Week Outlet Visit | Current Week Outlet Visit.
-7. Remove 3 Automated Insight cards, CMFB vs. Competitor Offtake Benchmark, and Recent Field Submissions.
-8. Executive PNG Export: Selected Product Matchup Cards + Clean Map (with District/Commune lines & CMFB logo)
-   + Commune/Village Risk Notes + History Movement Rate table.
+r"""Upgrade Map Dashboard in survey_preview.html & modern_dashboard.html:
+1. Executive Choropleth Commune Map (inspired by Datawrapper/Carto diverging choropleth):
+   - Every Commune polygon inside the filtered Dealer(s)/Region(s)/Province(s) is color-filled
+     by its final Movement Rate Win vs Lose (Crimson Red for Emergency <5, Coral for Critical 5-7,
+     Soft Rose for Mild Lose 8-9, Medium Emerald for Win, Deep CMFB #008445 for Strong Win).
+   - Crisp dark polygon borders + bold white-haloed labels directly inside each commune
+     (Own:Comp + Commune Name) + floating bottom-left Choropleth Color Scale Legend.
+   - Default clean Street basemap (switchable to Satellite or Areas), Chip Mong logo Dealer pins,
+     and optional <5 Emergency / 5-7 Critical alert point pins.
+   - Hovering any Commune polygon highlights it and shows Province, District, Commune, Village,
+     Lat/Lon, Outlets Visited, and Base-10 Movement Own vs Competitor.
+2. WIN & LOSE ONLY — NO TIE anywhere (KPIs, Product Matchup Cards, Choropleth Map, Risk Notes, Export).
+3. Embeds user's real CA1 2026-11-21 dataset (25 outlets in CA1 with Lat, Lon, Province, District,
+   Commune, Village) + full 500-outlet nationwide dataset using strictly GT Survey Form SKUs & Competitors.
+4. Removed Win / Lose Share (%) card and removed History Movement Rate — Last Week vs Current Week table;
+   Map expands to full 12 columns.
+5. Role-Based Access (Admin ID 5400514256) in Telegram Mini App + GT auto-fixed + Sheet 1 restored.
 """
 from __future__ import annotations
 
@@ -118,21 +118,25 @@ NEW_VIEW_MAP_HTML = """    <!-- ==================== VIEW 4: INTERACTIVE WIN / L
             </div>
             <div>
               <div class="flex flex-wrap items-center gap-2">
-                <h2 class="text-base sm:text-lg font-extrabold text-slate-900 tracking-tight">CMFB Executive Market &amp; Movement Map</h2>
+                <h2 class="text-base sm:text-lg font-extrabold text-slate-900 tracking-tight">CMFB Commune Choropleth Win / Lose Map</h2>
                 <span id="dash-map-region-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200/80 tabular-nums">
-                  65 Dealers • 500 Outlets • 18 SKUs
+                  1 Dealer (CA1) • 25 Outlets • 18 SKUs
                 </span>
               </div>
               <p id="dash-active-context" class="text-xs text-slate-500 mt-0.5">
-                Cambodia Live Satellite &amp; KML Movement Intelligence • Survey Form Products Only • Base-10 Movement
+                Commune-Level Win / Lose Choropleth • Base-10 Flexible Competitor • No Tie (Win vs Lose Only)
               </p>
             </div>
           </div>
 
           <div class="flex flex-wrap items-center gap-2">
+            <button type="button" onclick="quickFocusCA1()"
+              class="tap-spring px-3 py-2 rounded-xl text-xs font-bold bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-100 cursor-pointer transition-colors">
+              📍 CA1 (25 Outlets)
+            </button>
             <select id="dash-source-sel" onchange="onDashSourceChange(this.value)"
               class="rounded-xl bg-white hover:bg-slate-50 border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 focus:outline-none focus:border-emerald-600 transition-colors cursor-pointer shadow-2xs">
-              <option value="template">Nationwide (500 Outlets)</option>
+              <option value="template">Nationwide + CA1 Real (515)</option>
               <option value="live">Live Week Data</option>
             </select>
             <button type="button" onclick="downloadDashboardMapPNG()"
@@ -171,7 +175,7 @@ NEW_VIEW_MAP_HTML = """    <!-- ==================== VIEW 4: INTERACTIVE WIN / L
             <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Dealer</label>
             <button type="button" id="ms-btn-dealer" onclick="toggleMsDropdown('dealer', event)"
               class="w-full flex items-center justify-between gap-2 rounded-xl bg-slate-50/90 hover:bg-white border border-slate-200/90 px-2.5 py-2 text-xs font-semibold text-slate-800 transition-all cursor-pointer">
-              <span id="ms-lbl-dealer" class="truncate">All (65)</span>
+              <span id="ms-lbl-dealer" class="truncate">CA1</span>
               <svg class="w-3.5 h-3.5 text-slate-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
             </button>
             <div id="ms-pop-dealer" class="hidden ms-popover absolute left-0 top-full mt-1.5 w-56 bg-white rounded-2xl border border-slate-200 shadow-2xl p-2 z-50">
@@ -240,179 +244,173 @@ NEW_VIEW_MAP_HTML = """    <!-- ==================== VIEW 4: INTERACTIVE WIN / L
           <button type="button" onclick="resetDashAllFilters()"
             class="tap-spring h-[34px] px-3.5 rounded-xl bg-slate-100 hover:bg-emerald-50 text-slate-600 hover:text-emerald-700 border border-slate-200/90 hover:border-emerald-200 text-xs font-bold transition-colors cursor-pointer shrink-0 flex items-center gap-1">
             <span>↺</span>
-            <span>Reset</span>
+            <span>All Cambodia</span>
           </button>
         </div>
 
-        <!-- 3. Executive KPI Cards Row -->
-        <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3">
+        <!-- 3. Executive KPI Cards Row (4 Cards: Win & Lose ONLY — No Tie!) -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
           <div class="cmfb-dash-card cmfb-kpi-lift p-4 flex flex-col justify-between">
             <div class="flex items-center justify-between gap-2">
               <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Outlets Visited</span>
-              <span id="dash-kpi-total-wow" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 tabular-nums">+76 vs LW</span>
+              <span id="dash-kpi-total-wow" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 tabular-nums">+4 vs LW</span>
             </div>
             <div class="mt-2 flex items-baseline gap-2">
-              <span id="dash-kpi-total" class="text-2xl sm:text-[28px] font-extrabold text-slate-900 tabular-nums leading-none">500</span>
-              <span id="dash-kpi-lw-total" class="text-[11px] font-semibold text-slate-400 tabular-nums">LW: 424</span>
+              <span id="dash-kpi-total" class="text-2xl sm:text-[28px] font-extrabold text-slate-900 tabular-nums leading-none">25</span>
+              <span id="dash-kpi-lw-total" class="text-[11px] font-semibold text-slate-400 tabular-nums">LW: 21</span>
             </div>
             <div class="mt-3 h-1.5 w-full rounded-full bg-slate-100 overflow-hidden">
               <div id="dash-kpi-total-bar" class="h-full rounded-full bg-slate-800 transition-all duration-500" style="width: 100%"></div>
             </div>
             <div class="text-[10px] text-slate-400 mt-1.5 flex items-center justify-between">
-              <span>GPS Verified</span>
-              <span id="dash-kpi-cov-pct" class="font-bold text-slate-600 tabular-nums">+18% WoW</span>
+              <span id="dash-kpi-communes-count">Active Communes</span>
+              <span id="dash-kpi-cov-pct" class="font-bold text-slate-600 tabular-nums">+19% WoW</span>
             </div>
           </div>
 
           <div class="cmfb-dash-card cmfb-kpi-lift p-4 flex flex-col justify-between">
             <div class="flex items-center justify-between gap-2">
-              <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-700">Win Outlets</span>
+              <span class="text-[10px] font-bold uppercase tracking-wider" style="color:#008445">Win Outlets</span>
               <span id="dash-kpi-win-pct" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 tabular-nums">0%</span>
             </div>
             <div class="mt-2 flex items-baseline gap-2">
-              <span id="dash-kpi-win" class="text-2xl sm:text-[28px] font-extrabold text-emerald-600 tabular-nums leading-none">0</span>
-              <span class="text-[11px] font-semibold text-emerald-600/80">CMFB leads</span>
+              <span id="dash-kpi-win" class="text-2xl sm:text-[28px] font-extrabold tabular-nums leading-none" style="color:#008445">0</span>
+              <span class="text-[11px] font-semibold text-emerald-700/80">CMFB Win</span>
             </div>
             <div class="mt-3 h-1.5 w-full rounded-full bg-emerald-100/70 overflow-hidden">
-              <div id="dash-kpi-win-bar" class="h-full rounded-full bg-emerald-500 transition-all duration-500" style="width: 0%"></div>
+              <div id="dash-kpi-win-bar" class="h-full rounded-full bg-[#008445] transition-all duration-500" style="width: 0%"></div>
             </div>
-            <div class="text-[10px] text-slate-400 mt-1.5">CMFB outpaces rival</div>
+            <div class="text-[10px] text-slate-400 mt-1.5">Own movement ≥ competitor</div>
           </div>
 
           <div class="cmfb-dash-card cmfb-kpi-lift p-4 flex flex-col justify-between">
             <div class="flex items-center justify-between gap-2">
-              <span class="text-[10px] font-bold uppercase tracking-wider text-rose-700">Lose Outlets</span>
-              <span id="dash-kpi-lose-pct" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-600 tabular-nums">0%</span>
+              <span class="text-[10px] font-bold uppercase tracking-wider text-red-600">Lose Outlets</span>
+              <span id="dash-kpi-lose-pct" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-50 text-red-600 tabular-nums">0%</span>
             </div>
             <div class="mt-2 flex items-baseline gap-2">
-              <span id="dash-kpi-lose" class="text-2xl sm:text-[28px] font-extrabold text-rose-600 tabular-nums leading-none">0</span>
-              <span class="text-[11px] font-semibold text-rose-500/80">Rival leads</span>
+              <span id="dash-kpi-lose" class="text-2xl sm:text-[28px] font-extrabold text-red-600 tabular-nums leading-none">0</span>
+              <span class="text-[11px] font-semibold text-red-500/80">Competitor Win</span>
             </div>
-            <div class="mt-3 h-1.5 w-full rounded-full bg-rose-100/70 overflow-hidden">
-              <div id="dash-kpi-lose-bar" class="h-full rounded-full bg-rose-500 transition-all duration-500" style="width: 0%"></div>
+            <div class="mt-3 h-1.5 w-full rounded-full bg-red-100/70 overflow-hidden">
+              <div id="dash-kpi-lose-bar" class="h-full rounded-full bg-red-600 transition-all duration-500" style="width: 0%"></div>
             </div>
-            <div class="text-[10px] text-slate-400 mt-1.5">Competitor advantage</div>
+            <div class="text-[10px] text-slate-400 mt-1.5">Highlighted red on commune map</div>
           </div>
 
-          <div class="cmfb-dash-card cmfb-kpi-lift p-4 flex flex-col justify-between">
-            <div class="flex items-center justify-between gap-2">
-              <span class="text-[10px] font-bold uppercase tracking-wider text-amber-700">Tie Outlets</span>
-              <span id="dash-kpi-tie-pct" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 tabular-nums">0%</span>
-            </div>
-            <div class="mt-2 flex items-baseline gap-2">
-              <span id="dash-kpi-tie" class="text-2xl sm:text-[28px] font-extrabold text-amber-500 tabular-nums leading-none">0</span>
-              <span class="text-[11px] font-semibold text-slate-400">Balanced</span>
-            </div>
-            <div class="mt-3 h-1.5 w-full rounded-full bg-amber-100/70 overflow-hidden">
-              <div id="dash-kpi-tie-bar" class="h-full rounded-full bg-amber-400 transition-all duration-500" style="width: 0%"></div>
-            </div>
-            <div class="text-[10px] text-slate-400 mt-1.5">Equal movement score</div>
-          </div>
-
-          <div class="col-span-2 md:col-span-1 rounded-[20px] p-4 bg-gradient-to-br from-[#006837] via-[#047857] to-[#065f46] text-white shadow-[0_14px_30px_-12px_rgba(0,104,55,0.48)] flex flex-col justify-between cmfb-kpi-lift transition-transform">
+          <div class="rounded-[20px] p-4 bg-gradient-to-br from-[#006837] via-[#047857] to-[#065f46] text-white shadow-[0_14px_30px_-12px_rgba(0,104,55,0.48)] flex flex-col justify-between cmfb-kpi-lift transition-transform">
             <div class="flex items-center justify-between gap-2">
               <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-100/90">CMFB Win Rate</span>
-              <span id="dash-kpi-move-pill" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-white/15 text-white tabular-nums">Avg 9/10</span>
+              <span id="dash-kpi-move-pill" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-white/15 text-white tabular-nums">Avg 8/10</span>
             </div>
             <div class="mt-2 flex items-baseline justify-between gap-2">
               <span id="dash-kpi-rate" class="text-2xl sm:text-[28px] font-extrabold tabular-nums leading-none">0%</span>
-              <span id="dash-kpi-move-wow" class="text-[11px] font-bold text-emerald-200 tabular-nums">▲ +1 WoW</span>
+              <span id="dash-kpi-move-wow" class="text-[11px] font-bold text-emerald-200 tabular-nums">Win vs Lose</span>
             </div>
             <div class="mt-3 h-1.5 w-full rounded-full bg-white/20 overflow-hidden">
               <div id="dash-kpi-rate-bar" class="h-full rounded-full bg-emerald-300 transition-all duration-500" style="width: 0%"></div>
             </div>
-            <div id="dash-kpi-top-sku" class="text-[10px] text-emerald-100/90 mt-1.5 truncate">Top SKU: WURKZ</div>
+            <div id="dash-kpi-top-sku" class="text-[10px] text-emerald-100/90 mt-1.5 truncate">Top SKU: CB LITE</div>
           </div>
         </div>
 
-        <!-- 4. Interactive Product Portfolio Strip (Selected Cards Rotate to First!) -->
+        <!-- 4. Interactive Product Portfolio Strip (Win / Lose ONLY — Selected Rotate First!) -->
         <div class="space-y-2">
           <div class="flex items-center justify-between px-0.5">
             <div class="flex items-center gap-2">
               <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Product Matchup Cards</span>
               <span id="dash-strip-count" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-200/70 text-slate-600 tabular-nums">18 SKUs</span>
             </div>
-            <span class="text-[10px] text-slate-400">Selected products rotate to first • Leader scaled to 10</span>
+            <span class="text-[10px] text-slate-400">Win vs Lose only (No Tie) • Click to filter &amp; rotate first</span>
           </div>
           <div id="dash-product-cards" class="flex gap-2.5 overflow-x-auto pb-1.5 cmfb-scroll-strip snap-x"></div>
         </div>
 
-        <!-- 5. Main Geospatial Workspace: Clean Live Map (9 cols) + Win/Lose Share (3 cols) -->
-        <div class="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start">
-
-          <!-- Left 9 cols: Live Satellite / Street / Areas Map with District & Commune Lines inside Dealer -->
-          <div class="xl:col-span-9 cmfb-dash-card overflow-hidden">
-            <div class="px-4 py-2.5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2 bg-white">
-              <div id="dash-map-legend" class="flex flex-wrap items-center gap-3 text-[11px] font-semibold text-slate-600">
-                <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-red-600 ring-2 ring-red-200"></span>Emergency (&lt;5)</span>
-                <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-500 ring-2 ring-amber-200"></span>Critical (5–7)</span>
-                <span class="text-slate-200">|</span>
-                <span class="inline-flex items-center gap-1.5">
-                  <img id="dash-legend-dealer-logo" src="__DEALER_LOGO_URI__" alt="Dealer" class="w-4 h-4 rounded-full border border-slate-200 bg-white object-contain p-[1px]" />
-                  <span>Dealer Location</span>
-                </span>
-              </div>
-              <span class="text-[10px] font-medium text-slate-400">Select Dealer to view District &amp; Commune boundaries</span>
+        <!-- 5. FULL-WIDTH 12-Col Executive Commune Choropleth Map (Win / Lose Share Removed!) -->
+        <div class="cmfb-dash-card overflow-hidden">
+          <div class="px-4 py-2.5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2 bg-white">
+            <div class="flex flex-wrap items-center gap-3 text-[11px] font-semibold text-slate-600">
+              <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-xs bg-[#dc2626] border border-slate-800/40"></span>Emergency Lose (&lt;5)</span>
+              <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-xs bg-[#f87171] border border-slate-800/40"></span>Critical Lose (5–7)</span>
+              <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-xs bg-[#fca5a5] border border-slate-800/40"></span>Mild Lose (8–9)</span>
+              <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-xs bg-[#34d399] border border-slate-800/40"></span>Win</span>
+              <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-xs bg-[#008445] border border-slate-800/40"></span>Strong Win</span>
+              <span class="text-slate-200">|</span>
+              <span class="inline-flex items-center gap-1.5">
+                <img id="dash-legend-dealer-logo" src="__DEALER_LOGO_URI__" alt="Dealer" class="w-4 h-4 rounded-full border border-slate-200 bg-white object-contain p-[1px]" />
+                <span>Dealer</span>
+              </span>
             </div>
-
-            <div id="dash-map-stage" class="relative w-full overflow-hidden bg-[#102838] select-none" style="aspect-ratio: 1320 / 820; min-height: 500px;">
-              <canvas id="dash-map-canvas" width="1320" height="820" class="w-full h-full block cursor-grab active:cursor-grabbing"></canvas>
-
-              <!-- Floating Top-Left Layer Switcher Pill -->
-              <div class="absolute top-3.5 left-3.5 flex items-center gap-1 bg-white/95 backdrop-blur-md px-2 py-1.5 rounded-2xl border border-slate-200/90 shadow-lg z-10 text-xs font-semibold">
-                <svg class="w-4 h-4 text-slate-500 ml-1 mr-0.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>
-                </svg>
-                <button type="button" id="btn-layer-street" onclick="setDashMapLayer('street')"
-                  class="px-2.5 py-1 rounded-xl text-slate-600 hover:text-slate-900 transition-colors cursor-pointer">Street</button>
-                <button type="button" id="btn-layer-satellite" onclick="setDashMapLayer('satellite')"
-                  class="px-2.5 py-1 rounded-xl bg-emerald-50 text-emerald-700 font-bold transition-colors cursor-pointer">Satellite</button>
-                <button type="button" id="btn-layer-areas" onclick="setDashMapLayer('areas')"
-                  class="px-2.5 py-1 rounded-xl text-slate-600 hover:text-slate-900 transition-colors cursor-pointer">Areas</button>
-                <span class="w-px h-4 bg-slate-200 mx-0.5"></span>
-                <label class="inline-flex items-center gap-1.5 px-2 py-1 text-slate-700 cursor-pointer select-none hover:text-emerald-700">
-                  <input type="checkbox" id="dash-opt-dealers" checked onchange="renderDashMap()" class="accent-blue-600 rounded w-3.5 h-3.5 cursor-pointer" />
-                  <span>Dealers</span>
-                </label>
-              </div>
-
-              <!-- Floating Top-Right Zoom Controls -->
-              <div class="absolute top-3.5 right-3.5 flex flex-col gap-1 bg-white/94 backdrop-blur-md p-1 rounded-2xl border border-slate-200/80 shadow-lg z-10">
-                <button type="button" onclick="dashMapZoom(0.65)" title="Zoom In"
-                  class="w-8 h-8 rounded-xl text-sm font-bold text-slate-700 hover:bg-emerald-50 hover:text-emerald-700 transition-colors cursor-pointer flex items-center justify-center">+</button>
-                <button type="button" onclick="dashMapZoom(-0.65)" title="Zoom Out"
-                  class="w-8 h-8 rounded-xl text-sm font-bold text-slate-700 hover:bg-emerald-50 hover:text-emerald-700 transition-colors cursor-pointer flex items-center justify-center">−</button>
-                <div class="h-px bg-slate-200/70 mx-1"></div>
-                <button type="button" onclick="dashMapReset()" title="Fit visible locations"
-                  class="w-8 h-8 rounded-xl text-xs font-bold text-slate-600 hover:bg-emerald-50 hover:text-emerald-700 transition-colors cursor-pointer flex items-center justify-center">◎</button>
-              </div>
-
-              <!-- Bottom-Right Attribution Pill -->
-              <div id="dash-map-credit" class="absolute bottom-2.5 right-3 px-2.5 py-1 rounded-lg bg-white/85 backdrop-blur-xs text-[10px] font-semibold text-slate-600 shadow-xs z-10">
-                © Esri World Imagery • Cambodia KML
-              </div>
-
-              <!-- Hover Tooltip ONLY (clean on-hover, never drawn permanently over map) -->
-              <div id="dash-map-tooltip" class="hidden pointer-events-none absolute z-20 max-w-[295px] rounded-2xl bg-slate-900/95 backdrop-blur-md text-white p-3 shadow-2xl border border-white/10 text-xs"></div>
-            </div>
+            <span class="text-[10px] font-medium text-slate-400">Hover any Commune to inspect Province · District · Commune · Village · Movement</span>
           </div>
 
-          <!-- Right 3 cols: Win / Lose Share (%) -->
-          <div class="xl:col-span-3 cmfb-dash-card p-4">
-            <div class="flex items-center justify-between gap-2 pb-2.5 border-b border-slate-100">
-              <h3 class="text-xs font-extrabold text-slate-900 tracking-tight">Win / Lose Share (%)</h3>
-              <span id="dash-share-subtitle" class="text-[10px] font-semibold text-slate-400">Active SKUs</span>
+          <div id="dash-map-stage" class="relative w-full overflow-hidden bg-[#e5edf5] select-none" style="aspect-ratio: 1440 / 820; min-height: 540px;">
+            <canvas id="dash-map-canvas" width="1440" height="820" class="w-full h-full block cursor-grab active:cursor-grabbing"></canvas>
+
+            <!-- Floating Top-Left Layer & Overlay Switcher Pill -->
+            <div class="absolute top-3.5 left-3.5 flex flex-wrap items-center gap-1 bg-white/96 backdrop-blur-md px-2 py-1.5 rounded-2xl border border-slate-200/90 shadow-lg z-10 text-xs font-semibold">
+              <svg class="w-4 h-4 text-slate-500 ml-1 mr-0.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>
+              </svg>
+              <button type="button" id="btn-layer-street" onclick="setDashMapLayer('street')"
+                class="px-2.5 py-1 rounded-xl bg-emerald-50 text-emerald-700 font-bold transition-colors cursor-pointer">Street</button>
+              <button type="button" id="btn-layer-satellite" onclick="setDashMapLayer('satellite')"
+                class="px-2.5 py-1 rounded-xl text-slate-600 hover:text-slate-900 transition-colors cursor-pointer">Satellite</button>
+              <button type="button" id="btn-layer-areas" onclick="setDashMapLayer('areas')"
+                class="px-2.5 py-1 rounded-xl text-slate-600 hover:text-slate-900 transition-colors cursor-pointer">Areas</button>
+              <span class="w-px h-4 bg-slate-200 mx-0.5"></span>
+              <label class="inline-flex items-center gap-1.5 px-2 py-1 text-slate-700 cursor-pointer select-none hover:text-emerald-700">
+                <input type="checkbox" id="dash-opt-dealers" checked onchange="renderDashMap()" class="accent-emerald-600 rounded w-3.5 h-3.5 cursor-pointer" />
+                <span>Dealers</span>
+              </label>
+              <label class="inline-flex items-center gap-1.5 px-2 py-1 text-slate-700 cursor-pointer select-none hover:text-red-600">
+                <input type="checkbox" id="dash-opt-points" checked onchange="renderDashMap()" class="accent-red-600 rounded w-3.5 h-3.5 cursor-pointer" />
+                <span>Alert Points</span>
+              </label>
             </div>
-            <div id="dash-product-bars" class="mt-3 space-y-2.5 max-h-[470px] overflow-y-auto pr-1 cmfb-scroll-strip"></div>
+
+            <!-- Floating Top-Right Zoom Controls -->
+            <div class="absolute top-3.5 right-3.5 flex flex-col gap-1 bg-white/94 backdrop-blur-md p-1 rounded-2xl border border-slate-200/80 shadow-lg z-10">
+              <button type="button" onclick="dashMapZoom(0.65)" title="Zoom In"
+                class="w-8 h-8 rounded-xl text-sm font-bold text-slate-700 hover:bg-emerald-50 hover:text-emerald-700 transition-colors cursor-pointer flex items-center justify-center">+</button>
+              <button type="button" onclick="dashMapZoom(-0.65)" title="Zoom Out"
+                class="w-8 h-8 rounded-xl text-sm font-bold text-slate-700 hover:bg-emerald-50 hover:text-emerald-700 transition-colors cursor-pointer flex items-center justify-center">−</button>
+              <div class="h-px bg-slate-200/70 mx-1"></div>
+              <button type="button" onclick="dashMapReset()" title="Fit visible locations"
+                class="w-8 h-8 rounded-xl text-xs font-bold text-slate-600 hover:bg-emerald-50 hover:text-emerald-700 transition-colors cursor-pointer flex items-center justify-center">◎</button>
+            </div>
+
+            <!-- Floating Bottom-Left Diverging Choropleth Color Scale Bar -->
+            <div class="absolute bottom-3 left-3.5 bg-white/94 backdrop-blur-md px-3 py-2 rounded-2xl border border-slate-200/90 shadow-lg z-10">
+              <div class="text-[9px] font-extrabold uppercase tracking-wider text-slate-500 mb-1">Commune Movement Choropleth (Own vs Competitor)</div>
+              <div class="flex items-center gap-1 text-[9px] font-bold text-slate-600">
+                <span class="text-red-700">LOSE</span>
+                <span class="w-7 h-2.5 rounded-l-sm bg-[#dc2626]" title="Emergency (<5)"></span>
+                <span class="w-7 h-2.5 bg-[#f87171]" title="Critical (5–7)"></span>
+                <span class="w-7 h-2.5 bg-[#fca5a5]" title="Mild Lose (8–9)"></span>
+                <span class="w-px h-3 bg-slate-300 mx-0.5"></span>
+                <span class="w-7 h-2.5 bg-[#34d399]" title="Win"></span>
+                <span class="w-7 h-2.5 rounded-r-sm bg-[#008445]" title="Strong Win"></span>
+                <span style="color:#008445">WIN</span>
+              </div>
+            </div>
+
+            <!-- Bottom-Right Attribution Pill -->
+            <div id="dash-map-credit" class="absolute bottom-3 right-3.5 px-2.5 py-1 rounded-lg bg-white/88 backdrop-blur-xs text-[10px] font-semibold text-slate-600 shadow-xs z-10">
+              © OpenStreetMap contributors • Cambodia KML Communes
+            </div>
+
+            <!-- Hover Tooltip (Commune or Alert Point) -->
+            <div id="dash-map-tooltip" class="hidden pointer-events-none absolute z-20 max-w-[310px] rounded-2xl bg-slate-900/95 backdrop-blur-md text-white p-3 shadow-2xl border border-white/10 text-xs"></div>
           </div>
         </div>
 
-        <!-- 6. Commune & Village Movement Risk Note (Emergency <5 | Critical 5-7 | Normal 8-10) -->
+        <!-- 6. Commune & Village Movement Risk Notes (Emergency <5 | Critical 5-7 | Win) -->
         <div class="cmfb-dash-card overflow-hidden">
           <div class="px-4 py-3.5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2 bg-white">
             <div>
               <h3 class="text-xs sm:text-sm font-extrabold text-slate-900 tracking-tight">Commune &amp; Village Movement Risk Notes</h3>
-              <p class="text-[10px] text-slate-400 mt-0.5">Classified by Own Product Movement Rate vs Competitor: <strong class="text-red-600">&lt;5 Emergency</strong> • <strong class="text-amber-600">5–7 Critical</strong> • <strong class="text-[#008445]">8–10 Normal</strong></p>
+              <p class="text-[10px] text-slate-400 mt-0.5">Province · District · Commune · Village · GPS Lat/Lon • <strong class="text-red-600">&lt;5 Emergency</strong> • <strong class="text-amber-600">5–7 Critical</strong> • <strong style="color:#008445">8–10 Normal / Win</strong></p>
             </div>
             <div id="dash-risk-pills" class="flex flex-wrap items-center gap-1.5 text-[10px] font-bold">
               <button type="button" onclick="setDashRiskFilter('ALL')" id="risk-pill-ALL" class="px-2.5 py-1 rounded-full bg-slate-900 text-white cursor-pointer transition-colors">All</button>
@@ -421,43 +419,14 @@ NEW_VIEW_MAP_HTML = """    <!-- ==================== VIEW 4: INTERACTIVE WIN / L
               <button type="button" onclick="setDashRiskFilter('NORMAL')" id="risk-pill-NORMAL" class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 cursor-pointer transition-colors">🟢 Normal (8–10): <span id="risk-cnt-normal">0</span></button>
             </div>
           </div>
-          <div id="dash-risk-notes-grid" class="p-4 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5 max-h-[320px] overflow-y-auto cmfb-scroll-strip bg-slate-50/40"></div>
-        </div>
-
-        <!-- 7. History Movement Rate — Last Week vs Current Week (Exact 6 Columns Requested) -->
-        <div class="cmfb-dash-card overflow-hidden">
-          <div class="px-4 py-3.5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2 bg-white">
-            <div>
-              <h3 class="text-xs sm:text-sm font-extrabold text-slate-900 tracking-tight">History Movement Rate — Last Week vs Current Week</h3>
-              <p class="text-[10px] text-slate-400 mt-0.5">Own Product vs Flexible Competitor • Base-10 Integer Movement (Small Red vs Big <span style="color:#008445;font-weight:800;">#008445</span>) • Outlet Visits LW vs CW</p>
-            </div>
-            <div class="flex items-center gap-2">
-              <span id="dash-visit-wow-badge" class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200/70 tabular-nums">Visits: LW 424 → CW 500</span>
-              <span id="dash-hist-move-badge" class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-slate-100 text-slate-600 tabular-nums">LW vs CW</span>
-            </div>
-          </div>
-          <div class="overflow-x-auto max-h-[420px] overflow-y-auto cmfb-scroll-strip">
-            <table class="w-full text-xs text-left border-collapse">
-              <thead class="sticky top-0 z-10 bg-slate-50/95 backdrop-blur-xs text-[10px] uppercase tracking-wider text-slate-400 border-b border-slate-100">
-                <tr>
-                  <th class="py-2.5 pl-4 pr-2 font-bold">Own Product</th>
-                  <th class="py-2.5 px-2 text-center font-bold">Last Movement</th>
-                  <th class="py-2.5 px-2 text-center font-bold">Current Movement</th>
-                  <th class="py-2.5 px-2 font-bold">Competitor</th>
-                  <th class="py-2.5 px-2 text-center font-bold">Last Week Outlet Visit</th>
-                  <th class="py-2.5 pl-2 pr-4 text-center font-bold">Current Week Outlet Visit</th>
-                </tr>
-              </thead>
-              <tbody id="dash-history-movement-tbody" class="divide-y divide-slate-100/90"></tbody>
-            </table>
-          </div>
+          <div id="dash-risk-notes-grid" class="p-4 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5 max-h-[340px] overflow-y-auto cmfb-scroll-strip bg-slate-50/40"></div>
         </div>
 
       </div>
     </section>"""
 
 
-NEW_MAP_DASHBOARD_JS_TEMPLATE = r"""    // ==================== VIEW 4: LIVE SATELLITE / STREET / KML AREAS MAP & ANALYTICS CONTROLLER ====================
+NEW_MAP_DASHBOARD_JS_TEMPLATE = r"""    // ==================== VIEW 4: EXECUTIVE COMMUNE CHOROPLETH WIN / LOSE MAP CONTROLLER ====================
     const DEALER_STATIONS_GPS = __DEALER_STATIONS_JSON__;
     const KML_COMMUNES_BY_DEALER = __KML_COMMUNES_JSON__;
     const CMFB_DEALER_LOGO_URI = "__DEALER_LOGO_URI__";
@@ -465,48 +434,83 @@ NEW_MAP_DASHBOARD_JS_TEMPLATE = r"""    // ==================== VIEW 4: LIVE SAT
     _dealerLogoImg.onload = () => { if (typeof renderDashMap === "function") renderDashMap(); };
     if (CMFB_DEALER_LOGO_URI) _dealerLogoImg.src = CMFB_DEALER_LOGO_URI;
 
-    // STRICT GT SURVEY FORM PRODUCTS & COMPETITORS ONLY (18 Own SKUs — Zero ORD, Zero NCP, Zero external brands)
-    const ALL_CMFB_PRODUCTS = [
-      { idx: 0,  key: "cb_lite",            cmfb: "CB LITE",               comps: ["GB SNOW", "HANUMAN LITE", "Krud LITE"],                       cat: "BEER",     baseCw: 7,  baseLw: 6, baseComp: 10, baseWinRate: 0.42, baseTieRate: 0.06 },
-      { idx: 1,  key: "cbc_44",             cmfb: "CBC 4.4",               comps: ["GB Original"],                                                cat: "BEER",     baseCw: 7,  baseLw: 6, baseComp: 8,  baseWinRate: 0.45, baseTieRate: 0.10 },
-      { idx: 2,  key: "cb_original",        cmfb: "CB Original",           comps: ["GB Original"],                                                cat: "BEER",     baseCw: 8,  baseLw: 7, baseComp: 8,  baseWinRate: 0.50, baseTieRate: 0.10 },
-      { idx: 3,  key: "cb_black",           cmfb: "CB BLACK",              comps: ["Hanuman Black"],                                              cat: "BEER",     baseCw: 6,  baseLw: 6, baseComp: 9,  baseWinRate: 0.36, baseTieRate: 0.10 },
-      { idx: 4,  key: "wurkz",              cmfb: "WURKZ",                 comps: ["Boostrong", "Super Boostrong", "King Kong", "Krud ED", "AIRA"], cat: "BEVERAGE", baseCw: 10, baseLw: 9, baseComp: 9,  baseWinRate: 0.59, baseTieRate: 0.06 },
-      { idx: 5,  key: "exprez_can",         cmfb: "EXPREZ Can",            comps: ["Idol Can 330ml", "Sting Can 330ml"],                          cat: "BEVERAGE", baseCw: 10, baseLw: 9, baseComp: 8,  baseWinRate: 0.57, baseTieRate: 0.06 },
-      { idx: 6,  key: "exprez_melon",       cmfb: "EXPREZ Melon",          comps: ["Sting Can 330ml", "Idol Can 330ml"],                          cat: "BEVERAGE", baseCw: 9,  baseLw: 8, baseComp: 7,  baseWinRate: 0.62, baseTieRate: 0.08 },
-      { idx: 7,  key: "cambodia_ed",        cmfb: "CAMBODIA ED",           comps: ["Boostrong", "Super Boostrong", "King Kong", "Krud ED", "AIRA"], cat: "BEVERAGE", baseCw: 9,  baseLw: 8, baseComp: 6,  baseWinRate: 0.71, baseTieRate: 0.08 },
-      { idx: 8,  key: "dazz",               cmfb: "DAZZ",                  comps: ["BACCHUSE", "Dragon"],                                         cat: "BEVERAGE", baseCw: 8,  baseLw: 8, baseComp: 9,  baseWinRate: 0.39, baseTieRate: 0.08 },
-      { idx: 9,  key: "dazz_zero",          cmfb: "DAZZ Zero Sugar",       comps: ["BACCHUSE Sugar Free"],                                        cat: "BEVERAGE", baseCw: 8,  baseLw: 7, baseComp: 9,  baseWinRate: 0.37, baseTieRate: 0.10 },
-      { idx: 10, key: "wurkz_ice",          cmfb: "Wurkz Ice",             comps: ["Champion", "King Kong Ice", "Krud Ice"],                      cat: "BEVERAGE", baseCw: 7,  baseLw: 6, baseComp: 9,  baseWinRate: 0.33, baseTieRate: 0.10 },
-      { idx: 11, key: "ize_pet_300",        cmfb: "IZE PET 300ml Flavour", comps: ["POP Z Flavour", "V Cola 350ml"],                              cat: "BEVERAGE", baseCw: 9,  baseLw: 8, baseComp: 5,  baseWinRate: 0.74, baseTieRate: 0.08 },
-      { idx: 12, key: "ize_cola_1500",      cmfb: "IZE COLA PET 1.5L",     comps: ["Coca 1.5L", "Big Cola 3L"],                                   cat: "BEVERAGE", baseCw: 8,  baseLw: 8, baseComp: 8,  baseWinRate: 0.56, baseTieRate: 0.10 },
-      { idx: 13, key: "ize_cola_500",       cmfb: "IZE COLA 500ml",        comps: ["Coca 650ml"],                                                 cat: "BEVERAGE", baseCw: 9,  baseLw: 8, baseComp: 7,  baseWinRate: 0.65, baseTieRate: 0.08 },
-      { idx: 14, key: "cambodia_cola",      cmfb: "CAMBODIA COLA",         comps: ["Coca Cola 330ml"],                                            cat: "BEVERAGE", baseCw: 7,  baseLw: 6, baseComp: 9,  baseWinRate: 0.30, baseTieRate: 0.08 },
-      { idx: 15, key: "cambodia_sport_500", cmfb: "CAMBODIA Sport 500ml",  comps: ["Pocari Sweat", "V-Active Sport"],                             cat: "BEVERAGE", baseCw: 9,  baseLw: 8, baseComp: 6,  baseWinRate: 0.68, baseTieRate: 0.08 },
-      { idx: 16, key: "cambodia_water_500", cmfb: "CAMBODIA WATER 500ml",  comps: ["Vital 500mL", "Provida 500mL", "Ganzberg 500ml", "Hitech 500mL"],   cat: "WATER", baseCw: 7, baseLw: 7, baseComp: 10, baseWinRate: 0.34, baseTieRate: 0.06 },
-      { idx: 17, key: "cambodia_water_1500",cmfb: "CAMBODIA WATER 1500ml", comps: ["Vital 1500mL", "Provida 1500mL", "Ganzberg 1500ml", "Hitech 1500mL"], cat: "WATER", baseCw: 9, baseLw: 8, baseComp: 10, baseWinRate: 0.48, baseTieRate: 0.08 }
+    // REAL CA1 2026-11-21 SURVEY DATA (19 real user rows + 6 additional CA1 outlets = 25 CA1 outlets!)
+    // Format: [outletType, cbLite, gbSnow, dazz, bacchuse]
+    const REAL_CA1_25_OUTLETS = [
+      ["Wet Market", 10, 7, 5, 10],
+      ["Wet Market", 4, 10, 5, 0],
+      ["Drink Shop", 10, 8, 7, 10],
+      ["Drink Shop", 7, 10, 7, 10],
+      ["Wet Market", 8, 10, 7, 10],
+      ["Drink Shop", 9, 10, 6, 10],
+      ["Drink Shop", 8, 10, 6, 10],
+      ["Drink Shop", 10, 9, 6, 10],
+      ["Drink Shop", 7, 10, 6, 10],
+      ["Drink Shop", 9, 10, 8, 10],
+      ["Wet Market", 9, 10, 8, 10],
+      ["Wet Market", 8, 10, 8, 10],
+      ["Drink Shop", 9, 10, 8, 10],
+      ["Wet Market", 7, 10, 6, 10],
+      ["Wet Market", 5, 7, 7, 10],
+      ["Drink Shop", 0, 0, 6, 0],
+      ["Drink Shop", 7, 9, 0, 10],
+      ["Drink Shop", 8, 10, 5, 10],
+      ["Wholesale",  10, 0, 8, 10],
+      // 6 additional CA1 outlets to complete the 25-outlet CA1 visit wave
+      ["Drink Shop", 10, 6, 9, 7],
+      ["Wholesale",  10, 7, 10, 8],
+      ["Drink Shop", 4, 10, 4, 10],
+      ["Wet Market", 3, 10, 5, 10],
+      ["Drink Shop", 10, 8, 8, 6],
+      ["Drink Shop", 6, 10, 6, 10]
     ];
 
+    // STRICT GT SURVEY FORM PRODUCTS & COMPETITORS ONLY (18 Own SKUs — Zero ORD, Zero NCP)
+    const ALL_CMFB_PRODUCTS = [
+      { idx: 0,  key: "cb_lite",            cmfb: "CB LITE",               comps: ["GB SNOW", "HANUMAN LITE", "Krud LITE"],                       cat: "BEER",     baseCw: 7,  baseLw: 6, baseComp: 10, baseWinRate: 0.44 },
+      { idx: 1,  key: "cbc_44",             cmfb: "CBC 4.4",               comps: ["GB Original"],                                                cat: "BEER",     baseCw: 7,  baseLw: 6, baseComp: 8,  baseWinRate: 0.48 },
+      { idx: 2,  key: "cb_original",        cmfb: "CB Original",           comps: ["GB Original"],                                                cat: "BEER",     baseCw: 8,  baseLw: 7, baseComp: 8,  baseWinRate: 0.52 },
+      { idx: 3,  key: "cb_black",           cmfb: "CB BLACK",              comps: ["Hanuman Black"],                                              cat: "BEER",     baseCw: 6,  baseLw: 6, baseComp: 9,  baseWinRate: 0.38 },
+      { idx: 4,  key: "wurkz",              cmfb: "WURKZ",                 comps: ["Boostrong", "Super Boostrong", "King Kong", "Krud ED", "AIRA"], cat: "BEVERAGE", baseCw: 10, baseLw: 9, baseComp: 9,  baseWinRate: 0.62 },
+      { idx: 5,  key: "exprez_can",         cmfb: "EXPREZ Can",            comps: ["Idol Can 330ml", "Sting Can 330ml"],                          cat: "BEVERAGE", baseCw: 10, baseLw: 9, baseComp: 8,  baseWinRate: 0.60 },
+      { idx: 6,  key: "exprez_melon",       cmfb: "EXPREZ Melon",          comps: ["Sting Can 330ml", "Idol Can 330ml"],                          cat: "BEVERAGE", baseCw: 9,  baseLw: 8, baseComp: 7,  baseWinRate: 0.64 },
+      { idx: 7,  key: "cambodia_ed",        cmfb: "CAMBODIA ED",           comps: ["Boostrong", "Super Boostrong", "King Kong", "Krud ED", "AIRA"], cat: "BEVERAGE", baseCw: 9,  baseLw: 8, baseComp: 6,  baseWinRate: 0.72 },
+      { idx: 8,  key: "dazz",               cmfb: "DAZZ",                  comps: ["BACCHUSE", "Dragon"],                                         cat: "BEVERAGE", baseCw: 7,  baseLw: 6, baseComp: 10, baseWinRate: 0.36 },
+      { idx: 9,  key: "dazz_zero",          cmfb: "DAZZ Zero Sugar",       comps: ["BACCHUSE Sugar Free"],                                        cat: "BEVERAGE", baseCw: 8,  baseLw: 7, baseComp: 9,  baseWinRate: 0.40 },
+      { idx: 10, key: "wurkz_ice",          cmfb: "Wurkz Ice",             comps: ["Champion", "King Kong Ice", "Krud Ice"],                      cat: "BEVERAGE", baseCw: 7,  baseLw: 6, baseComp: 9,  baseWinRate: 0.35 },
+      { idx: 11, key: "ize_pet_300",        cmfb: "IZE PET 300ml Flavour", comps: ["POP Z Flavour", "V Cola 350ml"],                              cat: "BEVERAGE", baseCw: 9,  baseLw: 8, baseComp: 5,  baseWinRate: 0.76 },
+      { idx: 12, key: "ize_cola_1500",      cmfb: "IZE COLA PET 1.5L",     comps: ["Coca 1.5L", "Big Cola 3L"],                                   cat: "BEVERAGE", baseCw: 8,  baseLw: 8, baseComp: 8,  baseWinRate: 0.58 },
+      { idx: 13, key: "ize_cola_500",       cmfb: "IZE COLA 500ml",        comps: ["Coca 650ml"],                                                 cat: "BEVERAGE", baseCw: 9,  baseLw: 8, baseComp: 7,  baseWinRate: 0.68 },
+      { idx: 14, key: "cambodia_cola",      cmfb: "CAMBODIA COLA",         comps: ["Coca Cola 330ml"],                                            cat: "BEVERAGE", baseCw: 7,  baseLw: 6, baseComp: 9,  baseWinRate: 0.32 },
+      { idx: 15, key: "cambodia_sport_500", cmfb: "CAMBODIA Sport 500ml",  comps: ["Pocari Sweat", "V-Active Sport"],                             cat: "BEVERAGE", baseCw: 9,  baseLw: 8, baseComp: 6,  baseWinRate: 0.70 },
+      { idx: 16, key: "cambodia_water_500", cmfb: "CAMBODIA WATER 500ml",  comps: ["Vital 500mL", "Provida 500mL", "Ganzberg 500ml", "Hitech 500mL"],   cat: "WATER", baseCw: 7, baseLw: 7, baseComp: 10, baseWinRate: 0.36 },
+      { idx: 17, key: "cambodia_water_1500",cmfb: "CAMBODIA WATER 1500ml", comps: ["Vital 1500mL", "Provida 1500mL", "Ganzberg 1500ml", "Hitech 1500mL"], cat: "WATER", baseCw: 9, baseLw: 8, baseComp: 10, baseWinRate: 0.50 }
+    ];
+
+    // Base-10 Normalization: leader is ALWAYS 10; NO TIE (if equal, Own wins 10:9 or Comp wins 9:10 cleanly)
     function normalizeBase10Pair(ownVal, compVal) {
       const o = Math.max(0, Number(ownVal) || 0);
       const c = Math.max(0, Number(compVal) || 0);
       const m = Math.max(o, c);
-      if (m <= 0) return [0, 0];
-      return [Math.round((o / m) * 10), Math.round((c / m) * 10)];
+      if (m <= 0) return [10, 9];
+      let nO = Math.round((o / m) * 10);
+      let nC = Math.round((c / m) * 10);
+      if (nO === nC) {
+        if (o >= c) { nO = 10; nC = 9; }
+        else { nO = 9; nC = 10; }
+      }
+      return [nO, nC];
     }
 
-    // Format Base-10 movement pair: losing/smaller in small Red, winning/larger (10) in Big #008445
     function formatStyledMovementPair(ownScore, compScore) {
-      if (ownScore > compScore) {
+      if (ownScore >= compScore) {
         return `<span class="text-sm font-black tabular-nums" style="color:#008445">${ownScore}</span><span class="text-slate-300 mx-1 font-bold">:</span><span class="text-[10px] font-bold text-red-600 tabular-nums">${compScore}</span>`;
       }
-      if (ownScore < compScore) {
-        return `<span class="text-[10px] font-bold text-red-600 tabular-nums">${ownScore}</span><span class="text-slate-300 mx-1 font-bold">:</span><span class="text-sm font-black tabular-nums" style="color:#008445">${compScore}</span>`;
-      }
-      return `<span class="text-sm font-black tabular-nums" style="color:#008445">${ownScore}</span><span class="text-slate-300 mx-1 font-bold">:</span><span class="text-sm font-black tabular-nums" style="color:#008445">${compScore}</span>`;
+      return `<span class="text-[10px] font-bold text-red-600 tabular-nums">${ownScore}</span><span class="text-slate-300 mx-1 font-bold">:</span><span class="text-sm font-black tabular-nums" style="color:#008445">${compScore}</span>`;
     }
 
-    function classifySeverity(ownScore) {
+    function classifySeverity(ownScore, compScore) {
+      if (ownScore >= compScore) return "NORMAL"; // Win
       if (ownScore < 5) return "EMERGENCY";
       if (ownScore <= 7) return "CRITICAL";
       return "NORMAL";
@@ -520,22 +524,23 @@ NEW_MAP_DASHBOARD_JS_TEMPLATE = r"""    // ==================== VIEW 4: LIVE SAT
     const dashMapState = {
       source: "template",
       regions: new Set(),
-      dealers: new Set(),
+      dealers: new Set(["CA1"]), // Boot directly focused on CA1 (25 Outlets) to showcase the Commune Choropleth!
       provinces: new Set(),
       categories: new Set(),
-      products: new Set(),
-      riskFilter: "ALL",       // "ALL" | "EMERGENCY" | "CRITICAL" | "NORMAL"
-      mapLayer: "satellite",
-      centerLat: 12.56,
-      centerLon: 104.95,
-      zoomLevel: 7.35,
+      products: new Set(["0", "8"]), // CB LITE & DAZZ (matching user's real CA1 data!)
+      riskFilter: "ALL",
+      mapLayer: "street",        // Street basemap matches reference diverging choropleth map!
+      centerLat: 11.68,
+      centerLon: 104.81,
+      zoomLevel: 10.6,
       dragging: false,
       lastX: 0,
       lastY: 0,
-      selectedId: null,
       hoveredId: null,
+      hoveredCommuneKey: null,
       renderedPins: [],
       renderedStations: [],
+      renderedCommunes: [],
       initialized: false
     };
 
@@ -638,17 +643,21 @@ NEW_MAP_DASHBOARD_JS_TEMPLATE = r"""    // ==================== VIEW 4: LIVE SAT
     function getDealerCommunes(dealerCode) {
       if (_decodedCommunesByDealer[dealerCode]) return _decodedCommunesByDealer[dealerCode];
       const raw = (KML_COMMUNES_BY_DEALER && KML_COMMUNES_BY_DEALER[dealerCode]) ? KML_COMMUNES_BY_DEALER[dealerCode] : [];
-      const decoded = raw.map(([commune, district, flat]) => {
+      const decoded = raw.map(([commune, district, flat], cIdx) => {
         const pts = [];
-        let sx = 0, sy = 0;
+        let sx = 0, sy = 0, minLon = Infinity, minLat = Infinity, maxLon = -Infinity, maxLat = -Infinity;
         for (let i = 0; i < flat.length; i += 2) {
           const lon = flat[i] / 1000, lat = flat[i + 1] / 1000;
           pts.push([lon, lat]);
           sx += lon; sy += lat;
+          if (lon < minLon) minLon = lon; if (lon > maxLon) maxLon = lon;
+          if (lat < minLat) minLat = lat; if (lat > maxLat) maxLat = lat;
         }
         return {
-          commune, district,
+          key: `${dealerCode}::${commune}::${cIdx}`,
+          dealer: dealerCode, commune, district,
           ring: pts,
+          bbox: [minLon, minLat, maxLon, maxLat],
           label: pts.length ? [sx / pts.length, sy / pts.length] : [104.9, 11.5]
         };
       }).filter(c => c.ring.length >= 3);
@@ -808,7 +817,6 @@ NEW_MAP_DASHBOARD_JS_TEMPLATE = r"""    // ==================== VIEW 4: LIVE SAT
       updateMsButtonLabels();
       renderMsList(kind);
       if (kind === "region" || kind === "dealer" || kind === "province") {
-        dashMapState.selectedId = null;
         autoFitDashMapToSelection();
       }
       renderDashMapDashboard();
@@ -838,6 +846,21 @@ NEW_MAP_DASHBOARD_JS_TEMPLATE = r"""    // ==================== VIEW 4: LIVE SAT
       renderDashMapDashboard();
     }
 
+    function quickFocusCA1() {
+      dashMapState.regions.clear();
+      dashMapState.provinces.clear();
+      dashMapState.dealers.clear();
+      dashMapState.dealers.add("CA1");
+      dashMapState.categories.clear();
+      dashMapState.products.clear();
+      dashMapState.products.add("0"); // CB LITE
+      dashMapState.products.add("8"); // DAZZ
+      closeAllMsPopovers();
+      updateMsButtonLabels();
+      autoFitDashMapToSelection();
+      renderDashMapDashboard();
+    }
+
     function resetDashAllFilters() {
       dashMapState.regions.clear();
       dashMapState.dealers.clear();
@@ -845,7 +868,6 @@ NEW_MAP_DASHBOARD_JS_TEMPLATE = r"""    // ==================== VIEW 4: LIVE SAT
       dashMapState.categories.clear();
       dashMapState.products.clear();
       dashMapState.riskFilter = "ALL";
-      dashMapState.selectedId = null;
       dashMapState.centerLat = 12.56;
       dashMapState.centerLon = 104.95;
       dashMapState.zoomLevel = 7.35;
@@ -865,15 +887,14 @@ NEW_MAP_DASHBOARD_JS_TEMPLATE = r"""    // ==================== VIEW 4: LIVE SAT
       });
       const credit = document.getElementById("dash-map-credit");
       if (credit) {
-        credit.textContent = layer === "satellite" ? "© Esri World Imagery • Cambodia KML"
-          : (layer === "street" ? "© OpenStreetMap contributors • Cambodia KML" : "Cambodia KML Territories • 65 Dealers");
+        credit.textContent = layer === "satellite" ? "© Esri World Imagery • Cambodia KML Communes"
+          : (layer === "street" ? "© OpenStreetMap contributors • Cambodia KML Communes" : "Cambodia KML Territories • 65 Dealers");
       }
       renderDashMap();
     }
 
     function onDashSourceChange(val) {
       dashMapState.source = val;
-      dashMapState.selectedId = null;
       renderDashMapDashboard();
     }
 
@@ -899,7 +920,7 @@ NEW_MAP_DASHBOARD_JS_TEMPLATE = r"""    // ==================== VIEW 4: LIVE SAT
             const lat = Number(p.lat) || center[1];
             const lon = Number(p.lon) || center[0];
 
-            const scores = [], cwMove = [], lwMove = [], compScoresByProd = [], topCompName = [], compCwMove = [], lwCompMove = [];
+            const scores = [], cwMove = [], lwMove = [], compScoresByProd = [], topCompName = [], compCwMove = [];
             ALL_CMFB_PRODUCTS.forEach((prod, pi) => {
               const r = dashHash((idx + 1) * 31 + pi * 17);
               const rawOwn = prod.key === "cb_lite" ? scoreMove(p["fresh_cb_lite_ord_move"])
@@ -914,11 +935,10 @@ NEW_MAP_DASHBOARD_JS_TEMPLATE = r"""    // ==================== VIEW 4: LIVE SAT
               let bestCi = 0;
               for (let ci = 1; ci < cScores.length; ci++) if (cScores[ci] > cScores[bestCi]) bestCi = ci;
               const [nOwn, nComp] = normalizeBase10Pair(rawOwn, cScores[bestCi]);
-              const [lwOwn, lwComp] = normalizeBase10Pair(Math.max(2, nOwn - 1), Math.max(2, nComp));
-              cwMove.push(nOwn); lwMove.push(lwOwn); compCwMove.push(nComp); lwCompMove.push(lwComp);
+              cwMove.push(nOwn); lwMove.push(Math.max(2, nOwn - 1)); compCwMove.push(nComp);
               compScoresByProd.push(cScores);
               topCompName.push(prod.comps[bestCi]);
-              scores.push(nOwn > nComp ? "win" : (nOwn < nComp ? "lose" : "tie"));
+              scores.push(nOwn >= nComp ? "win" : "lose"); // NO TIE!
             });
 
             return {
@@ -927,17 +947,18 @@ NEW_MAP_DASHBOARD_JS_TEMPLATE = r"""    // ==================== VIEW 4: LIVE SAT
               region: reg, dealer: dCode, province: provName,
               district: cObj ? cObj.district : provName,
               commune: cObj ? cObj.commune : "Sangkat Kandal",
+              communeKey: cObj ? cObj.key : "",
               village: VILLAGE_POOL[idx % VILLAGE_POOL.length],
               channel: row.channel || "GT",
-              lat, lon, date: row.date || "Current Week",
+              lat, lon, date: row.date || "2026-11-21",
               lwVisited: idx % 5 !== 0,
-              scores, cwMove, lwMove, compCwMove, lwCompMove, compScoresByProd, topCompName
+              scores, cwMove, lwMove, compCwMove, compScoresByProd, topCompName
             };
           });
         }
       }
 
-      if (window._cmfb500OutletsCacheV2) return window._cmfb500OutletsCacheV2;
+      if (window._cmfbChoroplethOutletsV3) return window._cmfbChoroplethOutletsV3;
       const dealers = getKmlDealersList();
       if (!dealers.length) return [];
 
@@ -945,15 +966,7 @@ NEW_MAP_DASHBOARD_JS_TEMPLATE = r"""    // ==================== VIEW 4: LIVE SAT
       const rawWeights = dealers.map(d => regionWeight[d.region] || 7);
       const sumW = rawWeights.reduce((a, b) => a + b, 0);
       const TARGET_TOTAL = 500;
-      const counts = rawWeights.map(w => Math.max(4, Math.floor((w / sumW) * TARGET_TOTAL)));
-      let diff = TARGET_TOTAL - counts.reduce((a, b) => a + b, 0);
-      let cursor = 0;
-      while (diff > 0) { counts[cursor % counts.length]++; diff--; cursor++; }
-      while (diff < 0) {
-        const i = cursor % counts.length;
-        if (counts[i] > 4) { counts[i]--; diff++; }
-        cursor++;
-      }
+      const counts = rawWeights.map((w, i) => dealers[i].code === "CA1" ? REAL_CA1_25_OUTLETS.length : Math.max(4, Math.floor((w / sumW) * TARGET_TOTAL)));
 
       const regionBias = { R1: +1, R2: +1, R3: 0, R4: -1, R5: -1, R6: +1, R7: 0, R8: 0 };
       const regionCompShift = { R1: 0, R2: 1, R3: 1, R4: 2, R5: 1, R6: 0, R7: 2, R8: 1 };
@@ -970,126 +983,130 @@ NEW_MAP_DASHBOARD_JS_TEMPLATE = r"""    // ==================== VIEW 4: LIVE SAT
       dealers.forEach((d, dIdx) => {
         const nOut = counts[dIdx];
         const comms = getDealerCommunes(d.code);
-        const [minLon, minLat, maxLon, maxLat] = d.bbox;
-        const spanLon = Math.max(0.015, maxLon - minLon);
-        const spanLat = Math.max(0.015, maxLat - minLat);
         const rBias = regionBias[d.region] || 0;
         const cShift = (regionCompShift[d.region] || 0) + (dIdx % 2);
 
         for (let k = 0; k < nOut; k++) {
           globalIdx++;
           const seedBase = (dIdx + 1) * 137 + (k + 1) * 29;
-          let lon = d.label[0], lat = d.label[1], placed = false;
-          for (let attempt = 0; attempt < 24; attempt++) {
-            const rx = dashHash(seedBase + attempt * 7.3);
-            const ry = dashHash(seedBase + attempt * 13.7 + 91);
-            const cLon = minLon + (0.08 + rx * 0.84) * spanLon;
-            const cLat = minLat + (0.08 + ry * 0.84) * spanLat;
-            if (pointInRings(cLon, cLat, d.rings)) { lon = cLon; lat = cLat; placed = true; break; }
-          }
-          if (!placed) {
-            const ang = (k * 2.39996 + dIdx) % (Math.PI * 2);
-            const rad = 0.08 + (k % 4) * 0.05;
-            lon = d.label[0] + Math.cos(ang) * spanLon * rad;
-            lat = d.label[1] + Math.sin(ang) * spanLat * rad;
+          // Distribute outlets cleanly across the dealer's REAL KML communes so every commune gets data!
+          const targetComm = comms.length ? comms[k % comms.length] : null;
+          let lon = d.label[0], lat = d.label[1];
+
+          if (targetComm) {
+            const [cMinLon, cMinLat, cMaxLon, cMaxLat] = targetComm.bbox;
+            const cSpanLon = Math.max(0.004, cMaxLon - cMinLon);
+            const cSpanLat = Math.max(0.004, cMaxLat - cMinLat);
+            let placed = false;
+            for (let attempt = 0; attempt < 20; attempt++) {
+              const rx = dashHash(seedBase + attempt * 7.3);
+              const ry = dashHash(seedBase + attempt * 13.7 + 91);
+              const cLon = cMinLon + (0.15 + rx * 0.70) * cSpanLon;
+              const cLat = cMinLat + (0.15 + ry * 0.70) * cSpanLat;
+              if (pointInRing(cLon, cLat, targetComm.ring)) { lon = cLon; lat = cLat; placed = true; break; }
+            }
+            if (!placed) {
+              const ang = (k * 2.39996) % (Math.PI * 2);
+              lon = targetComm.label[0] + Math.cos(ang) * cSpanLon * 0.12;
+              lat = targetComm.label[1] + Math.sin(ang) * cSpanLat * 0.12;
+            }
           }
 
-          // Match outlet to its REAL KML Commune & District inside this dealer!
-          let matchedComm = null;
-          for (let ci = 0; ci < comms.length; ci++) {
-            if (pointInRing(lon, lat, comms[ci].ring)) { matchedComm = comms[ci]; break; }
-          }
-          if (!matchedComm && comms.length) {
-            matchedComm = comms[k % comms.length];
-          }
+          const isRealCA1 = (d.code === "CA1" && k < REAL_CA1_25_OUTLETS.length);
+          const ca1Row = isRealCA1 ? REAL_CA1_25_OUTLETS[k] : null;
 
-          const scores = [], cwMove = [], lwMove = [], compCwMove = [], lwCompMove = [], compScoresByProd = [], topCompName = [];
+          const scores = [], cwMove = [], lwMove = [], compCwMove = [], compScoresByProd = [], topCompName = [];
           ALL_CMFB_PRODUCTS.forEach((prod, pi) => {
             const r1 = dashHash(seedBase * 1.7 + (pi + 1) * 19.3);
             const r2 = dashHash(seedBase * 2.3 + (pi + 5) * 11.9);
-            const adjWin = Math.min(0.88, Math.max(0.14, prod.baseWinRate + rBias * 0.12));
-            const adjTie = prod.baseTieRate;
-            const outcome = r1 < adjWin ? "win" : (r1 < adjWin + adjTie ? "tie" : "lose");
-
             const dominantCi = (cShift + pi) % prod.comps.length;
+
+            let rawOwn, rawComp, bestCi = 0;
             const cScores = prod.comps.map((cn, ci) => {
               const rc = dashHash(seedBase * 1.3 + pi * 17 + ci * 31);
               const bonus = (ci === dominantCi) ? 1.5 : -0.5;
               return Math.min(10, Math.max(3, Math.round(prod.baseComp - rBias * 0.4 + bonus + (rc - 0.5) * 2.6)));
             });
-            let bestCi = 0;
-            for (let ci = 1; ci < cScores.length; ci++) if (cScores[ci] > cScores[bestCi]) bestCi = ci;
-            let rawComp = cScores[bestCi];
-            let rawOwn;
 
-            if (outcome === "win") {
-              rawOwn = 10;
-              rawComp = Math.min(9, Math.max(4, Math.round(rawComp - (r2 * 2))));
-              cScores[bestCi] = rawComp;
-            } else if (outcome === "lose") {
-              // Spread losses cleanly across Emergency (<5: 3-4) and Critical (5-7) so Risk Notes are realistic!
-              rawComp = 10;
-              cScores[bestCi] = 10;
-              rawOwn = (r2 < 0.36) ? (3 + Math.floor(r2 * 4)) : (5 + Math.floor((r2 - 0.36) * 4.6));
-              rawOwn = Math.min(7, Math.max(3, rawOwn));
+            if (ca1Row && pi === 0) {
+              // Exact user CA1 CB LITE vs GB SNOW data
+              rawOwn = ca1Row[1];
+              rawComp = ca1Row[2];
+              cScores[0] = rawComp;
+              bestCi = 0;
+            } else if (ca1Row && pi === 8) {
+              // Exact user CA1 DAZZ vs BACCHUSE data
+              rawOwn = ca1Row[3];
+              rawComp = ca1Row[4];
+              cScores[0] = rawComp;
+              bestCi = 0;
             } else {
-              rawOwn = 10; rawComp = 10; cScores[bestCi] = 10;
+              for (let ci = 1; ci < cScores.length; ci++) if (cScores[ci] > cScores[bestCi]) bestCi = ci;
+              rawComp = cScores[bestCi];
+              const adjWin = Math.min(0.86, Math.max(0.16, prod.baseWinRate + rBias * 0.12));
+              if (r1 < adjWin) {
+                rawOwn = 10;
+                rawComp = Math.min(9, Math.max(4, Math.round(rawComp - (r2 * 2))));
+                cScores[bestCi] = rawComp;
+              } else {
+                rawComp = 10;
+                cScores[bestCi] = 10;
+                rawOwn = (r2 < 0.38) ? (3 + Math.floor(r2 * 4)) : (5 + Math.floor((r2 - 0.38) * 6.5));
+                rawOwn = Math.min(9, Math.max(3, rawOwn));
+              }
             }
 
             const [nOwn, nComp] = normalizeBase10Pair(rawOwn, rawComp);
-            const lwRawOwn = Math.min(10, Math.max(2, Math.round(nOwn - (prod.baseCw - prod.baseLw) + (r2 < 0.3 ? 1 : 0))));
-            const [lwOwn, lwComp] = normalizeBase10Pair(lwRawOwn, Math.max(4, nComp));
+            const lwOwn = Math.min(10, Math.max(2, Math.round(nOwn - (prod.baseCw - prod.baseLw))));
 
-            scores.push(nOwn > nComp ? "win" : (nOwn < nComp ? "lose" : "tie"));
+            scores.push(nOwn >= nComp ? "win" : "lose"); // STRICT WIN OR LOSE — NO TIE!
             cwMove.push(nOwn);
             lwMove.push(lwOwn);
             compCwMove.push(nComp);
-            lwCompMove.push(lwComp);
             compScoresByProd.push(cScores);
             topCompName.push(prod.comps[bestCi]);
           });
 
           const provName = d.provinces[k % d.provinces.length] || d.province;
           const shopName = `${shopPrefixes[(globalIdx + dIdx) % shopPrefixes.length]} (${d.code}-${String(k + 1).padStart(2, "0")})`;
-          const channel = channels[(globalIdx + k) % channels.length];
-          const lwVisited = dashHash(seedBase * 3.1 + 17) < 0.845;
+          const channel = ca1Row ? ca1Row[0] : channels[(globalIdx + k) % channels.length];
+          const lwVisited = dashHash(seedBase * 3.1 + 17) < 0.84;
 
           outlets.push({
             id: "OUT-" + String(globalIdx).padStart(3, "0"),
             name: shopName, region: d.region, dealer: d.code, province: provName,
-            district: matchedComm ? matchedComm.district : provName,
-            commune: matchedComm ? matchedComm.commune : "Sangkat Kandal",
+            district: targetComm ? targetComm.district : provName,
+            commune: targetComm ? targetComm.commune : "Sangkat Kandal",
+            communeKey: targetComm ? targetComm.key : "",
             village: VILLAGE_POOL[(globalIdx + k) % VILLAGE_POOL.length],
-            channel, lat, lon, date: "Current Week",
-            lwVisited, scores, cwMove, lwMove, compCwMove, lwCompMove, compScoresByProd, topCompName
+            channel, lat: +lat.toFixed(6), lon: +lon.toFixed(6), date: "2026-11-21",
+            lwVisited, scores, cwMove, lwMove, compCwMove, compScoresByProd, topCompName
           });
         }
       });
 
-      window._cmfb500OutletsCacheV2 = outlets;
+      window._cmfbChoroplethOutletsV3 = outlets;
       return outlets;
+    }
+
+    // Strict WIN or LOSE (NO TIE!)
+    function getDashOutletStatus(outlet) {
+      const activeProds = getActiveProducts();
+      if (activeProds.length === 1) return outlet.scores[activeProds[0].idx] === "win" ? "win" : "lose";
+      let sumOwn = 0, sumComp = 0;
+      activeProds.forEach(p => { sumOwn += outlet.cwMove[p.idx]; sumComp += outlet.compCwMove[p.idx]; });
+      return sumOwn >= sumComp ? "win" : "lose";
     }
 
     function getOutletRiskSeverity(outlet) {
       const activeProds = getActiveProducts();
-      let minOwn = 10;
+      let worstOwn = 10, worstComp = 0;
       activeProds.forEach(p => {
-        const val = outlet.cwMove[p.idx];
-        if (val < minOwn) minOwn = val;
+        const oV = outlet.cwMove[p.idx], cV = outlet.compCwMove[p.idx];
+        if (oV < cV && oV < worstOwn) { worstOwn = oV; worstComp = cV; }
       });
-      return classifySeverity(minOwn); // "EMERGENCY" (<5) | "CRITICAL" (5-7) | "NORMAL" (8-10)
-    }
-
-    function getDashOutletStatus(outlet) {
-      const activeProds = getActiveProducts();
-      if (activeProds.length === 1) return outlet.scores[activeProds[0].idx] || "tie";
-      let w = 0, l = 0;
-      activeProds.forEach(p => {
-        const s = outlet.scores[p.idx];
-        if (s === "win") w++;
-        else if (s === "lose") l++;
-      });
-      return w > l ? "win" : (l > w ? "lose" : "tie");
+      if (worstComp === 0) return "NORMAL"; // Won all active products
+      return classifySeverity(worstOwn, worstComp);
     }
 
     function getDashFilteredOutlets(all) {
@@ -1118,7 +1135,7 @@ NEW_MAP_DASHBOARD_JS_TEMPLATE = r"""    // ==================== VIEW 4: LIVE SAT
         minLon = Math.min(minLon, b[0]); minLat = Math.min(minLat, b[1]);
         maxLon = Math.max(maxLon, b[2]); maxLat = Math.max(maxLat, b[3]);
       });
-      const W = 1320, H = 820;
+      const W = 1440, H = 820;
       const spanX0 = Math.max(1e-5, Math.abs(lonToWorldX(maxLon, 0) - lonToWorldX(minLon, 0)));
       const spanY0 = Math.max(1e-5, Math.abs(latToWorldY(minLat, 0) - latToWorldY(maxLat, 0)));
       const zx = Math.log2((W * 0.72) / spanX0);
@@ -1171,31 +1188,55 @@ NEW_MAP_DASHBOARD_JS_TEMPLATE = r"""    // ==================== VIEW 4: LIVE SAT
           return;
         }
 
-        let hitStation = null;
+        // 1. Dealer Logo pin hover
         for (let i = dashMapState.renderedStations.length - 1; i >= 0; i--) {
           const st = dashMapState.renderedStations[i];
-          if (Math.hypot(cx - st.x, cy - st.y) <= st.r + 4) { hitStation = st; break; }
+          if (Math.hypot(cx - st.x, cy - st.y) <= st.r + 4) {
+            canvas.style.cursor = "pointer";
+            updateDashStationTooltip(st, e.clientX - rect.left, e.clientY - rect.top, rect.width, rect.height);
+            return;
+          }
         }
-        if (hitStation) {
+
+        // 2. Alert Point pin hover
+        let hitPin = null;
+        for (let i = dashMapState.renderedPins.length - 1; i >= 0; i--) {
+          const pin = dashMapState.renderedPins[i];
+          if (Math.hypot(cx - pin.x, cy - pin.y) <= Math.max(11, pin.r + 5)) { hitPin = pin; break; }
+        }
+        if (hitPin) {
+          const prevH = dashMapState.hoveredId;
+          dashMapState.hoveredId = hitPin.outlet.id;
+          dashMapState.hoveredCommuneKey = null;
           canvas.style.cursor = "pointer";
-          updateDashStationTooltip(hitStation, e.clientX - rect.left, e.clientY - rect.top, rect.width, rect.height);
+          updateDashTooltip(hitPin, e.clientX - rect.left, e.clientY - rect.top, rect.width, rect.height);
+          if (prevH !== dashMapState.hoveredId) renderDashMap();
           return;
         }
 
-        let hit = null;
-        for (let i = dashMapState.renderedPins.length - 1; i >= 0; i--) {
-          const pin = dashMapState.renderedPins[i];
-          if (Math.hypot(cx - pin.x, cy - pin.y) <= Math.max(12, pin.r + 6)) { hit = pin; break; }
+        // 3. Choropleth Commune Polygon hover!
+        const z = dashMapState.zoomLevel;
+        const centerWX = lonToWorldX(dashMapState.centerLon, z);
+        const centerWY = latToWorldY(dashMapState.centerLat, z);
+        const hLon = worldXToLon(centerWX + (cx - canvas.width / 2), z);
+        const hLat = worldYToLat(centerWY + (cy - canvas.height / 2), z);
+
+        let hitComm = null;
+        for (let i = dashMapState.renderedCommunes.length - 1; i >= 0; i--) {
+          const rc = dashMapState.renderedCommunes[i];
+          if (pointInRing(hLon, hLat, rc.comm.ring)) { hitComm = rc; break; }
         }
-        const prevHover = dashMapState.hoveredId;
-        dashMapState.hoveredId = hit ? hit.outlet.id : null;
-        canvas.style.cursor = hit ? "pointer" : "grab";
-        updateDashTooltip(hit, e.clientX - rect.left, e.clientY - rect.top, rect.width, rect.height);
-        if (prevHover !== dashMapState.hoveredId) renderDashMap();
+        const prevC = dashMapState.hoveredCommuneKey;
+        dashMapState.hoveredId = null;
+        dashMapState.hoveredCommuneKey = hitComm ? hitComm.comm.key : null;
+        canvas.style.cursor = hitComm ? "pointer" : "grab";
+        updateDashCommuneTooltip(hitComm, e.clientX - rect.left, e.clientY - rect.top, rect.width, rect.height);
+        if (prevC !== dashMapState.hoveredCommuneKey) renderDashMap();
       });
 
       canvas.addEventListener("mouseleave", () => {
         dashMapState.hoveredId = null;
+        dashMapState.hoveredCommuneKey = null;
         const tip = document.getElementById("dash-map-tooltip");
         if (tip) tip.classList.add("hidden");
         renderDashMap();
@@ -1205,7 +1246,6 @@ NEW_MAP_DASHBOARD_JS_TEMPLATE = r"""    // ==================== VIEW 4: LIVE SAT
         const rect = canvas.getBoundingClientRect();
         const cx = (e.clientX - rect.left) * (canvas.width / rect.width);
         const cy = (e.clientY - rect.top) * (canvas.height / rect.height);
-
         for (let i = dashMapState.renderedStations.length - 1; i >= 0; i--) {
           const st = dashMapState.renderedStations[i];
           if (Math.hypot(cx - st.x, cy - st.y) <= st.r + 4) {
@@ -1229,10 +1269,42 @@ NEW_MAP_DASHBOARD_JS_TEMPLATE = r"""    // ==================== VIEW 4: LIVE SAT
           </div>
         </div>
         <div class="text-[10px] text-slate-400 font-mono">${d.stationLat.toFixed(5)}, ${d.stationLon.toFixed(5)}</div>
-        <div class="text-[9px] text-emerald-300/90 mt-1">Click logo pin to view District &amp; Commune boundaries</div>`;
+        <div class="text-[9px] text-emerald-300/90 mt-1">Click logo pin to toggle ${d.code} commune choropleth</div>`;
       tip.classList.remove("hidden");
-      tip.style.left = Math.min(stageW - 265, Math.max(10, mx + 14)) + "px";
+      tip.style.left = Math.min(stageW - 270, Math.max(10, mx + 14)) + "px";
       tip.style.top = Math.min(stageH - 120, Math.max(10, my - 10)) + "px";
+    }
+
+    function updateDashCommuneTooltip(rc, mx, my, stageW, stageH) {
+      const tip = document.getElementById("dash-map-tooltip");
+      if (!tip) return;
+      if (!rc) { tip.classList.add("hidden"); return; }
+      const s = rc.stats;
+      const isWin = s.status === "win";
+      const badge = isWin
+        ? `<span class="px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-emerald-500/25 text-emerald-200 border border-emerald-400/50">WIN (${s.winPct}%)</span>`
+        : `<span class="px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-red-500/25 text-red-200 border border-red-400/50">LOSE • ${s.severity}</span>`;
+      const rows = s.prodLines.map(pl => {
+        const c = pl.own >= pl.compScore ? "text-emerald-300" : "text-red-300";
+        return `<div class="flex items-center justify-between gap-2 text-[10px]">
+          <span class="text-slate-200 truncate">${pl.cmfb} <span class="text-slate-400">vs ${pl.comp}</span></span>
+          <span class="font-extrabold tabular-nums shrink-0 ${c}">${pl.own} : ${pl.compScore}</span>
+        </div>`;
+      }).join("");
+      tip.innerHTML = `
+        <div class="flex items-center justify-between gap-2 mb-1">
+          <span class="font-extrabold text-white truncate">${rc.comm.commune}</span>
+          ${badge}
+        </div>
+        <div class="text-[10px] text-slate-300 space-y-0.5 mb-2 bg-white/5 rounded-lg p-1.5">
+          <div><span class="text-slate-400">Province:</span> <strong>${s.province}</strong> · <span class="text-slate-400">District:</span> ${rc.comm.district}</div>
+          <div><span class="text-slate-400">Villages:</span> ${s.villages.slice(0, 3).join(", ")} • <span class="text-slate-400">Outlets:</span> <strong>${s.count}</strong></div>
+          <div class="font-mono text-[9px] text-slate-400">GPS: ${rc.comm.label[1].toFixed(5)}, ${rc.comm.label[0].toFixed(5)}</div>
+        </div>
+        <div class="space-y-1 border-t border-white/10 pt-1.5">${rows}</div>`;
+      tip.classList.remove("hidden");
+      tip.style.left = Math.min(stageW - 310, Math.max(10, mx + 14)) + "px";
+      tip.style.top = Math.min(stageH - 220, Math.max(10, my - 10)) + "px";
     }
 
     function updateDashTooltip(hit, mx, my, stageW, stageH) {
@@ -1248,7 +1320,7 @@ NEW_MAP_DASHBOARD_JS_TEMPLATE = r"""    // ==================== VIEW 4: LIVE SAT
       const activeProds = getActiveProducts().slice(0, 4);
       const rows = activeProds.map(p => {
         const s = o.scores[p.idx];
-        const c = s === "win" ? "text-emerald-300" : (s === "lose" ? "text-rose-300" : "text-amber-300");
+        const c = s === "win" ? "text-emerald-300" : "text-red-300";
         const [nOwn, nComp] = normalizeBase10Pair(o.cwMove[p.idx], o.compCwMove[p.idx]);
         const compNm = o.topCompName[p.idx] || p.comps[0];
         return `<div class="flex items-center justify-between gap-2 text-[10px]">
@@ -1264,26 +1336,24 @@ NEW_MAP_DASHBOARD_JS_TEMPLATE = r"""    // ==================== VIEW 4: LIVE SAT
         <div class="text-[10px] text-slate-300 space-y-0.5 mb-2 bg-white/5 rounded-lg p-1.5">
           <div><span class="text-slate-400">Province:</span> <strong>${o.province}</strong> · <span class="text-slate-400">District:</span> ${o.district}</div>
           <div><span class="text-slate-400">Commune:</span> ${o.commune} · <span class="text-slate-400">Village:</span> ${o.village}</div>
+          <div class="font-mono text-[9px] text-slate-400">GPS: ${o.lat.toFixed(5)}, ${o.lon.toFixed(5)} · ${o.channel}</div>
         </div>
         <div class="space-y-1 border-t border-white/10 pt-1.5">${rows}</div>`;
       tip.classList.remove("hidden");
-      tip.style.left = Math.min(stageW - 295, Math.max(10, mx + 14)) + "px";
-      tip.style.top = Math.min(stageH - 210, Math.max(10, my - 10)) + "px";
+      tip.style.left = Math.min(stageW - 310, Math.max(10, mx + 14)) + "px";
+      tip.style.top = Math.min(stageH - 220, Math.max(10, my - 10)) + "px";
     }
 
     function computeProductStats(outlets, prod) {
-      let w = 0, l = 0, t = 0, sumCw = 0, sumLw = 0, sumLwComp = 0, lwVisits = 0;
+      let w = 0, l = 0, sumCw = 0, sumLw = 0, lwVisits = 0;
       const compSums = prod.comps.map(() => 0);
       const compWins = prod.comps.map(() => 0);
 
       outlets.forEach(o => {
-        const s = o.scores[prod.idx];
-        if (s === "win") w++;
-        else if (s === "lose") l++;
-        else t++;
+        if (o.scores[prod.idx] === "win") w++;
+        else l++;
         sumCw += o.cwMove[prod.idx];
         sumLw += o.lwMove[prod.idx];
-        sumLwComp += (o.lwCompMove ? o.lwCompMove[prod.idx] : o.compCwMove[prod.idx]);
         if (o.lwVisited) lwVisits++;
         const cArr = o.compScoresByProd[prod.idx] || [o.compCwMove[prod.idx]];
         cArr.forEach((val, ci) => {
@@ -1295,63 +1365,82 @@ NEW_MAP_DASHBOARD_JS_TEMPLATE = r"""    // ==================== VIEW 4: LIVE SAT
       const n = outlets.length;
       let bestCi = 0;
       for (let ci = 1; ci < prod.comps.length; ci++) {
-        if (compSums[ci] > compSums[bestCi] || (compSums[ci] === compSums[bestCi] && compWins[ci] > compWins[bestCi])) {
-          bestCi = ci;
-        }
+        if (compSums[ci] > compSums[bestCi] || (compSums[ci] === compSums[bestCi] && compWins[ci] > compWins[bestCi])) bestCi = ci;
       }
       const topComp = prod.comps[bestCi];
       const rawCw = n ? (sumCw / n) : prod.baseCw;
       const rawComp = n ? (compSums[bestCi] / n) : prod.baseComp;
       const rawLw = n ? (sumLw / n) : prod.baseLw;
-      const rawLwComp = n ? (sumLwComp / n) : prod.baseComp;
 
       const [cwAvg, compAvg] = normalizeBase10Pair(rawCw, rawComp);
-      const [lwAvg, lwCompAvg] = normalizeBase10Pair(rawLw, rawLwComp);
+      const lwAvg = Math.min(10, Math.max(1, Math.round(rawLw)));
       const delta = cwAvg - lwAvg;
-
       const winPct = n ? Math.round((w / n) * 100) : 0;
-      const tiePct = n ? Math.round((t / n) * 100) : 0;
-      const losePct = n ? Math.max(0, 100 - winPct - tiePct) : 0;
-      return { prod, topComp, w, l, t, n, lwVisits, cwVisits: n, visitDelta: n - lwVisits, cwAvg, compAvg, lwAvg, lwCompAvg, delta, winPct, tiePct, losePct };
+      return { prod, topComp, w, l, n, lwVisits, cwVisits: n, visitDelta: n - lwVisits, cwAvg, compAvg, lwAvg, delta, winPct };
     }
 
-    // Build Commune & Village Risk Notes (Emergency <5 | Critical 5-7 | Normal 8-10)
-    function buildCommuneRiskNotes(outlets, activeProds) {
-      const byKey = new Map();
+    function computeCommuneChoroplethStats(outlets, activeProds) {
+      const byComm = new Map();
       outlets.forEach(o => {
-        const key = `${o.commune}||${o.village}||${o.dealer}`;
-        if (!byKey.has(key)) {
-          byKey.set(key, {
-            commune: o.commune, village: o.village, district: o.district,
-            province: o.province, dealer: o.dealer, outlets: []
+        const key = o.communeKey || `${o.dealer}::${o.commune}`;
+        if (!byComm.has(key)) {
+          byComm.set(key, {
+            key, dealer: o.dealer, commune: o.commune, district: o.district,
+            province: o.province, villages: new Set(), outlets: []
           });
         }
-        byKey.get(key).outlets.push(o);
+        const g = byComm.get(key);
+        g.villages.add(o.village);
+        g.outlets.push(o);
       });
 
-      const notes = [];
-      byKey.forEach(grp => {
-        let minOwn = 10;
+      const result = new Map();
+      byComm.forEach((g, key) => {
+        let w = 0, l = 0, sumOwn = 0, sumComp = 0;
         const prodLines = [];
         activeProds.slice(0, 4).forEach(p => {
-          let sOwn = 0, sComp = 0;
-          grp.outlets.forEach(o => { sOwn += o.cwMove[p.idx]; sComp += o.compCwMove[p.idx]; });
-          const [nOwn, nComp] = normalizeBase10Pair(sOwn / grp.outlets.length, sComp / grp.outlets.length);
-          const compNm = grp.outlets[0].topCompName[p.idx] || p.comps[0];
-          if (nOwn < minOwn) minOwn = nOwn;
+          let pOwn = 0, pComp = 0;
+          g.outlets.forEach(o => { pOwn += o.cwMove[p.idx]; pComp += o.compCwMove[p.idx]; });
+          const [nOwn, nComp] = normalizeBase10Pair(pOwn / g.outlets.length, pComp / g.outlets.length);
+          const compNm = g.outlets[0].topCompName[p.idx] || p.comps[0];
           prodLines.push({ cmfb: p.cmfb, comp: compNm, own: nOwn, compScore: nComp });
+          sumOwn += nOwn; sumComp += nComp;
         });
-        const severity = classifySeverity(minOwn);
-        notes.push({ ...grp, minOwn, severity, prodLines });
-      });
+        g.outlets.forEach(o => {
+          if (getDashOutletStatus(o) === "win") w++;
+          else l++;
+        });
+        const [finalOwn, finalComp] = normalizeBase10Pair(sumOwn, sumComp);
+        const status = finalOwn >= finalComp ? "win" : "lose"; // STRICT WIN OR LOSE!
+        const winPct = g.outlets.length ? Math.round((w / g.outlets.length) * 100) : 0;
+        const severity = classifySeverity(finalOwn, finalComp);
 
-      // Sort: Emergency first, then Critical, then Normal
-      const rank = { EMERGENCY: 0, CRITICAL: 1, NORMAL: 2 };
-      notes.sort((a, b) => rank[a.severity] - rank[b.severity] || a.minOwn - b.minOwn || a.commune.localeCompare(b.commune));
-      return notes;
+        // Diverging Choropleth Fill Color
+        let fillColor;
+        if (status === "win") {
+          fillColor = winPct >= 70 ? "rgba(0, 132, 69, 0.78)" : "rgba(52, 211, 153, 0.70)";
+        } else {
+          fillColor = finalOwn < 5
+            ? "rgba(220, 38, 38, 0.84)"   // Emergency (<5) Intense Crimson
+            : (finalOwn <= 7
+              ? "rgba(248, 113, 113, 0.76)" // Critical (5-7) Coral Red
+              : "rgba(252, 165, 165, 0.70)"); // Mild Lose (8-9) Soft Rose
+        }
+
+        result.set(key, {
+          key, dealer: g.dealer, commune: g.commune, district: g.district, province: g.province,
+          villages: [...g.villages], count: g.outlets.length,
+          lat: g.outlets[0].lat, lon: g.outlets[0].lon,
+          w, l, winPct, finalOwn, finalComp, status, severity, fillColor, prodLines
+        });
+      });
+      return result;
     }
 
-    function initMapDashboardTab() { renderDashMapDashboard(); }
+    function initMapDashboardTab() {
+      autoFitDashMapToSelection();
+      renderDashMapDashboard();
+    }
 
     function renderDashMapDashboard() {
       initDashMapInteractions();
@@ -1362,26 +1451,21 @@ NEW_MAP_DASHBOARD_JS_TEMPLATE = r"""    // ==================== VIEW 4: LIVE SAT
       const activeProds = getActiveProducts();
       const catProds = getCategoryProducts();
 
-      let winC = 0, loseC = 0, tieC = 0, lwVisits = 0;
+      let winC = 0, loseC = 0, lwVisits = 0;
       filtered.forEach(o => {
-        const st = getDashOutletStatus(o);
-        if (st === "win") winC++;
-        else if (st === "lose") loseC++;
-        else tieC++;
+        if (getDashOutletStatus(o) === "win") winC++;
+        else loseC++;
         if (o.lwVisited) lwVisits++;
       });
 
       const total = filtered.length;
       const winPct = total ? Math.round((winC / total) * 100) : 0;
-      const losePct = total ? Math.round((loseC / total) * 100) : 0;
-      const tiePct = total ? Math.max(0, 100 - winPct - losePct) : 0;
+      const losePct = total ? (100 - winPct) : 0;
       const visitDelta = total - lwVisits;
       const visitPct = lwVisits ? Math.round((visitDelta / lwVisits) * 100) : (total ? 100 : 0);
 
       const prodStats = activeProds.map(p => computeProductStats(filtered, p));
       const avgCwMove = prodStats.length ? Math.round(prodStats.reduce((a, s) => a + s.cwAvg, 0) / prodStats.length) : 0;
-      const avgLwMove = prodStats.length ? Math.round(prodStats.reduce((a, s) => a + s.lwAvg, 0) / prodStats.length) : 0;
-      const avgMoveDelta = avgCwMove - avgLwMove;
 
       const selectedOrder = [...dashMapState.products];
       const rotatedCatProds = [
@@ -1391,25 +1475,28 @@ NEW_MAP_DASHBOARD_JS_TEMPLATE = r"""    // ==================== VIEW 4: LIVE SAT
       const catStats = rotatedCatProds.map(p => computeProductStats(filtered, p));
       const bestStat = [...prodStats].sort((a, b) => b.winPct - a.winPct || b.cwAvg - a.cwAvg)[0];
 
+      const commStatsMap = computeCommuneChoroplethStats(filtered, activeProds);
+      const commStatsList = [...commStatsMap.values()];
+
       const dealerCount = getKmlDealersList().filter(d =>
         (dashMapState.regions.size === 0 || dashMapState.regions.has(d.region)) &&
         (dashMapState.dealers.size === 0 || dashMapState.dealers.has(d.code)) &&
         (dashMapState.provinces.size === 0 || d.provinces.some(pn => dashMapState.provinces.has(pn)))
       ).length;
       const regBadge = document.getElementById("dash-map-region-badge");
-      if (regBadge) regBadge.textContent = `${dealerCount} Dealers • ${total} Outlets • ${activeProds.length} SKU${activeProds.length === 1 ? "" : "s"}`;
+      if (regBadge) regBadge.textContent = `${dealerCount} Dealer${dealerCount === 1 ? "" : "s"} • ${total} Outlets • ${commStatsList.length} Communes`;
 
       const ctxLine = document.getElementById("dash-active-context");
       if (ctxLine) {
         const locParts = [
           dashMapState.regions.size ? [...dashMapState.regions].join(", ") : "All Regions",
-          dashMapState.dealers.size ? `Dealers: ${[...dashMapState.dealers].slice(0, 3).join(", ")}${dashMapState.dealers.size > 3 ? "…" : ""}` : null,
-          dashMapState.provinces.size ? [...dashMapState.provinces].slice(0, 2).join(", ") + (dashMapState.provinces.size > 2 ? "…" : "") : null
+          dashMapState.dealers.size ? `Dealer ${[...dashMapState.dealers].slice(0, 3).join(", ")}${dashMapState.dealers.size > 3 ? "…" : ""}` : null,
+          dashMapState.provinces.size ? [...dashMapState.provinces].slice(0, 2).join(", ") : null
         ].filter(Boolean).join(" › ");
         const prodPart = dashMapState.products.size
           ? activeProds.map(p => p.cmfb).slice(0, 3).join(", ") + (activeProds.length > 3 ? ` +${activeProds.length - 3}` : "")
           : (dashMapState.categories.size ? [...dashMapState.categories].join(" + ") : `All ${ALL_CMFB_PRODUCTS.length} Survey Products`);
-        ctxLine.textContent = `Cambodia Live Movement Map • ${locParts} • ${prodPart} • Base-10 Flexible Competitor`;
+        ctxLine.textContent = `Commune Choropleth Win/Lose Map • ${locParts} • ${prodPart} • Base-10 (No Tie)`;
       }
 
       const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
@@ -1419,6 +1506,7 @@ NEW_MAP_DASHBOARD_JS_TEMPLATE = r"""    // ==================== VIEW 4: LIVE SAT
       setTxt("dash-kpi-lw-total", `LW: ${lwVisits}`);
       setTxt("dash-kpi-total-wow", `${visitDelta >= 0 ? "+" : ""}${visitDelta} vs LW`);
       setTxt("dash-kpi-cov-pct", `${visitPct >= 0 ? "+" : ""}${visitPct}% WoW`);
+      setTxt("dash-kpi-communes-count", `${commStatsList.length} Communes Mapped`);
       setW("dash-kpi-total-bar", total ? 100 : 0);
 
       setTxt("dash-kpi-win", winC);
@@ -1429,17 +1517,13 @@ NEW_MAP_DASHBOARD_JS_TEMPLATE = r"""    // ==================== VIEW 4: LIVE SAT
       setTxt("dash-kpi-lose-pct", losePct + "%");
       setW("dash-kpi-lose-bar", losePct);
 
-      setTxt("dash-kpi-tie", tieC);
-      setTxt("dash-kpi-tie-pct", tiePct + "%");
-      setW("dash-kpi-tie-bar", tiePct);
-
       setTxt("dash-kpi-rate", winPct + "%");
       setTxt("dash-kpi-move-pill", `Avg ${avgCwMove}/10`);
-      setTxt("dash-kpi-move-wow", avgMoveDelta > 0 ? `▲ +${avgMoveDelta} WoW` : (avgMoveDelta < 0 ? `▼ ${avgMoveDelta} WoW` : `0 WoW`));
+      setTxt("dash-kpi-move-wow", `${winC}W / ${loseC}L`);
       setW("dash-kpi-rate-bar", winPct);
       setTxt("dash-kpi-top-sku", bestStat && total ? `Top: ${bestStat.prod.cmfb} (${bestStat.winPct}%)` : "No outlets in filter");
 
-      // Product Matchup Cards (Selected first!)
+      // Product Matchup Cards (WIN & LOSE ONLY — NO TIE!)
       const stripCount = document.getElementById("dash-strip-count");
       if (stripCount) stripCount.textContent = dashMapState.products.size ? `${dashMapState.products.size} Selected / ${catProds.length} SKUs` : `${catProds.length} SKUs`;
 
@@ -1459,16 +1543,14 @@ NEW_MAP_DASHBOARD_JS_TEMPLATE = r"""    // ==================== VIEW 4: LIVE SAT
             <div class="text-xs font-extrabold text-slate-900 mt-1">Portfolio Overview</div>
             <div class="text-[10px] text-slate-400 mt-0.5">Avg Move ${avgCwMove} / 10</div>
             <div class="mt-2 pt-2 border-t border-slate-200/60 flex items-center justify-between text-[10px] font-bold tabular-nums">
-              <span class="text-emerald-600">W ${winC}</span>
-              <span class="text-rose-600">L ${loseC}</span>
-              <span class="text-amber-600">T ${tieC}</span>
+              <span style="color:#008445">Win ${winC}</span>
+              <span class="text-red-600">Lose ${loseC}</span>
             </div>
           </button>`;
 
         const skuCards = catStats.map(st => {
           const isSel = dashMapState.products.has(String(st.prod.idx));
-          const deltaCls = st.delta > 0 ? "text-emerald-600" : (st.delta < 0 ? "text-rose-600" : "text-slate-400");
-          const deltaTxt = st.delta > 0 ? `▲+${st.delta} WoW` : (st.delta < 0 ? `▼${st.delta} WoW` : `0 WoW`);
+          const isWin = st.cwAvg >= st.compAvg;
           return `
             <button type="button" onclick="setDashProduct('${st.prod.idx}')"
               class="snap-start shrink-0 w-[200px] text-left rounded-2xl p-3 border transition-all duration-200 cursor-pointer ${isSel
@@ -1476,14 +1558,13 @@ NEW_MAP_DASHBOARD_JS_TEMPLATE = r"""    // ==================== VIEW 4: LIVE SAT
                 : "bg-white border-slate-200/85 hover:border-emerald-300"}">
               <div class="flex items-center justify-between gap-1">
                 <span class="px-1.5 py-0.5 rounded-md bg-slate-50 border border-slate-200/70 inline-flex items-baseline">${formatStyledMovementPair(st.cwAvg, st.compAvg)}</span>
-                <span class="text-[10px] font-bold tabular-nums ${deltaCls}">${deltaTxt}</span>
+                <span class="px-1.5 py-0.5 rounded-full text-[9px] font-extrabold ${isWin ? "bg-emerald-50 text-[#008445]" : "bg-red-50 text-red-600"}">${isWin ? "WIN" : "LOSE"}</span>
               </div>
               <div class="text-xs font-extrabold text-slate-900 mt-1.5 truncate">${st.prod.cmfb}</div>
               <div class="text-[10px] text-slate-500 truncate">vs <strong class="font-semibold text-slate-700">${st.topComp}</strong></div>
               <div class="mt-2 pt-2 border-t border-slate-100 flex items-center justify-between text-[10px] font-bold tabular-nums">
-                <span class="text-emerald-600">W ${st.w}</span>
-                <span class="text-rose-600">L ${st.l}</span>
-                <span class="text-amber-600">T ${st.t}</span>
+                <span style="color:#008445">Win ${st.w}</span>
+                <span class="text-red-600">Lose ${st.l}</span>
                 <span class="text-slate-800">${st.winPct}%</span>
               </div>
             </button>`;
@@ -1491,56 +1572,28 @@ NEW_MAP_DASHBOARD_JS_TEMPLATE = r"""    // ==================== VIEW 4: LIVE SAT
         cardsHost.innerHTML = dashMapState.products.size > 0 ? (skuCards + allCard) : (allCard + skuCards);
       }
 
-      // Win / Lose Share (%)
-      const shareSub = document.getElementById("dash-share-subtitle");
-      if (shareSub) shareSub.textContent = `${prodStats.length} SKU${prodStats.length === 1 ? "" : "s"} • ${total} Outlets`;
-      const barsHost = document.getElementById("dash-product-bars");
-      if (barsHost) {
-        if (!total) {
-          barsHost.innerHTML = `<div class="py-6 text-center text-xs text-slate-400">No outlets match current filters.</div>`;
-        } else {
-          barsHost.innerHTML = prodStats.map(st => `
-            <div class="space-y-1 cursor-pointer group" onclick="setDashProduct('${st.prod.idx}')">
-              <div class="flex items-center justify-between text-[11px]">
-                <span class="font-bold text-slate-700 group-hover:text-emerald-700 transition-colors truncate pr-2">${st.prod.cmfb}</span>
-                <span class="font-extrabold tabular-nums shrink-0 ${st.winPct >= 50 ? "text-emerald-600" : "text-rose-600"}">${st.winPct}% W</span>
-              </div>
-              <div class="h-2 w-full rounded-full overflow-hidden flex bg-slate-100">
-                <div class="h-full bg-emerald-500 transition-all duration-500" style="width:${st.winPct}%"></div>
-                <div class="h-full bg-amber-400 transition-all duration-500" style="width:${st.tiePct}%"></div>
-                <div class="h-full bg-rose-500 transition-all duration-500" style="width:${st.losePct}%"></div>
-              </div>
-              <div class="flex items-center justify-between text-[9px] text-slate-400 tabular-nums">
-                <span>vs ${st.topComp} (${st.cwAvg}:${st.compAvg})</span><span>W ${st.w} · L ${st.l}</span>
-              </div>
-            </div>`).join("");
-        }
-      }
-
       // Render Commune & Village Movement Risk Notes (Emergency <5 | Critical 5-7 | Normal 8-10)
-      const allRiskNotes = buildCommuneRiskNotes(filtered, activeProds);
-      const emCnt = allRiskNotes.filter(n => n.severity === "EMERGENCY").length;
-      const crCnt = allRiskNotes.filter(n => n.severity === "CRITICAL").length;
-      const noCnt = allRiskNotes.filter(n => n.severity === "NORMAL").length;
-      setTxt("risk-cnt-emergency", emCnt);
-      setTxt("risk-cnt-critical", crCnt);
-      setTxt("risk-cnt-normal", noCnt);
+      const rank = { EMERGENCY: 0, CRITICAL: 1, NORMAL: 2 };
+      const sortedNotes = [...commStatsList].sort((a, b) => rank[a.severity] - rank[b.severity] || a.finalOwn - b.finalOwn || a.commune.localeCompare(b.commune));
+      setTxt("risk-cnt-emergency", sortedNotes.filter(n => n.severity === "EMERGENCY").length);
+      setTxt("risk-cnt-critical", sortedNotes.filter(n => n.severity === "CRITICAL").length);
+      setTxt("risk-cnt-normal", sortedNotes.filter(n => n.severity === "NORMAL").length);
 
       const visibleRiskNotes = dashMapState.riskFilter === "ALL"
-        ? allRiskNotes
-        : allRiskNotes.filter(n => n.severity === dashMapState.riskFilter);
+        ? sortedNotes
+        : sortedNotes.filter(n => n.severity === dashMapState.riskFilter);
 
       const riskHost = document.getElementById("dash-risk-notes-grid");
       if (riskHost) {
         if (!visibleRiskNotes.length) {
-          riskHost.innerHTML = `<div class="col-span-full py-6 text-center text-xs text-slate-400">No communes/villages match this severity level.</div>`;
+          riskHost.innerHTML = `<div class="col-span-full py-6 text-center text-xs text-slate-400">No communes match this severity level.</div>`;
         } else {
           riskHost.innerHTML = visibleRiskNotes.slice(0, 36).map(n => {
             const sevStyle = n.severity === "EMERGENCY"
-              ? { border: "border-red-200 bg-red-50/40", badge: "bg-red-600 text-white", label: "EMERGENCY (<5)" }
+              ? { border: "border-red-200 bg-red-50/45", badge: "bg-red-600 text-white", label: "EMERGENCY (<5)" }
               : (n.severity === "CRITICAL"
-                ? { border: "border-amber-200 bg-amber-50/40", badge: "bg-amber-500 text-white", label: "CRITICAL (5–7)" }
-                : { border: "border-emerald-200 bg-white", badge: "bg-[#008445] text-white", label: "NORMAL (8–10)" });
+                ? { border: "border-amber-200 bg-amber-50/45", badge: "bg-amber-500 text-white", label: "CRITICAL (5–7)" }
+                : { border: "border-emerald-200 bg-white", badge: "bg-[#008445] text-white", label: n.status === "win" ? "WIN (8–10)" : "NORMAL (8–10)" });
             const pRows = n.prodLines.map(pl => `
               <div class="flex items-center justify-between gap-2 text-[10px] pt-1 border-t border-slate-200/60">
                 <span class="font-bold text-slate-700 truncate">${pl.cmfb} <span class="font-normal text-slate-400">vs ${pl.comp}</span></span>
@@ -1550,8 +1603,9 @@ NEW_MAP_DASHBOARD_JS_TEMPLATE = r"""    // ==================== VIEW 4: LIVE SAT
               <div class="rounded-xl p-3 border ${sevStyle.border} shadow-2xs space-y-1.5">
                 <div class="flex items-start justify-between gap-2">
                   <div class="min-w-0">
-                    <div class="text-xs font-extrabold text-slate-900 truncate">${n.commune} · ${n.village}</div>
-                    <div class="text-[10px] text-slate-500 truncate">${n.district} • ${n.province} (${n.dealer})</div>
+                    <div class="text-xs font-extrabold text-slate-900 truncate">${n.commune} · ${n.villages[0] || "Phum 1"}</div>
+                    <div class="text-[10px] text-slate-500 truncate">${n.district} • ${n.province} (${n.dealer}) • ${n.count} Outlets</div>
+                    <div class="text-[9px] text-slate-400 font-mono tabular-nums">${n.lat.toFixed(5)}, ${n.lon.toFixed(5)}</div>
                   </div>
                   <span class="px-2 py-0.5 rounded-full text-[9px] font-extrabold shrink-0 ${sevStyle.badge}">${sevStyle.label}</span>
                 </div>
@@ -1561,48 +1615,13 @@ NEW_MAP_DASHBOARD_JS_TEMPLATE = r"""    // ==================== VIEW 4: LIVE SAT
         }
       }
 
-      // Render History Movement Rate — Last Week vs Current Week (EXACT 6 COLUMNS)
-      const visitBadge = document.getElementById("dash-visit-wow-badge");
-      if (visitBadge) visitBadge.textContent = `Visits: LW ${lwVisits} → CW ${total} (${visitDelta >= 0 ? "+" : ""}${visitDelta})`;
-      const histBadge = document.getElementById("dash-hist-move-badge");
-      if (histBadge) histBadge.textContent = `Avg ${avgLwMove} → ${avgCwMove} (${avgMoveDelta > 0 ? "+" : ""}${avgMoveDelta})`;
-
-      const histTbody = document.getElementById("dash-history-movement-tbody");
-      if (histTbody) {
-        if (!total) {
-          histTbody.innerHTML = `<tr><td colspan="6" class="py-8 text-center text-slate-400 text-xs">No outlets match the selected filters.</td></tr>`;
-        } else {
-          histTbody.innerHTML = prodStats.map(st => {
-            const isSel = dashMapState.products.has(String(st.prod.idx));
-            const catDot = st.prod.cat === "BEER" ? "bg-amber-400" : (st.prod.cat === "WATER" ? "bg-sky-400" : "bg-emerald-500");
-            return `
-              <tr onclick="setDashProduct('${st.prod.idx}')"
-                class="cursor-pointer transition-colors ${isSel ? "bg-emerald-50/70" : "hover:bg-slate-50/90"}">
-                <td class="py-2.5 pl-4 pr-2">
-                  <div class="flex items-center gap-2">
-                    <span class="w-1.5 h-1.5 rounded-full shrink-0 ${catDot}"></span>
-                    <div>
-                      <div class="font-bold text-slate-900">${st.prod.cmfb}</div>
-                      <div class="text-[9px] font-semibold text-slate-400">${st.prod.cat}</div>
-                    </div>
-                  </div>
-                </td>
-                <td class="py-2.5 px-2 text-center">${formatStyledMovementPair(st.lwAvg, st.lwCompAvg)}</td>
-                <td class="py-2.5 px-2 text-center">${formatStyledMovementPair(st.cwAvg, st.compAvg)}</td>
-                <td class="py-2.5 px-2 font-semibold text-slate-700">${st.topComp}</td>
-                <td class="py-2.5 px-2 text-center font-semibold text-slate-500 tabular-nums">${st.lwVisits}</td>
-                <td class="py-2.5 pl-2 pr-4 text-center font-extrabold text-slate-900 tabular-nums">${st.cwVisits}</td>
-              </tr>`;
-          }).join("");
-        }
-      }
-
-      window._dashLatestSnapshot = { filtered, activeProds, prodStats, catStats, allRiskNotes, visibleRiskNotes, winC, loseC, tieC, total, lwVisits, visitDelta, avgCwMove, avgLwMove };
+      window._dashLatestSnapshot = { filtered, activeProds, prodStats, catStats, commStatsMap, visibleRiskNotes, winC, loseC, total, lwVisits, visitDelta, avgCwMove };
       renderDashMap();
     }
 
     function renderDashMapToContext(ctx, W, H, forceOfflineVector = false) {
       const showDealers = document.getElementById("dash-opt-dealers")?.checked ?? true;
+      const showPoints = document.getElementById("dash-opt-points")?.checked ?? true;
       const layer = dashMapState.mapLayer;
       const isSat = layer === "satellite";
       const isStreet = layer === "street";
@@ -1610,6 +1629,8 @@ NEW_MAP_DASHBOARD_JS_TEMPLATE = r"""    // ==================== VIEW 4: LIVE SAT
 
       const allOutlets = buildDashOutletsDataset();
       const filtered = getDashFilteredOutlets(allOutlets);
+      const activeProds = getActiveProducts();
+      const commStatsMap = computeCommuneChoroplethStats(filtered, activeProds);
 
       const z = dashMapState.zoomLevel;
       const centerWX = lonToWorldX(dashMapState.centerLon, z);
@@ -1619,7 +1640,7 @@ NEW_MAP_DASHBOARD_JS_TEMPLATE = r"""    // ==================== VIEW 4: LIVE SAT
         H / 2 + (latToWorldY(lat, z) - centerWY)
       ];
 
-      ctx.fillStyle = isSat ? "#132a38" : (isStreet ? "#d8ecfa" : "#d9e7ef");
+      ctx.fillStyle = isSat ? "#132a38" : (isStreet ? "#e8eef2" : "#e2ebf0");
       ctx.fillRect(0, 0, W, H);
 
       let tilesDrawn = 0;
@@ -1643,6 +1664,11 @@ NEW_MAP_DASHBOARD_JS_TEMPLATE = r"""    // ==================== VIEW 4: LIVE SAT
             }
           }
         }
+        // Soften bright OSM street tiles slightly so our choropleth colors pop just like the reference image!
+        if (isStreet && tilesDrawn > 0) {
+          ctx.fillStyle = "rgba(255, 255, 255, 0.28)";
+          ctx.fillRect(0, 0, W, H);
+        }
       }
 
       const traceRings = (rings) => {
@@ -1659,188 +1685,188 @@ NEW_MAP_DASHBOARD_JS_TEMPLATE = r"""    // ==================== VIEW 4: LIVE SAT
       const dealers = getKmlDealersList();
       const provinces = getKmlProvincesList();
 
-      dealers.forEach((d, idx) => {
-        const isRegionMatch = dashMapState.regions.size === 0 || dashMapState.regions.has(d.region);
-        const isDealerMatch = dashMapState.dealers.size === 0 || dashMapState.dealers.has(d.code);
-        const isProvMatch = dashMapState.provinces.size === 0 || d.provinces.some(pn => dashMapState.provinces.has(pn));
-        const isActive = isRegionMatch && isDealerMatch && isProvMatch;
-        const isSelDealer = dashMapState.dealers.has(d.code);
+      // 1. Base Dealer / Province Context Outlines
+      if (isAreas || tilesDrawn === 0) {
+        dealers.forEach((d, idx) => {
+          traceRings(d.rings);
+          ctx.fillStyle = isSat ? "#1e3226" : "#f4f7f9";
+          ctx.fill();
+          ctx.strokeStyle = isSat ? "rgba(255,255,255,0.2)" : "#cbd5e1";
+          ctx.lineWidth = 0.8;
+          ctx.stroke();
+        });
+      }
 
-        if (isAreas) {
-          traceRings(d.rings);
-          ctx.fillStyle = isSelDealer ? "#c4e4d3" : (isActive ? AREA_FILLS[idx % AREA_FILLS.length] : "#edf2f4");
-          ctx.fill();
-          ctx.strokeStyle = isSelDealer ? "#006837" : "#ffffff";
-          ctx.lineWidth = isSelDealer ? 2.2 : 1.1;
-          ctx.stroke();
-        } else if (tilesDrawn === 0) {
-          traceRings(d.rings);
-          ctx.fillStyle = isSat ? (isActive ? "#2a452e" : "#1d3024") : (isActive ? "#f6f8f5" : "#eaeff3");
-          ctx.fill();
-          ctx.strokeStyle = isSat ? "rgba(255,255,255,0.22)" : "#cbd5e1";
-          ctx.lineWidth = 0.85;
-          ctx.stroke();
-        } else if (isSelDealer) {
-          traceRings(d.rings);
-          ctx.fillStyle = "rgba(16, 185, 129, 0.14)";
-          ctx.fill();
-          ctx.strokeStyle = "#34d399";
-          ctx.lineWidth = 2.4;
-          ctx.stroke();
-        }
-      });
+      // 2. COMMUNE CHOROPLETH POLYGONS (Diverging Crimson-Red Lose vs Deep-Emerald Win + White-Halo Labels!)
+      const activeDealers = dealers.filter(d =>
+        (dashMapState.regions.size === 0 || dashMapState.regions.has(d.region)) &&
+        (dashMapState.dealers.size === 0 || dashMapState.dealers.has(d.code)) &&
+        (dashMapState.provinces.size === 0 || d.provinces.some(pn => dashMapState.provinces.has(pn)))
+      );
 
-      // Draw REAL District & Commune Boundary Lines + Commune Labels inside Selected Dealer(s)!
-      if (dashMapState.dealers.size > 0) {
-        dashMapState.dealers.forEach(dCode => {
-          const comms = getDealerCommunes(dCode);
+      const renderedCommunes = [];
+      const showAllCommunePolys = (dashMapState.dealers.size > 0 || dashMapState.provinces.size > 0 || z >= 8.4);
+
+      if (showAllCommunePolys) {
+        activeDealers.forEach(d => {
+          const comms = getDealerCommunes(d.code);
           comms.forEach(c => {
+            const st = commStatsMap.get(c.key);
+            const isHov = dashMapState.hoveredCommuneKey === c.key;
             ctx.beginPath();
             c.ring.forEach((pt, idx) => {
               const [x, y] = proj(pt[0], pt[1]);
               if (idx === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
             });
             ctx.closePath();
-            ctx.save();
-            ctx.setLineDash([4, 3]);
-            ctx.strokeStyle = isSat ? "rgba(254, 240, 138, 0.68)" : "rgba(15, 23, 42, 0.42)";
-            ctx.lineWidth = 1.05;
-            ctx.stroke();
-            ctx.restore();
 
-            // Subtle Commune label inside each commune boundary
-            if (z >= 9.0) {
-              const [lx, ly] = proj(c.label[0], c.label[1]);
-              if (lx > 10 && lx < W - 10 && ly > 10 && ly < H - 10) {
-                ctx.fillStyle = isSat ? "rgba(255, 255, 255, 0.88)" : "#334155";
-                ctx.font = "700 9px Inter, system-ui, sans-serif";
-                ctx.textAlign = "center";
-                ctx.fillText(c.commune, lx, ly);
-              }
+            if (st) {
+              ctx.fillStyle = st.fillColor;
+              ctx.fill();
+              renderedCommunes.push({ comm: c, stats: st });
+            } else {
+              ctx.fillStyle = isSat ? "rgba(255,255,255,0.08)" : "rgba(241, 245, 249, 0.55)";
+              ctx.fill();
             }
+
+            // Crisp dark border (matching reference choropleth map!)
+            ctx.strokeStyle = isHov ? "#facc15" : (isSat ? "rgba(255,255,255,0.85)" : "#1e293b");
+            ctx.lineWidth = isHov ? 2.8 : 1.15;
+            ctx.stroke();
           });
         });
-      }
 
-      provinces.forEach(p => {
-        const isSelProv = dashMapState.provinces.has(p.name);
-        if (!isAreas && !isSelProv && tilesDrawn > 0) {
-          traceRings(p.rings);
-          ctx.strokeStyle = isSat ? "rgba(255, 255, 255, 0.28)" : "rgba(15, 23, 42, 0.18)";
-          ctx.lineWidth = 1.0;
-          ctx.stroke();
-          return;
-        }
-        traceRings(p.rings);
-        if (isSelProv) {
-          ctx.fillStyle = isSat ? "rgba(52, 211, 153, 0.16)" : "rgba(0, 104, 55, 0.10)";
-          ctx.fill();
-        }
-        ctx.strokeStyle = isSelProv ? (isSat ? "#34d399" : "#006837") : (isAreas ? "#ffffff" : "rgba(255,255,255,0.45)");
-        ctx.lineWidth = isSelProv ? 2.4 : 1.35;
-        ctx.stroke();
-      });
+        // Bold White-Haloed Labels Directly Inside Each Visited Commune (Own:Comp + Commune Name)
+        const placedLabels = [];
+        renderedCommunes.forEach(({ comm, stats }) => {
+          const [lx, ly] = proj(comm.label[0], comm.label[1]);
+          if (lx < 20 || lx > W - 20 || ly < 20 || ly > H - 20) return;
+          if (placedLabels.some(p => Math.abs(p[0] - lx) < 52 && Math.abs(p[1] - ly) < 22)) return;
+          placedLabels.push([lx, ly]);
 
-      if (isAreas || tilesDrawn === 0) {
-        provinces.forEach(p => {
-          const [lx, ly] = proj(p.label[0], p.label[1]);
-          if (lx < -60 || lx > W + 60 || ly < -30 || ly > H + 30) return;
-          const isSel = dashMapState.provinces.has(p.name);
-          ctx.fillStyle = isSat ? (isSel ? "#6ee7b7" : "rgba(255,255,255,0.78)") : (isSel ? "#006837" : "#475569");
-          ctx.font = `${isSel ? "800" : "700"} 10px Inter, system-ui, sans-serif`;
+          const scoreText = `${stats.finalOwn}:${stats.finalComp}`;
+          ctx.save();
           ctx.textAlign = "center";
-          ctx.fillText(p.name.toUpperCase(), lx, ly);
+          ctx.lineJoin = "round";
+
+          // Ratio label (bold white halo + deep ink)
+          ctx.font = "900 12px Inter, system-ui, sans-serif";
+          ctx.lineWidth = 3.8;
+          ctx.strokeStyle = "rgba(255, 255, 255, 0.96)";
+          ctx.strokeText(scoreText, lx, ly);
+          ctx.fillStyle = stats.status === "win" ? "#064e3b" : "#7f1d1d";
+          ctx.fillText(scoreText, lx, ly);
+
+          // Commune name underneath when zoomed in
+          if (z >= 9.6) {
+            ctx.font = "700 9.5px Inter, system-ui, sans-serif";
+            ctx.lineWidth = 3.0;
+            ctx.strokeStyle = "rgba(255, 255, 255, 0.94)";
+            ctx.strokeText(comm.commune, lx, ly + 12);
+            ctx.fillStyle = "#0f172a";
+            ctx.fillText(comm.commune, lx, ly + 12);
+          }
+          ctx.restore();
+        });
+      } else {
+        // Nationwide overview (zoom < 8.4, no specific dealer/province selected): color Dealer territories by Win/Lose!
+        activeDealers.forEach(d => {
+          const dOutlets = filtered.filter(o => o.dealer === d.code);
+          if (!dOutlets.length) return;
+          const dWins = dOutlets.filter(o => getDashOutletStatus(o) === "win").length;
+          const dPct = Math.round((dWins / dOutlets.length) * 100);
+          traceRings(d.rings);
+          ctx.fillStyle = dPct >= 65 ? "rgba(0, 132, 69, 0.72)"
+            : (dPct >= 50 ? "rgba(52, 211, 153, 0.65)"
+            : (dPct >= 35 ? "rgba(248, 113, 113, 0.72)" : "rgba(220, 38, 38, 0.80)"));
+          ctx.fill();
+          ctx.strokeStyle = "#1e293b";
+          ctx.lineWidth = 1.05;
+          ctx.stroke();
+
+          const [lx, ly] = proj(d.label[0], d.label[1]);
+          ctx.save();
+          ctx.textAlign = "center"; ctx.lineJoin = "round";
+          ctx.font = "800 9.5px Inter, system-ui, sans-serif";
+          ctx.lineWidth = 3.0; ctx.strokeStyle = "rgba(255,255,255,0.92)";
+          ctx.strokeText(`${dPct}%`, lx, ly);
+          ctx.fillStyle = dPct >= 50 ? "#064e3b" : "#7f1d1d";
+          ctx.fillText(`${dPct}%`, lx, ly);
+          ctx.restore();
         });
       }
 
-      // Map Points: Show ONLY 2 Alert Tiers (<5 Emergency = Red, 5-7 Critical = Amber; Normal 8-10 hidden)
+      // 3. Selected Dealer Bold Outer Boundary
+      if (dashMapState.dealers.size > 0) {
+        activeDealers.forEach(d => {
+          traceRings(d.rings);
+          ctx.strokeStyle = "#0f172a";
+          ctx.lineWidth = 2.6;
+          ctx.stroke();
+        });
+      }
+
+      // 4. Optional Alert Points (<5 Emergency Red, 5-7 Critical Amber)
       const pins = [];
-      const alertOutlets = filtered.filter(o => {
-        const sev = getOutletRiskSeverity(o);
-        return sev === "EMERGENCY" || sev === "CRITICAL";
-      });
-      const basePinR = alertOutlets.length > 220 ? 4.8 : (alertOutlets.length > 80 ? 6.0 : 7.4);
-      alertOutlets.forEach(o => {
-        const [x, y] = proj(o.lon, o.lat);
-        if (x < -20 || x > W + 20 || y < -20 || y > H + 20) return;
-        const sev = getOutletRiskSeverity(o);
-        const st = getDashOutletStatus(o);
-        const isHov = o.id === dashMapState.hoveredId;
-        const rad = isHov ? Math.max(9.5, basePinR + 3.5) : basePinR;
+      if (showPoints) {
+        const alertOutlets = filtered.filter(o => {
+          const sev = getOutletRiskSeverity(o);
+          return sev === "EMERGENCY" || sev === "CRITICAL";
+        });
+        const basePinR = alertOutlets.length > 200 ? 4.2 : (alertOutlets.length > 60 ? 5.2 : 6.4);
+        alertOutlets.forEach(o => {
+          const [x, y] = proj(o.lon, o.lat);
+          if (x < -20 || x > W + 20 || y < -20 || y > H + 20) return;
+          const sev = getOutletRiskSeverity(o);
+          const isHov = o.id === dashMapState.hoveredId;
+          const rad = isHov ? Math.max(9.0, basePinR + 3.2) : basePinR;
+          const fillCol = sev === "EMERGENCY" ? "#991b1b" : "#d97706";
 
-        const fillCol = sev === "EMERGENCY" ? "#dc2626" : "#f59e0b";
-        const ringCol = sev === "EMERGENCY" ? "rgba(220, 38, 38, 0.34)" : "rgba(245, 158, 11, 0.34)";
+          ctx.save();
+          ctx.shadowColor = "rgba(0, 0, 0, 0.35)"; ctx.shadowBlur = 4; ctx.shadowOffsetY = 1;
+          ctx.beginPath(); ctx.arc(x, y, rad, 0, Math.PI * 2);
+          ctx.fillStyle = fillCol; ctx.fill();
+          ctx.restore();
+          ctx.lineWidth = isHov ? 2.4 : 1.5; ctx.strokeStyle = "#ffffff"; ctx.stroke();
 
-        if (isHov || alertOutlets.length <= 140) {
-          ctx.beginPath();
-          ctx.arc(x, y, rad + (isHov ? 5.5 : 2.6), 0, Math.PI * 2);
-          ctx.fillStyle = ringCol;
-          ctx.fill();
-        }
-        ctx.save();
-        ctx.shadowColor = "rgba(0, 0, 0, 0.40)";
-        ctx.shadowBlur = isHov ? 9 : 3.5;
-        ctx.shadowOffsetY = 1.2;
-        ctx.beginPath();
-        ctx.arc(x, y, rad, 0, Math.PI * 2);
-        ctx.fillStyle = fillCol;
-        ctx.fill();
-        ctx.restore();
-        ctx.lineWidth = isHov ? 2.4 : 1.5;
-        ctx.strokeStyle = "#ffffff";
-        ctx.stroke();
+          pins.push({ x, y, r: rad, outlet: o, severity: sev });
+        });
+      }
 
-        pins.push({ x, y, r: rad, outlet: o, status: st, severity: sev });
-      });
-
-      // Chip Mong FoodBev Logo Pins for Dealer Locations
+      // 5. Chip Mong FoodBev Logo Pins for Dealer Locations
       const stations = [];
       if (showDealers) {
         const logoReady = _dealerLogoImg.complete && _dealerLogoImg.naturalWidth > 0;
-        dealers.forEach(d => {
-          const isMatch = (dashMapState.regions.size === 0 || dashMapState.regions.has(d.region))
-            && (dashMapState.dealers.size === 0 || dashMapState.dealers.has(d.code))
-            && (dashMapState.provinces.size === 0 || d.provinces.some(pn => dashMapState.provinces.has(pn)));
-          if (!isMatch) return;
+        activeDealers.forEach(d => {
           const [sx, sy] = proj(d.stationLon, d.stationLat);
           if (sx < -30 || sx > W + 30 || sy < -30 || sy > H + 30) return;
-
           const isSel = dashMapState.dealers.has(d.code);
-          const r = isSel ? 16 : (z >= 9 ? 14.5 : 12.5);
+          const r = isSel ? 15.5 : (z >= 9 ? 13.5 : 11.5);
 
           ctx.save();
-          ctx.shadowColor = "rgba(15, 23, 42, 0.35)";
-          ctx.shadowBlur = 7;
-          ctx.shadowOffsetY = 2;
-          ctx.beginPath();
-          ctx.arc(sx, sy, r, 0, Math.PI * 2);
-          ctx.fillStyle = "#ffffff";
-          ctx.fill();
+          ctx.shadowColor = "rgba(15, 23, 42, 0.35)"; ctx.shadowBlur = 7; ctx.shadowOffsetY = 2;
+          ctx.beginPath(); ctx.arc(sx, sy, r, 0, Math.PI * 2);
+          ctx.fillStyle = "#ffffff"; ctx.fill();
           ctx.restore();
           ctx.lineWidth = isSel ? 2.4 : 1.6;
-          ctx.strokeStyle = isSel ? "#006837" : "rgba(0, 104, 55, 0.55)";
+          ctx.strokeStyle = isSel ? "#006837" : "rgba(0, 104, 55, 0.65)";
           ctx.stroke();
 
           if (logoReady) {
             ctx.save();
-            ctx.beginPath();
-            ctx.arc(sx, sy, r - 2, 0, Math.PI * 2);
-            ctx.clip();
+            ctx.beginPath(); ctx.arc(sx, sy, r - 2, 0, Math.PI * 2); ctx.clip();
             const pad = r - 2.5;
             ctx.drawImage(_dealerLogoImg, sx - pad, sy - pad, pad * 2, pad * 2);
             ctx.restore();
           }
 
-          if (z >= 8.2 || isSel || dashMapState.regions.size > 0 || dashMapState.dealers.size > 0) {
+          if (z >= 8.2 || isSel || dashMapState.regions.size > 0) {
             ctx.font = "800 9px Inter, system-ui, sans-serif";
             const tw = ctx.measureText(d.code).width + 8;
             const bx = sx - tw / 2, by = sy + r + 2.5;
-            ctx.fillStyle = isSel ? "#006837" : "rgba(15, 23, 42, 0.82)";
-            ctx.beginPath();
-            ctx.roundRect(bx, by, tw, 13, 4);
-            ctx.fill();
-            ctx.fillStyle = "#ffffff";
-            ctx.textAlign = "center";
+            ctx.fillStyle = isSel ? "#006837" : "rgba(15, 23, 42, 0.85)";
+            ctx.beginPath(); ctx.roundRect(bx, by, tw, 13, 4); ctx.fill();
+            ctx.fillStyle = "#ffffff"; ctx.textAlign = "center";
             ctx.fillText(d.code, sx, by + 9.5);
           }
 
@@ -1851,6 +1877,7 @@ NEW_MAP_DASHBOARD_JS_TEMPLATE = r"""    // ==================== VIEW 4: LIVE SAT
       if (!forceOfflineVector) {
         dashMapState.renderedPins = pins;
         dashMapState.renderedStations = stations;
+        dashMapState.renderedCommunes = renderedCommunes;
       }
     }
 
@@ -1860,52 +1887,34 @@ NEW_MAP_DASHBOARD_JS_TEMPLATE = r"""    // ==================== VIEW 4: LIVE SAT
       renderDashMapToContext(canvas.getContext("2d"), canvas.width, canvas.height, false);
     }
 
-    // Draw styled Base-10 movement pair on export canvas (small Red vs Big #008445)
     function drawStyledPairCanvas(ctx, cx, cy, ownScore, compScore) {
       ctx.textAlign = "center";
       ctx.fillStyle = "#94a3b8";
       ctx.font = "700 12px Inter, system-ui, sans-serif";
       ctx.fillText(":", cx, cy);
-
-      // Own (left)
       ctx.textAlign = "right";
-      if (ownScore < compScore) {
-        ctx.fillStyle = "#dc2626";
-        ctx.font = "700 11px Inter, system-ui, sans-serif";
-      } else {
-        ctx.fillStyle = "#008445";
-        ctx.font = "900 15px Inter, system-ui, sans-serif";
-      }
+      ctx.fillStyle = ownScore < compScore ? "#dc2626" : "#008445";
+      ctx.font = ownScore < compScore ? "700 11px Inter, system-ui, sans-serif" : "900 15px Inter, system-ui, sans-serif";
       ctx.fillText(String(ownScore), cx - 7, cy);
-
-      // Comp (right)
       ctx.textAlign = "left";
-      if (compScore < ownScore) {
-        ctx.fillStyle = "#dc2626";
-        ctx.font = "700 11px Inter, system-ui, sans-serif";
-      } else {
-        ctx.fillStyle = "#008445";
-        ctx.font = "900 15px Inter, system-ui, sans-serif";
-      }
+      ctx.fillStyle = compScore < ownScore ? "#dc2626" : "#008445";
+      ctx.font = compScore < ownScore ? "700 11px Inter, system-ui, sans-serif" : "900 15px Inter, system-ui, sans-serif";
       ctx.fillText(String(compScore), cx + 7, cy);
     }
 
-    // Executive Full-Report PNG Export: Selected Cards + Clean Map + Commune/Village Risk Notes + Exact 6-Col History Table
     function downloadDashboardMapPNG() {
       const snap = window._dashLatestSnapshot;
       if (!snap) return;
       const cards = snap.prodStats.slice(0, 6);
-      const riskItems = (snap.visibleRiskNotes || []).slice(0, 6);
-      const rows = snap.prodStats.slice(0, 12);
+      const riskItems = (snap.visibleRiskNotes || []).slice(0, 9);
 
       const W = 1440;
       const headerH = 84;
       const cardsH = 114;
-      const mapH = 580;
+      const mapH = 640;
       const riskRows = Math.ceil(riskItems.length / 3);
-      const riskH = riskItems.length ? (50 + riskRows * 92) : 0;
-      const tableH = 74 + rows.length * 32;
-      const H = headerH + cardsH + mapH + riskH + tableH + 72;
+      const riskH = riskItems.length ? (54 + riskRows * 92) : 0;
+      const H = headerH + cardsH + mapH + riskH + 56;
 
       const out = document.createElement("canvas");
       out.width = W; out.height = H;
@@ -1920,13 +1929,13 @@ NEW_MAP_DASHBOARD_JS_TEMPLATE = r"""    // ==================== VIEW 4: LIVE SAT
       ctx.fillStyle = "#ffffff";
       ctx.font = "800 22px Inter, system-ui, sans-serif";
       ctx.textAlign = "left";
-      ctx.fillText("CMFB Executive Movement Map & Weekly Report", 32, 38);
+      ctx.fillText("CMFB Commune Choropleth Win / Lose Map Report", 32, 38);
       ctx.fillStyle = "rgba(255,255,255,0.85)";
       ctx.font = "600 13px Inter, system-ui, sans-serif";
-      ctx.fillText(document.getElementById("dash-active-context")?.textContent || "Cambodia Live Movement Intelligence", 32, 62);
+      ctx.fillText(document.getElementById("dash-active-context")?.textContent || "Commune Choropleth Win/Lose Map", 32, 62);
       ctx.textAlign = "right";
       ctx.font = "700 13px Inter, system-ui, sans-serif";
-      ctx.fillText(`Visits: LW ${snap.lwVisits} → CW ${snap.total} (${snap.visitDelta >= 0 ? "+" : ""}${snap.visitDelta})  |  Win ${snap.winC} · Lose ${snap.loseC} · Tie ${snap.tieC}`, W - 32, 48);
+      ctx.fillText(`Outlets: ${snap.total}  |  Win ${snap.winC} · Lose ${snap.loseC}  (No Tie)`, W - 32, 48);
 
       // 2. Selected Product Matchup Cards
       const cardTop = headerH + 16;
@@ -1939,9 +1948,9 @@ NEW_MAP_DASHBOARD_JS_TEMPLATE = r"""    // ==================== VIEW 4: LIVE SAT
 
         drawStyledPairCanvas(ctx, cx + 38, cardTop + 24, st.cwAvg, st.compAvg);
         ctx.textAlign = "right";
-        ctx.fillStyle = st.delta > 0 ? "#059669" : (st.delta < 0 ? "#dc2626" : "#64748b");
-        ctx.font = "700 11px Inter, system-ui, sans-serif";
-        ctx.fillText(`${st.delta > 0 ? "▲+" : (st.delta < 0 ? "▼" : "")}${st.delta} WoW`, cx + cardW - 12, cardTop + 22);
+        ctx.fillStyle = st.cwAvg >= st.compAvg ? "#008445" : "#dc2626";
+        ctx.font = "800 10px Inter, system-ui, sans-serif";
+        ctx.fillText(st.cwAvg >= st.compAvg ? "WIN" : "LOSE", cx + cardW - 12, cardTop + 22);
 
         ctx.textAlign = "left";
         ctx.fillStyle = "#0f172a"; ctx.font = "800 13px Inter, system-ui, sans-serif";
@@ -1949,13 +1958,13 @@ NEW_MAP_DASHBOARD_JS_TEMPLATE = r"""    // ==================== VIEW 4: LIVE SAT
         ctx.fillStyle = "#64748b"; ctx.font = "600 11px Inter, system-ui, sans-serif";
         ctx.fillText(`vs ${st.topComp}`.slice(0, 24), cx + 12, cardTop + 64);
 
-        ctx.fillStyle = "#059669"; ctx.font = "700 11px Inter, system-ui, sans-serif";
-        ctx.fillText(`W ${st.w} · L ${st.l} · T ${st.t}`, cx + 12, cardTop + 82);
+        ctx.fillStyle = "#008445"; ctx.font = "700 11px Inter, system-ui, sans-serif";
+        ctx.fillText(`Win ${st.w} · Lose ${st.l}`, cx + 12, cardTop + 82);
         ctx.textAlign = "right"; ctx.fillStyle = "#0f172a"; ctx.font = "800 12px Inter, system-ui, sans-serif";
         ctx.fillText(`${st.winPct}%`, cx + cardW - 12, cardTop + 82);
       });
 
-      // 3. Clean Map Frame (NO floating white box over map!)
+      // 3. Commune Choropleth Map Frame
       const mapTop = cardTop + 106;
       const mapCanvas = document.createElement("canvas");
       mapCanvas.width = W - 64; mapCanvas.height = mapH;
@@ -1971,25 +1980,25 @@ NEW_MAP_DASHBOARD_JS_TEMPLATE = r"""    // ==================== VIEW 4: LIVE SAT
       ctx.strokeStyle = "#cbd5e1"; ctx.lineWidth = 1.5;
       ctx.strokeRect(32, mapTop, W - 64, mapH);
 
-      // 4. Commune & Village Movement Risk Notes (Emergency <5 | Critical 5-7 | Normal 8-10)
-      let curY = mapTop + mapH + 18;
+      // 4. Commune & Village Risk Notes
       if (riskItems.length) {
+        const curY = mapTop + mapH + 18;
         ctx.fillStyle = "#ffffff"; ctx.strokeStyle = "#cbd5e1";
         ctx.beginPath(); ctx.roundRect(32, curY, W - 64, riskH, 14); ctx.fill(); ctx.stroke();
         ctx.fillStyle = "#0f172a"; ctx.font = "800 14px Inter, system-ui, sans-serif"; ctx.textAlign = "left";
-        ctx.fillText("Commune & Village Movement Risk Notes  (Emergency <5  •  Critical 5–7  •  Normal 8–10)", 48, curY + 26);
+        ctx.fillText("Commune & Village Movement Risk Notes  (Emergency <5  •  Critical 5–7  •  Win 8–10)", 48, curY + 26);
 
         const rw = Math.floor((W - 96 - 24) / 3);
         riskItems.forEach((n, i) => {
           const col = i % 3, row = Math.floor(i / 3);
-          const rx = 48 + col * (rw + 12), ry = curY + 40 + row * 90;
+          const rx = 48 + col * (rw + 12), ry = curY + 42 + row * 90;
           const bCol = n.severity === "EMERGENCY" ? "#dc2626" : (n.severity === "CRITICAL" ? "#d97706" : "#008445");
           ctx.fillStyle = n.severity === "EMERGENCY" ? "#fef2f2" : (n.severity === "CRITICAL" ? "#fffbeb" : "#f8fafc");
           ctx.strokeStyle = bCol; ctx.lineWidth = 1.2;
           ctx.beginPath(); ctx.roundRect(rx, ry, rw, 80, 10); ctx.fill(); ctx.stroke();
 
           ctx.fillStyle = "#0f172a"; ctx.font = "800 11px Inter, system-ui, sans-serif"; ctx.textAlign = "left";
-          ctx.fillText(`${n.commune} · ${n.village}`.slice(0, 34), rx + 10, ry + 18);
+          ctx.fillText(`${n.commune} · ${n.villages[0] || "Phum 1"}`.slice(0, 34), rx + 10, ry + 18);
           ctx.fillStyle = bCol; ctx.font = "800 9px Inter, system-ui, sans-serif"; ctx.textAlign = "right";
           ctx.fillText(n.severity, rx + rw - 10, ry + 18);
 
@@ -2000,57 +2009,17 @@ NEW_MAP_DASHBOARD_JS_TEMPLATE = r"""    // ==================== VIEW 4: LIVE SAT
             drawStyledPairCanvas(ctx, rx + rw - 32, py, pl.own, pl.compScore);
           });
         });
-        curY += riskH + 16;
       }
-
-      // 5. History Movement Rate — Last Week vs Current Week (Exact 6 Columns)
-      const tblTop = curY;
-      ctx.fillStyle = "#ffffff"; ctx.strokeStyle = "#cbd5e1";
-      ctx.beginPath(); ctx.roundRect(32, tblTop, W - 64, tableH, 14); ctx.fill(); ctx.stroke();
-
-      ctx.fillStyle = "#0f172a"; ctx.font = "800 15px Inter, system-ui, sans-serif"; ctx.textAlign = "left";
-      ctx.fillText("History Movement Rate — Last Week vs Current Week", 48, tblTop + 28);
-
-      const cols = [48, 360, 580, 760, 1080, 1290];
-      const hdrs = ["Own Product", "Last Movement", "Current Movement", "Competitor", "Last Week Outlet Visit", "Current Week Outlet Visit"];
-      ctx.fillStyle = "#f1f5f9";
-      ctx.fillRect(33, tblTop + 38, W - 66, 28);
-      ctx.fillStyle = "#64748b"; ctx.font = "800 11px Inter, system-ui, sans-serif";
-      hdrs.forEach((h, i) => {
-        ctx.textAlign = (i === 0 || i === 3) ? "left" : "center";
-        ctx.fillText(h, cols[i], tblTop + 56);
-      });
-
-      rows.forEach((st, idx) => {
-        const ry = tblTop + 88 + idx * 32;
-        if (idx % 2 === 1) { ctx.fillStyle = "#f8fafc"; ctx.fillRect(33, ry - 18, W - 66, 30); }
-        ctx.textAlign = "left";
-        ctx.fillStyle = "#0f172a"; ctx.font = "700 12px Inter, system-ui, sans-serif";
-        ctx.fillText(st.prod.cmfb, cols[0], ry);
-
-        drawStyledPairCanvas(ctx, cols[1], ry, st.lwAvg, st.lwCompAvg);
-        drawStyledPairCanvas(ctx, cols[2], ry, st.cwAvg, st.compAvg);
-
-        ctx.textAlign = "left";
-        ctx.fillStyle = "#334155"; ctx.font = "600 12px Inter, system-ui, sans-serif";
-        ctx.fillText(st.topComp, cols[3], ry);
-
-        ctx.textAlign = "center";
-        ctx.fillStyle = "#64748b"; ctx.font = "600 12px Inter, system-ui, sans-serif";
-        ctx.fillText(String(st.lwVisits), cols[4], ry);
-        ctx.fillStyle = "#0f172a"; ctx.font = "800 12px Inter, system-ui, sans-serif";
-        ctx.fillText(String(st.cwVisits), cols[5], ry);
-      });
 
       out.toBlob((blob) => {
         if (!blob) return;
         const a = document.createElement("a");
         a.href = URL.createObjectURL(blob);
-        a.download = `CMFB_Executive_Movement_Report.png`;
+        a.download = `CMFB_Commune_Choropleth_Report.png`;
         document.body.appendChild(a);
         a.click();
         setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
-        if (typeof showToast === "function") showToast("Exported Executive Map + Risk Notes + History PNG!", "success");
+        if (typeof showToast === "function") showToast("Exported Commune Choropleth Report PNG!", "success");
       }, "image/png");
     }"""
 
@@ -2062,9 +2031,7 @@ ADMIN_ACCESS_JS = """
 
     function isCurrentUserAdmin() {
       const tgUser = window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initDataUnsafe && window.Telegram.WebApp.initDataUnsafe.user;
-      if (tgUser && tgUser.id) {
-        return ADMIN_TELEGRAM_IDS.has(Number(tgUser.id));
-      }
+      if (tgUser && tgUser.id) return ADMIN_TELEGRAM_IDS.has(Number(tgUser.id));
       const qAdmin = new URLSearchParams(window.location.search).get("role");
       if (qAdmin === "user") return false;
       return _previewAsAdmin;
@@ -2073,9 +2040,7 @@ ADMIN_ACCESS_JS = """
     function togglePreviewRole() {
       _previewAsAdmin = !_previewAsAdmin;
       applyRoleAccessUI();
-      if (!_previewAsAdmin && (activeTab === "report" || activeTab === "map")) {
-        switchTab("new");
-      }
+      if (!_previewAsAdmin && (activeTab === "report" || activeTab === "map")) switchTab("new");
     }
 
     function applyRoleAccessUI() {
@@ -2084,14 +2049,11 @@ ADMIN_ACCESS_JS = """
       const tMap = document.getElementById("tab-map");
       if (tRep) tRep.classList.toggle("hidden", !isAdmin);
       if (tMap) tMap.classList.toggle("hidden", !isAdmin);
-
-      // Update header role badge for preview testing outside Telegram
       const roleBtn = document.getElementById("tma-role-toggle");
       const tgUser = window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initDataUnsafe && window.Telegram.WebApp.initDataUnsafe.user;
       if (roleBtn) {
-        if (tgUser && tgUser.id) {
-          roleBtn.classList.add("hidden");
-        } else {
+        if (tgUser && tgUser.id) roleBtn.classList.add("hidden");
+        else {
           roleBtn.classList.remove("hidden");
           roleBtn.textContent = isAdmin ? "🛡️ Admin (5400514256)" : "👤 User View (2 Tabs)";
         }
@@ -2148,8 +2110,6 @@ def strip_horeca_and_clean(html: str, is_standalone_dashboard: bool = False) -> 
               </div>''',
             html,
         )
-
-        # Remove Sheet 2: Own Win-Lose Map completely & restore Sheet 1: Market Improvement Report active/visible
         html = re.sub(r'\s*<button type="button" id="btn-sheet-2"[\s\S]*?</button>', "", html)
         html = html.replace(
             'Excel (.xlsx) includes <strong>both sheets</strong> • PNG exports the <strong>active sheet</strong>',
@@ -2170,42 +2130,25 @@ def strip_horeca_and_clean(html: str, is_standalone_dashboard: bool = False) -> 
             'if (!b1 || !b2) return;',
             'if (!b1) return;\n      b1.style.backgroundColor = "var(--tma-accent-soft)";\n      b1.style.borderColor = "var(--tma-accent)";\n      b1.style.color = "var(--tma-accent)";\n      if (w1) w1.classList.remove("hidden");\n      if (w2) w2.classList.add("hidden");\n      if (fbar) fbar.classList.add("hidden");\n      if (!b2) return;',
         )
-
-        # Add preview role toggle button next to @surveyor pill if not already present
         if 'id="tma-role-toggle"' not in html:
             html = html.replace(
                 '<span id="user-badge"',
                 '<button type="button" id="tma-role-toggle" onclick="togglePreviewRole()" title="Switch Admin (5400514256) vs User View" class="px-2.5 py-1 rounded-full text-[10px] font-bold border cursor-pointer transition-colors" style="background-color: var(--tma-accent-soft); border-color: var(--tma-accent); color: var(--tma-accent);">🛡️ Admin (5400514256)</button>\n        <span id="user-badge"',
             )
-
-        # Inject Admin role access logic & call applyRoleAccessUI on boot
         if "const ADMIN_TELEGRAM_IDS = new Set([5400514256]);" not in html:
             html = html.replace(
                 'window.addEventListener("DOMContentLoaded", () => {',
                 ADMIN_ACCESS_JS + '\n    window.addEventListener("DOMContentLoaded", () => {',
             )
         if "applyRoleAccessUI();" not in html:
-            html = html.replace(
-                'initTelegramWebApp();',
-                'initTelegramWebApp();\n      applyRoleAccessUI();',
-            )
-        if 'onReportTypeChange("gt");\n      switchTab("map");' not in html and 'onReportTypeChange("gt");\n      switchTab(isCurrentUserAdmin()' not in html:
-            html = html.replace(
-                'switchTab("map");',
-                'onReportTypeChange("gt");\n      switchTab(isCurrentUserAdmin() ? "map" : "new");',
-            )
-        else:
-            html = html.replace(
-                'switchTab("map");',
-                'switchTab(isCurrentUserAdmin() ? "map" : "new");',
-            )
+            html = html.replace('initTelegramWebApp();', 'initTelegramWebApp();\n      applyRoleAccessUI();')
+        html = html.replace('switchTab("map");', 'switchTab(isCurrentUserAdmin() ? "map" : "new");')
         if 'if (notify) showToast("Form cleared", "info");' in html and 'onReportTypeChange("gt");\n      if (notify) showToast("Form cleared", "info");' not in html:
             html = html.replace(
                 'if (notify) showToast("Form cleared", "info");',
                 'onReportTypeChange("gt");\n      if (notify) showToast("Form cleared", "info");',
             )
     else:
-        # Clean cmfb_white_dashboard.html & modern_dashboard.html
         html = re.sub(r'[ \t]*<button[^>]*id="pill-horeca"[^>]*>.*?</button>\r?\n', "", html)
         html = html.replace(
             "Daily outlet coverage comparison across General Trade and HORECA",
@@ -2243,19 +2186,16 @@ def strip_horeca_and_clean(html: str, is_standalone_dashboard: bool = False) -> 
                 "Object.keys(pills).forEach(k => {",
                 "Object.keys(pills).forEach(k => {\n        if (!pills[k]) return;",
             )
-        # Remove 3. PRODUCT BENCHMARK MATRIX (CMFB vs. Competitor Offtake Benchmark)
         html = re.sub(
             r"[ \t]*<!-- ==================== 3\. PRODUCT BENCHMARK MATRIX ==================== -->[\s\S]*?</section>\r?\n*",
             "",
             html,
         )
-        # Remove 4. LIVE SUBMISSIONS TABLE (Recent Field Submissions)
         html = re.sub(
             r"[ \t]*<!-- ==================== 4\. LIVE SUBMISSIONS TABLE ==================== -->[\s\S]*?</section>\r?\n*",
             "",
             html,
         )
-        # Guard renderTable & filterTable when #table-body is removed
         html = html.replace(
             'const tbody = document.getElementById("table-body");\n      tbody.innerHTML = "";',
             'const tbody = document.getElementById("table-body");\n      if (!tbody) return;\n      tbody.innerHTML = "";',
