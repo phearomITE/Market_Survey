@@ -344,8 +344,8 @@ NEW_VIEW_MAP_HTML = """    <!-- ==================== VIEW 4: INTERACTIVE WIN / L
             <span class="text-[10px] font-medium text-slate-400">Hover any Commune to inspect Province · District · Commune · Village · Movement</span>
           </div>
 
-          <div id="dash-map-stage" class="relative w-full overflow-hidden bg-[#e5edf5] select-none" style="aspect-ratio: 1440 / 820; min-height: 540px;">
-            <canvas id="dash-map-canvas" width="1440" height="820" class="w-full h-full block cursor-grab active:cursor-grabbing"></canvas>
+          <div id="dash-map-stage" class="relative w-full overflow-hidden bg-[#e5edf5] select-none" style="height: 76vh; min-height: 680px; max-height: 880px;">
+            <canvas id="dash-map-canvas" width="1600" height="1040" class="w-full h-full block cursor-grab active:cursor-grabbing"></canvas>
 
             <!-- Floating Top-Left Layer & Overlay Switcher Pill -->
             <div class="absolute top-3.5 left-3.5 flex flex-wrap items-center gap-1 bg-white/96 backdrop-blur-md px-2 py-1.5 rounded-2xl border border-slate-200/90 shadow-lg z-10 text-xs font-semibold">
@@ -1135,14 +1135,14 @@ NEW_MAP_DASHBOARD_JS_TEMPLATE = r"""    // ==================== VIEW 4: EXECUTIV
         minLon = Math.min(minLon, b[0]); minLat = Math.min(minLat, b[1]);
         maxLon = Math.max(maxLon, b[2]); maxLat = Math.max(maxLat, b[3]);
       });
-      const W = 1440, H = 820;
+      const W = 1600, H = 1040;
       const spanX0 = Math.max(1e-5, Math.abs(lonToWorldX(maxLon, 0) - lonToWorldX(minLon, 0)));
       const spanY0 = Math.max(1e-5, Math.abs(latToWorldY(minLat, 0) - latToWorldY(maxLat, 0)));
-      const zx = Math.log2((W * 0.72) / spanX0);
-      const zy = Math.log2((H * 0.72) / spanY0);
+      const zx = Math.log2((W * 0.86) / spanX0);
+      const zy = Math.log2((H * 0.86) / spanY0);
       dashMapState.centerLon = (minLon + maxLon) / 2;
       dashMapState.centerLat = (minLat + maxLat) / 2;
-      dashMapState.zoomLevel = Math.max(6.8, Math.min(13.5, Math.min(zx, zy)));
+      dashMapState.zoomLevel = Math.max(7.0, Math.min(14.5, Math.min(zx, zy)));
     }
 
     function dashMapZoom(deltaZ) {
@@ -1750,8 +1750,8 @@ NEW_MAP_DASHBOARD_JS_TEMPLATE = r"""    // ==================== VIEW 4: EXECUTIV
           ctx.lineJoin = "round";
 
           // Ratio label (bold white halo + deep ink)
-          ctx.font = "900 12px Inter, system-ui, sans-serif";
-          ctx.lineWidth = 3.8;
+          ctx.font = "900 13px Inter, system-ui, sans-serif";
+          ctx.lineWidth = 4.0;
           ctx.strokeStyle = "rgba(255, 255, 255, 0.96)";
           ctx.strokeText(scoreText, lx, ly);
           ctx.fillStyle = stats.status === "win" ? "#064e3b" : "#7f1d1d";
@@ -1759,12 +1759,12 @@ NEW_MAP_DASHBOARD_JS_TEMPLATE = r"""    // ==================== VIEW 4: EXECUTIV
 
           // Commune name underneath when zoomed in
           if (z >= 9.6) {
-            ctx.font = "700 9.5px Inter, system-ui, sans-serif";
-            ctx.lineWidth = 3.0;
-            ctx.strokeStyle = "rgba(255, 255, 255, 0.94)";
-            ctx.strokeText(comm.commune, lx, ly + 12);
+            ctx.font = "700 10.5px Inter, system-ui, sans-serif";
+            ctx.lineWidth = 3.2;
+            ctx.strokeStyle = "rgba(255, 255, 255, 0.95)";
+            ctx.strokeText(comm.commune, lx, ly + 13.5);
             ctx.fillStyle = "#0f172a";
-            ctx.fillText(comm.commune, lx, ly + 12);
+            ctx.fillText(comm.commune, lx, ly + 13.5);
           }
           ctx.restore();
         });
@@ -1905,16 +1905,12 @@ NEW_MAP_DASHBOARD_JS_TEMPLATE = r"""    // ==================== VIEW 4: EXECUTIV
     function downloadDashboardMapPNG() {
       const snap = window._dashLatestSnapshot;
       if (!snap) return;
-      const cards = snap.prodStats.slice(0, 6);
-      const riskItems = (snap.visibleRiskNotes || []).slice(0, 9);
 
-      const W = 1440;
-      const headerH = 84;
-      const cardsH = 114;
-      const mapH = 640;
-      const riskRows = Math.ceil(riskItems.length / 3);
-      const riskH = riskItems.length ? (54 + riskRows * 92) : 0;
-      const H = headerH + cardsH + mapH + riskH + 56;
+      // Pure, High-Resolution Commune Choropleth Map PNG (No Product Matchup Cards, No Risk Notes)
+      const W = 1680;
+      const headerH = 82;
+      const mapH = 1040;
+      const H = headerH + mapH + 36;
 
       const out = document.createElement("canvas");
       out.width = W; out.height = H;
@@ -1923,103 +1919,68 @@ NEW_MAP_DASHBOARD_JS_TEMPLATE = r"""    // ==================== VIEW 4: EXECUTIV
       ctx.fillStyle = "#f8fafc";
       ctx.fillRect(0, 0, W, H);
 
-      // 1. Header Banner
+      // 1. Clean Header Banner
       ctx.fillStyle = "#006837";
       ctx.fillRect(0, 0, W, headerH);
       ctx.fillStyle = "#ffffff";
       ctx.font = "800 22px Inter, system-ui, sans-serif";
       ctx.textAlign = "left";
-      ctx.fillText("CMFB Commune Choropleth Win / Lose Map Report", 32, 38);
-      ctx.fillStyle = "rgba(255,255,255,0.85)";
+      ctx.fillText("CMFB Commune Choropleth Win / Lose Map", 32, 37);
+      ctx.fillStyle = "rgba(255,255,255,0.88)";
       ctx.font = "600 13px Inter, system-ui, sans-serif";
-      ctx.fillText(document.getElementById("dash-active-context")?.textContent || "Commune Choropleth Win/Lose Map", 32, 62);
+      ctx.fillText(document.getElementById("dash-active-context")?.textContent || "Commune Choropleth Win/Lose Map", 32, 61);
       ctx.textAlign = "right";
-      ctx.font = "700 13px Inter, system-ui, sans-serif";
-      ctx.fillText(`Outlets: ${snap.total}  |  Win ${snap.winC} · Lose ${snap.loseC}  (No Tie)`, W - 32, 48);
+      ctx.font = "700 14px Inter, system-ui, sans-serif";
+      ctx.fillText(`Outlets: ${snap.total}  |  Win ${snap.winC} · Lose ${snap.loseC}`, W - 32, 48);
 
-      // 2. Selected Product Matchup Cards
-      const cardTop = headerH + 16;
-      const cardGap = 12;
-      const cardW = Math.floor((W - 64 - cardGap * (Math.max(1, cards.length) - 1)) / Math.max(1, cards.length));
-      cards.forEach((st, i) => {
-        const cx = 32 + i * (cardW + cardGap);
-        ctx.fillStyle = "#ffffff"; ctx.strokeStyle = "#cbd5e1"; ctx.lineWidth = 1.2;
-        ctx.beginPath(); ctx.roundRect(cx, cardTop, cardW, 92, 14); ctx.fill(); ctx.stroke();
-
-        drawStyledPairCanvas(ctx, cx + 38, cardTop + 24, st.cwAvg, st.compAvg);
-        ctx.textAlign = "right";
-        ctx.fillStyle = st.cwAvg >= st.compAvg ? "#008445" : "#dc2626";
-        ctx.font = "800 10px Inter, system-ui, sans-serif";
-        ctx.fillText(st.cwAvg >= st.compAvg ? "WIN" : "LOSE", cx + cardW - 12, cardTop + 22);
-
-        ctx.textAlign = "left";
-        ctx.fillStyle = "#0f172a"; ctx.font = "800 13px Inter, system-ui, sans-serif";
-        ctx.fillText(st.prod.cmfb.slice(0, 20), cx + 12, cardTop + 48);
-        ctx.fillStyle = "#64748b"; ctx.font = "600 11px Inter, system-ui, sans-serif";
-        ctx.fillText(`vs ${st.topComp}`.slice(0, 24), cx + 12, cardTop + 64);
-
-        ctx.fillStyle = "#008445"; ctx.font = "700 11px Inter, system-ui, sans-serif";
-        ctx.fillText(`Win ${st.w} · Lose ${st.l}`, cx + 12, cardTop + 82);
-        ctx.textAlign = "right"; ctx.fillStyle = "#0f172a"; ctx.font = "800 12px Inter, system-ui, sans-serif";
-        ctx.fillText(`${st.winPct}%`, cx + cardW - 12, cardTop + 82);
-      });
-
-      // 3. Commune Choropleth Map Frame
-      const mapTop = cardTop + 106;
+      // 2. Large, Crisp Commune Choropleth Map Frame
+      const mapTop = headerH + 18;
+      const mapW = W - 48;
       const mapCanvas = document.createElement("canvas");
-      mapCanvas.width = W - 64; mapCanvas.height = mapH;
+      mapCanvas.width = mapW; mapCanvas.height = mapH;
       const mCtx = mapCanvas.getContext("2d");
-      renderDashMapToContext(mCtx, mapCanvas.width, mapCanvas.height, false);
+      renderDashMapToContext(mCtx, mapW, mapH, false);
       try {
-        ctx.drawImage(mapCanvas, 32, mapTop);
+        ctx.drawImage(mapCanvas, 24, mapTop);
         out.toDataURL("image/png");
       } catch (e) {
-        renderDashMapToContext(mCtx, mapCanvas.width, mapCanvas.height, true);
-        ctx.drawImage(mapCanvas, 32, mapTop);
+        renderDashMapToContext(mCtx, mapW, mapH, true);
+        ctx.drawImage(mapCanvas, 24, mapTop);
       }
       ctx.strokeStyle = "#cbd5e1"; ctx.lineWidth = 1.5;
-      ctx.strokeRect(32, mapTop, W - 64, mapH);
+      ctx.strokeRect(24, mapTop, mapW, mapH);
 
-      // 4. Commune & Village Risk Notes
-      if (riskItems.length) {
-        const curY = mapTop + mapH + 18;
-        ctx.fillStyle = "#ffffff"; ctx.strokeStyle = "#cbd5e1";
-        ctx.beginPath(); ctx.roundRect(32, curY, W - 64, riskH, 14); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = "#0f172a"; ctx.font = "800 14px Inter, system-ui, sans-serif"; ctx.textAlign = "left";
-        ctx.fillText("Commune & Village Movement Risk Notes  (Emergency <5  •  Critical 5–7  •  Win 8–10)", 48, curY + 26);
+      // 3. Built-in Bottom-Left Choropleth Color Scale Legend
+      const lx = 44, ly = mapTop + mapH - 68, lw = 350, lh = 50;
+      ctx.fillStyle = "rgba(255, 255, 255, 0.94)";
+      ctx.strokeStyle = "#cbd5e1"; ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.roundRect(lx, ly, lw, lh, 12); ctx.fill(); ctx.stroke();
 
-        const rw = Math.floor((W - 96 - 24) / 3);
-        riskItems.forEach((n, i) => {
-          const col = i % 3, row = Math.floor(i / 3);
-          const rx = 48 + col * (rw + 12), ry = curY + 42 + row * 90;
-          const bCol = n.severity === "EMERGENCY" ? "#dc2626" : (n.severity === "CRITICAL" ? "#d97706" : "#008445");
-          ctx.fillStyle = n.severity === "EMERGENCY" ? "#fef2f2" : (n.severity === "CRITICAL" ? "#fffbeb" : "#f8fafc");
-          ctx.strokeStyle = bCol; ctx.lineWidth = 1.2;
-          ctx.beginPath(); ctx.roundRect(rx, ry, rw, 80, 10); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#475569"; ctx.font = "800 10px Inter, system-ui, sans-serif"; ctx.textAlign = "left";
+      ctx.fillText("COMMUNE MOVEMENT CHOROPLETH (OWN VS COMPETITOR)", lx + 14, ly + 18);
 
-          ctx.fillStyle = "#0f172a"; ctx.font = "800 11px Inter, system-ui, sans-serif"; ctx.textAlign = "left";
-          ctx.fillText(`${n.commune} · ${n.villages[0] || "Phum 1"}`.slice(0, 34), rx + 10, ry + 18);
-          ctx.fillStyle = bCol; ctx.font = "800 9px Inter, system-ui, sans-serif"; ctx.textAlign = "right";
-          ctx.fillText(n.severity, rx + rw - 10, ry + 18);
-
-          n.prodLines.slice(0, 2).forEach((pl, pi) => {
-            const py = ry + 40 + pi * 20;
-            ctx.fillStyle = "#334155"; ctx.font = "600 10px Inter, system-ui, sans-serif"; ctx.textAlign = "left";
-            ctx.fillText(`${pl.cmfb} vs ${pl.comp}`.slice(0, 34), rx + 10, py);
-            drawStyledPairCanvas(ctx, rx + rw - 32, py, pl.own, pl.compScore);
-          });
-        });
-      }
+      const swatches = [
+        ["#dc2626", "<5"], ["#f87171", "5–7"], ["#fca5a5", "8–9"],
+        ["#34d399", "Win"], ["#008445", "Strong"]
+      ];
+      ctx.fillStyle = "#b91c1c"; ctx.font = "800 10px Inter, system-ui, sans-serif";
+      ctx.fillText("LOSE", lx + 14, ly + 38);
+      swatches.forEach(([col], idx) => {
+        ctx.fillStyle = col;
+        ctx.fillRect(lx + 52 + idx * 46 + (idx >= 3 ? 8 : 0), ly + 28, 42, 12);
+      });
+      ctx.fillStyle = "#008445"; ctx.font = "800 10px Inter, system-ui, sans-serif";
+      ctx.fillText("WIN", lx + 298, ly + 38);
 
       out.toBlob((blob) => {
         if (!blob) return;
         const a = document.createElement("a");
         a.href = URL.createObjectURL(blob);
-        a.download = `CMFB_Commune_Choropleth_Report.png`;
+        a.download = `CMFB_Commune_Choropleth_Map.png`;
         document.body.appendChild(a);
         a.click();
         setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
-        if (typeof showToast === "function") showToast("Exported Commune Choropleth Report PNG!", "success");
+        if (typeof showToast === "function") showToast("Exported Clean High-Res Map PNG!", "success");
       }, "image/png");
     }"""
 
