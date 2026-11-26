@@ -1872,7 +1872,7 @@ NEW_MAP_DASHBOARD_JS_TEMPLATE = r"""    // ==================== VIEW 4: EXECUTIV
         });
       }
 
-      // 6. Top 3 Worst Losing (Emergency) Commune Callout Notes Placed in Open Right Margin with Red Arrows (Never Blocking Map Points!)
+      // 6. Top 3 Worst Losing (Emergency) Commune Callout Notes — Placed Close in Open Space with Short Bold Straight Arrows!
       const showCallouts = document.getElementById("dash-opt-callouts")?.checked ?? true;
       if (showCallouts && renderedCommunes.length > 0) {
         const losingComms = renderedCommunes
@@ -1881,61 +1881,98 @@ NEW_MAP_DASHBOARD_JS_TEMPLATE = r"""    // ==================== VIEW 4: EXECUTIV
           .slice(0, 3);
 
         if (losingComms.length > 0) {
-          // Sort top-to-bottom by screen Y so red arrows never cross each other!
+          // Compute screen horizontal bounds of the territory at each vertical band so cards sit CLOSE to their commune without overlapping any polygon!
+          let polyMaxX = 0;
+          renderedCommunes.forEach(({ comm }) => {
+            comm.ring.forEach(pt => {
+              const [px] = proj(pt[0], pt[1]);
+              if (px > polyMaxX) polyMaxX = px;
+            });
+          });
+
           const items = losingComms.map(rc => {
             const [sx, sy] = proj(rc.comm.label[0], rc.comm.label[1]);
-            return { rc, sx, sy };
+            // Find local rightmost edge of territory near this commune's Y band
+            let localMaxX = sx;
+            renderedCommunes.forEach(({ comm }) => {
+              comm.ring.forEach(pt => {
+                const [px, py] = proj(pt[0], pt[1]);
+                if (Math.abs(py - sy) < 120 && px > localMaxX) localMaxX = px;
+              });
+            });
+            return { rc, sx, sy, localMaxX };
           }).sort((a, b) => a.sy - b.sy);
 
-          const cardW = 288;
-          const cardX = W - cardW - 62; // Clean right margin (clear of zoom buttons & territory center)
-          const gapY = 14;
-          let curY = 82;
+          const cardW = 282;
+          const placedBoxes = [];
 
-          items.forEach(({ rc, sx, sy }) => {
+          items.forEach(({ rc, sx, sy, localMaxX }) => {
             const s = rc.stats;
             const prods = s.prodLines.slice(0, 3);
             const cardH = 104 + prods.length * 18;
-            if (curY + cardH > H - 44) curY = Math.max(76, H - cardH - 44);
-            const cardY = curY;
-            curY += cardH + gapY;
+
+            // Place card CLOSE to its commune (just 64px past the local polygon edge, keeping arrows short & punchy!)
+            let cardX = Math.min(W - cardW - 58, Math.max(localMaxX + 64, sx + 88));
+            let cardY = Math.max(74, Math.min(H - cardH - 36, sy - cardH / 2 - 20));
+
+            // Avoid vertical overlap with any previously placed card
+            for (const pb of placedBoxes) {
+              const overlapX = !(cardX + cardW + 8 < pb.x || cardX > pb.x + pb.w + 8);
+              const overlapY = !(cardY + cardH + 12 < pb.y || cardY > pb.y + pb.h + 12);
+              if (overlapX && overlapY) {
+                cardY = pb.y + pb.h + 14;
+                if (cardY + cardH > H - 30) {
+                  cardY = Math.max(74, pb.y - cardH - 14);
+                }
+              }
+            }
+            placedBoxes.push({ x: cardX, y: cardY, w: cardW, h: cardH });
 
             const isEm = s.severity === "EMERGENCY";
             const accent = isEm ? "#dc2626" : "#d97706";
 
-            // Draw crisp leader arrow from commune centroid -> left edge of callout card
-            const targetX = cardX - 2;
-            const targetY = cardY + cardH / 2;
+            // Connect to the closest edge point on the card (left edge or bottom edge) with a SHORT, BOLD, STRAIGHT ARROW!
+            const targetX = cardX - 4;
+            const targetY = Math.max(cardY + 18, Math.min(cardY + cardH - 18, sy));
+            const dx = targetX - sx;
+            const dy = targetY - sy;
+            const ang = Math.atan2(dy, dx);
+            const headLen = 19;
+            const headWidth = 0.46;
+            const shaftEndX = targetX - (headLen - 3) * Math.cos(ang);
+            const shaftEndY = targetY - (headLen - 3) * Math.sin(ang);
+
             ctx.save();
-            ctx.strokeStyle = accent;
-            ctx.lineWidth = 2.6;
+            // Subtle white halo behind arrow for maximum clarity over street tiles
+            ctx.lineCap = "round";
+            ctx.strokeStyle = "rgba(255, 255, 255, 0.90)";
+            ctx.lineWidth = 7.5;
             ctx.beginPath();
             ctx.moveTo(sx, sy);
-            // Smooth elbow connector
-            const midX = sx + (targetX - sx) * 0.58;
-            ctx.quadraticCurveTo(midX, sy, targetX, targetY);
+            ctx.lineTo(shaftEndX, shaftEndY);
             ctx.stroke();
 
-            // Red anchor dot on commune
+            // Bold straight red/amber arrow shaft (matching user's reference arrow!)
+            ctx.strokeStyle = accent;
+            ctx.lineWidth = 4.6;
+            ctx.beginPath();
+            ctx.moveTo(sx, sy);
+            ctx.lineTo(shaftEndX, shaftEndY);
+            ctx.stroke();
+
+            // Bold wide triangular arrowhead
             ctx.fillStyle = accent;
             ctx.strokeStyle = "#ffffff";
-            ctx.lineWidth = 2;
-            ctx.beginPath();
-            ctx.arc(sx, sy, 4.5, 0, Math.PI * 2);
-            ctx.fill(); ctx.stroke();
-
-            // Crisp arrowhead pointing at the callout card
-            const ang = Math.atan2(targetY - sy, targetX - midX);
-            const headLen = 11;
-            ctx.fillStyle = accent;
+            ctx.lineWidth = 1.6;
             ctx.beginPath();
             ctx.moveTo(targetX, targetY);
-            ctx.lineTo(targetX - headLen * Math.cos(ang - 0.42), targetY - headLen * Math.sin(ang - 0.42));
-            ctx.lineTo(targetX - headLen * Math.cos(ang + 0.42), targetY - headLen * Math.sin(ang + 0.42));
+            ctx.lineTo(targetX - headLen * Math.cos(ang - headWidth), targetY - headLen * Math.sin(ang - headWidth));
+            ctx.lineTo(targetX - headLen * Math.cos(ang + headWidth), targetY - headLen * Math.sin(ang + headWidth));
             ctx.closePath();
             ctx.fill();
+            ctx.stroke();
 
-            // Dark-slate executive callout card (matching user's uploaded dark popup design!)
+            // Dark-slate executive callout card
             ctx.shadowColor = "rgba(15, 23, 42, 0.36)";
             ctx.shadowBlur = 18;
             ctx.shadowOffsetY = 6;
@@ -1971,7 +2008,7 @@ NEW_MAP_DASHBOARD_JS_TEMPLATE = r"""    // ==================== VIEW 4: EXECUTIV
             ctx.textAlign = "center";
             ctx.fillText(pillTxt, cardX + cardW - pw / 2 - 12, cardY + 22);
 
-            // Inner Location Box (Province · District / Villages · Outlets / GPS)
+            // Inner Location Box
             ctx.fillStyle = "rgba(255, 255, 255, 0.06)";
             ctx.beginPath();
             ctx.roundRect(cardX + 12, cardY + 34, cardW - 24, 52, 10);
@@ -1986,7 +2023,7 @@ NEW_MAP_DASHBOARD_JS_TEMPLATE = r"""    // ==================== VIEW 4: EXECUTIV
             ctx.font = "500 9.5px ui-monospace, monospace";
             ctx.fillText(`GPS: ${rc.comm.label[1].toFixed(5)}, ${rc.comm.label[0].toFixed(5)}`, cardX + 20, cardY + 78);
 
-            // Product Movement Rows (Own vs Competitor)
+            // Product Movement Rows
             prods.forEach((pl, pi) => {
               const py = cardY + 104 + pi * 18;
               ctx.textAlign = "left";
