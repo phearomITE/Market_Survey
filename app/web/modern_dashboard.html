@@ -1112,7 +1112,12 @@
         entry.status = "ok";
         if (!_tileRenderScheduled) {
           _tileRenderScheduled = true;
-          requestAnimationFrame(() => { _tileRenderScheduled = false; renderDashMap(); });
+          requestAnimationFrame(() => {
+            _tileRenderScheduled = false;
+            renderDashMap();
+            const repC = document.getElementById("report-inline-map-canvas");
+            if (repC && window._lastReportDataForMap) renderCompactReportMap(repC, window._lastReportDataForMap, false);
+          });
         }
       };
       entry.img.onerror = () => { entry.status = "err"; };
@@ -2718,6 +2723,369 @@
         setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
         if (typeof showToast === "function") showToast("Exported Clean High-Res Map PNG!", "success");
       }, "image/png");
+    }
+
+    // ==================== COMBINED SUMMARY REPORT + COMPACT FITTED MAP ====================
+    function resolveReportDealerCode(reportData) {
+      const dealers = getKmlDealersList();
+      const raw = String((reportData && reportData.regionDealer) || "").toUpperCase();
+      const parts = raw.split(/[^A-Z0-9]+/).filter(Boolean);
+      for (const p of parts) {
+        if (dealers.some(d => d.code === p)) return p;
+      }
+      if (dashMapState.dealers && dashMapState.dealers.size > 0) {
+        const first = [...dashMapState.dealers][0];
+        if (dealers.some(d => d.code === first)) return first;
+      }
+      return dealers.some(d => d.code === "CA1") ? "CA1" : (dealers[0] ? dealers[0].code : "CA1");
+    }
+
+    function openFullMapForReportDealer(dealerCode) {
+      if (dealerCode) {
+        dashMapState.regions.clear();
+        dashMapState.provinces.clear();
+        dashMapState.dealers.clear();
+        dashMapState.dealers.add(dealerCode);
+      }
+      if (typeof switchTab === "function") switchTab("map");
+      autoFitDashMapToSelection();
+      renderDashMapDashboard();
+    }
+
+    function renderCompactReportMap(canvas, reportData, forceOfflineVector = false) {
+      if (!canvas) return;
+      const ctx = canvas.getContext("2d");
+      const W = canvas.width, H = canvas.height;
+      window._lastReportDataForMap = reportData;
+
+      const dCode = resolveReportDealerCode(reportData);
+      const dealers = getKmlDealersList();
+      const dealerObj = dealers.find(d => d.code === dCode) || dealers[0];
+      if (!dealerObj) return;
+
+      const comms = getDealerCommunes(dealerObj.code);
+      const allOutlets = buildDashOutletsDataset();
+      const dealerOutlets = allOutlets.filter(o => o.dealer === dealerObj.code);
+      const activeProds = getActiveProducts();
+      const commStatsMap = computeCommuneChoroplethStats(dealerOutlets, activeProds);
+
+      // Compute tight geographic bounding box of the dealer's communes
+      let minLon = Infinity, minLat = Infinity, maxLon = -Infinity, maxLat = -Infinity;
+      const ringsForBox = comms.length ? comms.map(c => c.ring) : dealerObj.rings;
+      ringsForBox.forEach(ring => ring.forEach(pt => {
+        if (pt[0] < minLon) minLon = pt[0];
+        if (pt[0] > maxLon) maxLon = pt[0];
+        if (pt[1] < minLat) minLat = pt[1];
+        if (pt[1] > maxLat) maxLat = pt[1];
+      }));
+      if (!isFinite(minLon)) { minLon = 104.7; maxLon = 105.0; minLat = 11.4; maxLat = 11.8; }
+
+      // Reserve left ~56% for the auto-fitted territory map, right ~44% for Top 3 Callout Notes (clean, zero overlap!)
+      const mapAreaW = W * 0.56;
+      const padX = Math.max(28, W * 0.035);
+      const padY = Math.max(24, H * 0.075);
+      const fitW = Math.max(120, mapAreaW - padX * 2);
+      const fitH = Math.max(120, H - padY * 2 - 22);
+
+      // Compute exact Mercator zoom so territory fits tightly inside [fitW x fitH]
+      let z = 11;
+      for (let testZ = 14.5; testZ >= 6.5; testZ -= 0.15) {
+        const spanX = Math.abs(lonToWorldX(maxLon, testZ) - lonToWorldX(minLon, testZ));
+        const spanY = Math.abs(latToWorldY(minLat, testZ) - latToWorldY(maxLat, testZ));
+        if (spanX <= fitW && spanY <= fitH) { z = testZ; break; }
+      }
+
+      const centerLon = (minLon + maxLon) / 2;
+      const centerLat = (minLat + maxLat) / 2;
+      const centerWX = lonToWorldX(centerLon, z);
+      const centerWY = latToWorldY(centerLat, z);
+      const mapCenterX = padX + fitW / 2;
+      const mapCenterY = padY + fitH / 2;
+
+      const proj = (lon, lat) => [
+        mapCenterX + (lonToWorldX(lon, z) - centerWX),
+        mapCenterY + (latToWorldY(lat, z) - centerWY)
+      ];
+
+      // 1. Clean Light Map Backdrop + Optional OSM Street Tiles
+      ctx.fillStyle = "#eef4f7";
+      ctx.fillRect(0, 0, W, H);
+
+      let tilesDrawn = 0;
+      if (!forceOfflineVector) {
+        const tz = Math.max(6, Math.min(15, Math.round(z)));
+        const scale = Math.pow(2, z - tz);
+        const tileSize = 256 * scale;
+        const maxTile = Math.pow(2, tz);
+        const topLeftWX = centerWX - mapCenterX;
+        const topLeftWY = centerWY - mapCenterY;
+        const xStart = Math.floor(topLeftWX / tileSize), xEnd = Math.floor((topLeftWX + W) / tileSize);
+        const yStart = Math.floor(topLeftWY / tileSize), yEnd = Math.floor((topLeftWY + H) / tileSize);
+        for (let tx = xStart; tx <= xEnd; tx++) {
+          for (let ty = yStart; ty <= yEnd; ty++) {
+            if (ty < 0 || ty >= maxTile) continue;
+            const wrapX = ((tx % maxTile) + maxTile) % maxTile;
+            const entry = requestSlippyTile("street", tz, wrapX, ty);
+            if (entry.status === "ok") {
+              ctx.drawImage(entry.img, Math.floor(tx * tileSize - topLeftWX), Math.floor(ty * tileSize - topLeftWY), Math.ceil(tileSize) + 1, Math.ceil(tileSize) + 1);
+              tilesDrawn++;
+            }
+          }
+        }
+        if (tilesDrawn > 0) {
+          ctx.fillStyle = "rgba(255, 255, 255, 0.42)";
+          ctx.fillRect(0, 0, W, H);
+        }
+      }
+
+      // Context neighboring dealers softly in background if offline vector
+      if (tilesDrawn === 0) {
+        ctx.save();
+        ctx.lineJoin = "round";
+        dealers.forEach(d => {
+          if (d.code === dealerObj.code) return;
+          ctx.beginPath();
+          d.rings.forEach(ring => {
+            ring.forEach((pt, idx) => {
+              const [x, y] = proj(pt[0], pt[1]);
+              if (idx === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+            });
+            ctx.closePath();
+          });
+          ctx.fillStyle = "#f8fafc";
+          ctx.fill();
+          ctx.strokeStyle = "#cbd5e1";
+          ctx.lineWidth = 0.8;
+          ctx.stroke();
+        });
+        ctx.restore();
+      }
+
+      // 2. Topology-Clean 3-Tier Commune Choropleth Polygons
+      const renderedCommunes = [];
+      ctx.save();
+      ctx.lineJoin = "round";
+      ctx.lineCap = "round";
+      comms.forEach(c => {
+        const st = commStatsMap.get(c.key);
+        ctx.beginPath();
+        c.ring.forEach((pt, idx) => {
+          const [x, y] = proj(pt[0], pt[1]);
+          if (idx === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        });
+        ctx.closePath();
+        if (st) {
+          ctx.fillStyle = st.fillColor;
+          ctx.fill();
+          renderedCommunes.push({ comm: c, stats: st });
+        } else {
+          ctx.fillStyle = "rgba(241, 245, 249, 0.72)";
+          ctx.fill();
+        }
+        ctx.strokeStyle = "rgba(15, 23, 42, 0.56)";
+        ctx.lineWidth = Math.max(0.9, W / 1200);
+        ctx.stroke();
+      });
+
+      // Bold Outer Dealer Boundary (shared-arc dissolved)
+      ctx.beginPath();
+      dealerObj.rings.forEach(ring => {
+        ring.forEach((pt, idx) => {
+          const [x, y] = proj(pt[0], pt[1]);
+          if (idx === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        });
+        ctx.closePath();
+      });
+      ctx.strokeStyle = "#0f172a";
+      ctx.lineWidth = Math.max(1.8, W / 750);
+      ctx.stroke();
+      ctx.restore();
+
+      // 3. Clean Non-Overlapping Score Labels inside Communes
+      const sf = W / 1150; // responsive scale factor for 980px preview vs 2352px PNG
+      const placedLabels = [];
+      renderedCommunes.forEach(({ comm, stats }) => {
+        const [lx, ly] = proj(comm.label[0], comm.label[1]);
+        const [bx0, by1] = proj(comm.bbox[0], comm.bbox[1]);
+        const [bx1, by0] = proj(comm.bbox[2], comm.bbox[3]);
+        const polyW = Math.abs(bx1 - bx0), polyH = Math.abs(by1 - by0);
+        if (polyW < 22 * sf || polyH < 13 * sf) return;
+        if (placedLabels.some(p => Math.abs(p[0] - lx) < 38 * sf && Math.abs(p[1] - ly) < 18 * sf)) return;
+        placedLabels.push([lx, ly]);
+
+        ctx.save();
+        ctx.textAlign = "center";
+        ctx.lineJoin = "round";
+        ctx.font = `900 ${Math.round(11 * sf)}px Inter, system-ui, sans-serif`;
+        ctx.lineWidth = 3.2 * sf;
+        ctx.strokeStyle = "rgba(255,255,255,0.95)";
+        const scoreText = `${stats.finalOwn}:${stats.finalComp}`;
+        ctx.strokeText(scoreText, lx, ly);
+        ctx.fillStyle = stats.status === "win" ? "#064e3b" : "#7f1d1d";
+        ctx.fillText(scoreText, lx, ly);
+        ctx.restore();
+      });
+
+      // 4. Alert Points (<5 Emergency / 5-7 Critical)
+      dealerOutlets.forEach(o => {
+        const sev = getOutletRiskSeverity(o);
+        if (sev !== "EMERGENCY" && sev !== "CRITICAL") return;
+        const [x, y] = proj(o.lon, o.lat);
+        const rad = 4.2 * sf;
+        ctx.beginPath();
+        ctx.arc(x, y, rad, 0, Math.PI * 2);
+        ctx.fillStyle = sev === "EMERGENCY" ? "#991b1b" : "#d97706";
+        ctx.fill();
+        ctx.lineWidth = 1.3 * sf;
+        ctx.strokeStyle = "#ffffff";
+        ctx.stroke();
+      });
+
+      // 5. Chip Mong Dealer Logo Pin
+      const [sx, sy] = proj(dealerObj.stationLon, dealerObj.stationLat);
+      const pinR = 11.5 * sf;
+      ctx.save();
+      ctx.shadowColor = "rgba(15,23,42,0.3)"; ctx.shadowBlur = 5 * sf;
+      ctx.beginPath(); ctx.arc(sx, sy, pinR, 0, Math.PI * 2);
+      ctx.fillStyle = "#ffffff"; ctx.fill();
+      ctx.restore();
+      ctx.lineWidth = 1.8 * sf; ctx.strokeStyle = "#006837"; ctx.stroke();
+      if (_dealerLogoImg.complete && _dealerLogoImg.naturalWidth > 0) {
+        ctx.save();
+        ctx.beginPath(); ctx.arc(sx, sy, pinR - 1.5 * sf, 0, Math.PI * 2); ctx.clip();
+        const pad = pinR - 2 * sf;
+        ctx.drawImage(_dealerLogoImg, sx - pad, sy - pad, pad * 2, pad * 2);
+        ctx.restore();
+      }
+      ctx.font = `800 ${Math.round(8.5 * sf)}px Inter, system-ui, sans-serif`;
+      const dTw = ctx.measureText(dealerObj.code).width + 8 * sf;
+      ctx.fillStyle = "#006837";
+      ctx.beginPath(); ctx.roundRect(sx - dTw / 2, sy + pinR + 2 * sf, dTw, 12 * sf, 4 * sf); ctx.fill();
+      ctx.fillStyle = "#ffffff"; ctx.textAlign = "center";
+      ctx.fillText(dealerObj.code, sx, sy + pinR + 10.5 * sf);
+
+      // 6. Top 3 Emergency / Critical Callout Cards neatly docked on the right with SHORT BOLD STRAIGHT ARROWS
+      const losingComms = renderedCommunes
+        .filter(rc => rc.stats.status === "lose" && (rc.stats.severity === "EMERGENCY" || rc.stats.severity === "CRITICAL"))
+        .sort((a, b) => a.stats.finalOwn - b.stats.finalOwn || (a.stats.severity === "EMERGENCY" ? -1 : 1) || b.stats.count - a.stats.count)
+        .slice(0, 3);
+
+      if (losingComms.length > 0) {
+        const items = losingComms.map(rc => {
+          const [ax, ay] = proj(rc.comm.label[0], rc.comm.label[1]);
+          return { rc, ax, ay };
+        }).sort((a, b) => a.ay - b.ay);
+
+        const cardW = Math.min(W * 0.39, 430 * sf);
+        const cardX = W - cardW - 18 * sf;
+        const slotGap = 10 * sf;
+        const availH = H - 28 * sf;
+        const cardH = Math.min(114 * sf, (availH - slotGap * (items.length - 1)) / items.length);
+        const totalStackH = items.length * cardH + (items.length - 1) * slotGap;
+        const startY = Math.max(14 * sf, (H - totalStackH) / 2);
+
+        items.forEach(({ rc, ax, ay }, idx) => {
+          const s = rc.stats;
+          const cardY = startY + idx * (cardH + slotGap);
+          const isEm = s.severity === "EMERGENCY";
+          const accent = isEm ? "#dc2626" : "#d97706";
+
+          // Short bold straight arrow from commune centroid to card left edge
+          const tx = cardX - 4 * sf;
+          const ty = Math.max(cardY + 14 * sf, Math.min(cardY + cardH - 14 * sf, ay));
+          const ang = Math.atan2(ty - ay, tx - ax);
+          const headLen = 15 * sf;
+          const headW = 0.46;
+          const shaftEndX = tx - (headLen - 2.5 * sf) * Math.cos(ang);
+          const shaftEndY = ty - (headLen - 2.5 * sf) * Math.sin(ang);
+
+          ctx.save();
+          ctx.lineCap = "round";
+          ctx.strokeStyle = "rgba(255,255,255,0.92)";
+          ctx.lineWidth = 6 * sf;
+          ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(shaftEndX, shaftEndY); ctx.stroke();
+
+          ctx.strokeStyle = accent;
+          ctx.lineWidth = 3.4 * sf;
+          ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(shaftEndX, shaftEndY); ctx.stroke();
+
+          ctx.fillStyle = accent;
+          ctx.beginPath();
+          ctx.moveTo(tx, ty);
+          ctx.lineTo(tx - headLen * Math.cos(ang - headW), ty - headLen * Math.sin(ang - headW));
+          ctx.lineTo(tx - headLen * Math.cos(ang + headW), ty - headLen * Math.sin(ang + headW));
+          ctx.closePath();
+          ctx.fill();
+
+          ctx.beginPath(); ctx.arc(ax, ay, 4.5 * sf, 0, Math.PI * 2);
+          ctx.fillStyle = accent; ctx.fill();
+          ctx.lineWidth = 1.6 * sf; ctx.strokeStyle = "#ffffff"; ctx.stroke();
+
+          // Compact Dark Callout Card
+          ctx.shadowColor = "rgba(15,23,42,0.22)"; ctx.shadowBlur = 10 * sf; ctx.shadowOffsetY = 3 * sf;
+          ctx.fillStyle = "rgba(15, 23, 42, 0.96)";
+          ctx.beginPath(); ctx.roundRect(cardX, cardY, cardW, cardH, 10 * sf); ctx.fill();
+          ctx.restore();
+
+          ctx.save();
+          ctx.strokeStyle = accent; ctx.lineWidth = 1.6 * sf;
+          ctx.beginPath(); ctx.roundRect(cardX, cardY, cardW, cardH, 10 * sf); ctx.stroke();
+
+          ctx.textAlign = "left";
+          ctx.fillStyle = "#ffffff";
+          ctx.font = `800 ${Math.round(12 * sf)}px Inter, system-ui, sans-serif`;
+          const titleTxt = s.commune.length > 22 ? s.commune.slice(0, 21) + "…" : s.commune;
+          ctx.fillText(titleTxt, cardX + 12 * sf, cardY + 21 * sf);
+
+          const badgeTxt = isEm ? "EMERGENCY" : "CRITICAL";
+          ctx.font = `800 ${Math.round(8.5 * sf)}px Inter, system-ui, sans-serif`;
+          const bw = ctx.measureText(badgeTxt).width + 12 * sf;
+          ctx.fillStyle = isEm ? "rgba(220,38,38,0.25)" : "rgba(245,158,11,0.25)";
+          ctx.beginPath(); ctx.roundRect(cardX + cardW - bw - 10 * sf, cardY + 9 * sf, bw, 16 * sf, 8 * sf); ctx.fill();
+          ctx.fillStyle = isEm ? "#fca5a5" : "#fde68a";
+          ctx.textAlign = "center";
+          ctx.fillText(badgeTxt, cardX + cardW - bw / 2 - 10 * sf, cardY + 20 * sf);
+
+          ctx.textAlign = "left";
+          ctx.fillStyle = "#cbd5e1";
+          ctx.font = `600 ${Math.round(9.5 * sf)}px Inter, system-ui, sans-serif`;
+          const metaTxt = `${s.province} • ${s.district} • ${s.count} Out.`;
+          ctx.fillText(metaTxt.length > 44 ? metaTxt.slice(0, 43) + "…" : metaTxt, cardX + 12 * sf, cardY + 38 * sf);
+
+          const prods = s.prodLines.slice(0, 2);
+          prods.forEach((pl, pi) => {
+            const py = cardY + 58 * sf + pi * (19 * sf);
+            if (py > cardY + cardH - 6 * sf) return;
+            ctx.fillStyle = "#f8fafc";
+            ctx.font = `700 ${Math.round(10 * sf)}px Inter, system-ui, sans-serif`;
+            ctx.textAlign = "left";
+            ctx.fillText(`${pl.cmfb} vs ${pl.comp}`, cardX + 12 * sf, py);
+            ctx.textAlign = "right";
+            ctx.fillStyle = pl.own < pl.compScore ? "#fca5a5" : "#6ee7b7";
+            ctx.font = `900 ${Math.round(11 * sf)}px Inter, system-ui, sans-serif`;
+            ctx.fillText(`${pl.own} : ${pl.compScore}`, cardX + cardW - 12 * sf, py);
+          });
+          ctx.restore();
+        });
+      }
+
+      // 7. Compact Floating Bottom-Left 3-Tier Legend Pill
+      const legW = 285 * sf, legH = 26 * sf, legX = 12 * sf, legY = H - legH - 10 * sf;
+      ctx.save();
+      ctx.fillStyle = "rgba(255,255,255,0.92)";
+      ctx.strokeStyle = "#cbd5e1"; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.roundRect(legX, legY, legW, legH, 7 * sf); ctx.fill(); ctx.stroke();
+      const legItems = [["#dc2626", "<5 Emerg."], ["#f59e0b", "5–7 Crit."], ["#008445", "8–10 Norm."]];
+      legItems.forEach(([col, lbl], i) => {
+        const ix = legX + 10 * sf + i * 92 * sf;
+        ctx.fillStyle = col;
+        ctx.fillRect(ix, legY + 8 * sf, 10 * sf, 10 * sf);
+        ctx.fillStyle = "#1e293b";
+        ctx.textAlign = "left";
+        ctx.font = `700 ${Math.round(9.5 * sf)}px Inter, system-ui, sans-serif`;
+        ctx.fillText(lbl, ix + 14 * sf, legY + 16.5 * sf);
+      });
+      ctx.restore();
     }
 
     window.addEventListener("DOMContentLoaded", () => {
