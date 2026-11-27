@@ -639,23 +639,38 @@ NEW_MAP_DASHBOARD_JS_TEMPLATE = r"""    // ==================== VIEW 4: EXECUTIV
     const _decodedCommunesByDealer = {};
     function getDealerCommunes(dealerCode) {
       if (_decodedCommunesByDealer[dealerCode]) return _decodedCommunesByDealer[dealerCode];
-      const raw = (KML_COMMUNES_BY_DEALER && KML_COMMUNES_BY_DEALER[dealerCode]) ? KML_COMMUNES_BY_DEALER[dealerCode] : [];
-      const decoded = raw.map(([commune, district, flat], cIdx) => {
+      const scale = (KML_COMMUNES_BY_DEALER && KML_COMMUNES_BY_DEALER._scale) ? KML_COMMUNES_BY_DEALER._scale : 1000;
+      const raw = (KML_COMMUNES_BY_DEALER && Array.isArray(KML_COMMUNES_BY_DEALER[dealerCode])) ? KML_COMMUNES_BY_DEALER[dealerCode] : [];
+      const decoded = raw.map(([commune, district, flat, province], cIdx) => {
         const pts = [];
-        let sx = 0, sy = 0, minLon = Infinity, minLat = Infinity, maxLon = -Infinity, maxLat = -Infinity;
+        let minLon = Infinity, minLat = Infinity, maxLon = -Infinity, maxLat = -Infinity;
         for (let i = 0; i < flat.length; i += 2) {
-          const lon = flat[i] / 1000, lat = flat[i + 1] / 1000;
+          const lon = flat[i] / scale, lat = flat[i + 1] / scale;
           pts.push([lon, lat]);
-          sx += lon; sy += lat;
           if (lon < minLon) minLon = lon; if (lon > maxLon) maxLon = lon;
           if (lat < minLat) minLat = lat; if (lat > maxLat) maxLat = lat;
+        }
+        // Area-weighted polygon centroid (shoelace) so labels sit dead-center inside each commune
+        let area2 = 0, cxAcc = 0, cyAcc = 0;
+        for (let i = 0; i < pts.length - 1; i++) {
+          const x0 = pts[i][0], y0 = pts[i][1], x1 = pts[i + 1][0], y1 = pts[i + 1][1];
+          const cross = x0 * y1 - x1 * y0;
+          area2 += cross;
+          cxAcc += (x0 + x1) * cross;
+          cyAcc += (y0 + y1) * cross;
+        }
+        let lx = (minLon + maxLon) / 2, ly = (minLat + maxLat) / 2;
+        if (Math.abs(area2) > 1e-10) {
+          const cx = cxAcc / (3 * area2), cy = cyAcc / (3 * area2);
+          if (pointInRing(cx, cy, pts)) { lx = cx; ly = cy; }
         }
         return {
           key: `${dealerCode}::${commune}::${cIdx}`,
           dealer: dealerCode, commune, district,
+          province: province || "",
           ring: pts,
           bbox: [minLon, minLat, maxLon, maxLat],
-          label: pts.length ? [sx / pts.length, sy / pts.length] : [104.9, 11.5]
+          label: [lx, ly]
         };
       }).filter(c => c.ring.length >= 3);
       _decodedCommunesByDealer[dealerCode] = decoded;
@@ -1064,7 +1079,7 @@ NEW_MAP_DASHBOARD_JS_TEMPLATE = r"""    // ==================== VIEW 4: EXECUTIV
             topCompName.push(prod.comps[bestCi]);
           });
 
-          const provName = d.provinces[k % d.provinces.length] || d.province;
+          const provName = (targetComm && targetComm.province) ? targetComm.province : (d.provinces[k % d.provinces.length] || d.province);
           const shopName = `${shopPrefixes[(globalIdx + dIdx) % shopPrefixes.length]} (${d.code}-${String(k + 1).padStart(2, "0")})`;
           const channel = ca1Row ? ca1Row[0] : channels[(globalIdx + k) % channels.length];
           const lwVisited = dashHash(seedBase * 3.1 + 17) < 0.84;
@@ -1706,6 +1721,9 @@ NEW_MAP_DASHBOARD_JS_TEMPLATE = r"""    // ==================== VIEW 4: EXECUTIV
       const showAllCommunePolys = (dashMapState.dealers.size > 0 || dashMapState.provinces.size > 0 || z >= 8.4);
 
       if (showAllCommunePolys) {
+        ctx.save();
+        ctx.lineJoin = "round";
+        ctx.lineCap = "round";
         activeDealers.forEach(d => {
           const comms = getDealerCommunes(d.code);
           comms.forEach(c => {
@@ -1727,19 +1745,25 @@ NEW_MAP_DASHBOARD_JS_TEMPLATE = r"""    // ==================== VIEW 4: EXECUTIV
               ctx.fill();
             }
 
-            // Crisp dark border (matching reference choropleth map!)
-            ctx.strokeStyle = isHov ? "#facc15" : (isSat ? "rgba(255,255,255,0.85)" : "#1e293b");
-            ctx.lineWidth = isHov ? 2.8 : 1.15;
+            // Crisp, smooth topology-clean internal commune border
+            ctx.strokeStyle = isHov ? "#facc15" : (isSat ? "rgba(255,255,255,0.78)" : "rgba(15, 23, 42, 0.58)");
+            ctx.lineWidth = isHov ? 2.8 : 1.05;
             ctx.stroke();
           });
         });
+        ctx.restore();
 
-        // Bold White-Haloed Labels Directly Inside Each Visited Commune (Own:Comp + Commune Name)
+        // Bold White-Haloed Labels Directly Inside Each Visited Commune (sized cleanly to polygon bounds)
         const placedLabels = [];
         renderedCommunes.forEach(({ comm, stats }) => {
           const [lx, ly] = proj(comm.label[0], comm.label[1]);
           if (lx < 20 || lx > W - 20 || ly < 20 || ly > H - 20) return;
-          if (placedLabels.some(p => Math.abs(p[0] - lx) < 52 && Math.abs(p[1] - ly) < 22)) return;
+          const [bx0, by1] = proj(comm.bbox[0], comm.bbox[1]);
+          const [bx1, by0] = proj(comm.bbox[2], comm.bbox[3]);
+          const polyW = Math.abs(bx1 - bx0);
+          const polyH = Math.abs(by1 - by0);
+          if (polyW < 24 || polyH < 14) return;
+          if (placedLabels.some(p => Math.abs(p[0] - lx) < 48 && Math.abs(p[1] - ly) < 22)) return;
           placedLabels.push([lx, ly]);
 
           const scoreText = `${stats.finalOwn}:${stats.finalComp}`;
@@ -1748,21 +1772,21 @@ NEW_MAP_DASHBOARD_JS_TEMPLATE = r"""    // ==================== VIEW 4: EXECUTIV
           ctx.lineJoin = "round";
 
           // Ratio label (bold white halo + deep ink)
-          ctx.font = "900 13px Inter, system-ui, sans-serif";
-          ctx.lineWidth = 4.0;
+          ctx.font = "900 12.5px Inter, system-ui, sans-serif";
+          ctx.lineWidth = 3.8;
           ctx.strokeStyle = "rgba(255, 255, 255, 0.96)";
           ctx.strokeText(scoreText, lx, ly);
           ctx.fillStyle = stats.status === "win" ? "#064e3b" : "#7f1d1d";
           ctx.fillText(scoreText, lx, ly);
 
-          // Commune name underneath when zoomed in
-          if (z >= 9.6) {
-            ctx.font = "700 10.5px Inter, system-ui, sans-serif";
-            ctx.lineWidth = 3.2;
+          // Commune name underneath only when polygon has room so dense urban areas stay clean
+          if (z >= 9.6 && polyW >= 54 && polyH >= 26) {
+            ctx.font = "700 10px Inter, system-ui, sans-serif";
+            ctx.lineWidth = 3.0;
             ctx.strokeStyle = "rgba(255, 255, 255, 0.95)";
-            ctx.strokeText(comm.commune, lx, ly + 13.5);
+            ctx.strokeText(comm.commune, lx, ly + 13);
             ctx.fillStyle = "#0f172a";
-            ctx.fillText(comm.commune, lx, ly + 13.5);
+            ctx.fillText(comm.commune, lx, ly + 13);
           }
           ctx.restore();
         });
@@ -1794,14 +1818,18 @@ NEW_MAP_DASHBOARD_JS_TEMPLATE = r"""    // ==================== VIEW 4: EXECUTIV
         });
       }
 
-      // 3. Selected Dealer Bold Outer Boundary
+      // 3. Selected Dealer Bold Outer Boundary (dissolved from exact same shared-arc commune rings!)
       if (dashMapState.dealers.size > 0) {
+        ctx.save();
+        ctx.lineJoin = "round";
+        ctx.lineCap = "round";
         activeDealers.forEach(d => {
           traceRings(d.rings);
           ctx.strokeStyle = "#0f172a";
-          ctx.lineWidth = 2.6;
+          ctx.lineWidth = 2.4;
           ctx.stroke();
         });
+        ctx.restore();
       }
 
       // 4. Optional Alert Points (<5 Emergency Red, 5-7 Critical Amber)
