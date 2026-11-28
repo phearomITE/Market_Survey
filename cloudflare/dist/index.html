@@ -164,7 +164,7 @@
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: transparent; }
     ::-webkit-scrollbar-thumb { background: var(--tma-border-strong); border-radius: 9999px; }
-      /* ==================== EXECUTIVE REDESIGNED UI (CLEAN, FAST, SMOOTH ANIMATIONS) ==================== */
+      /* ==================== EXECUTIVE WEB ADMIN & FIELD UI REDESIGN (CLEAN, FAST, ANIMATED) ==================== */
     html, body {
       max-width: 100vw;
       overflow-x: hidden;
@@ -175,6 +175,15 @@
       padding-bottom: env(safe-area-inset-bottom, 20px);
       font-feature-settings: "cv02", "cv03", "cv04", "cv11";
     }
+    body.cmfb-admin-mode::before {
+      content: "";
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      height: 3px;
+      background: linear-gradient(90deg, #006837 0%, #10b981 50%, #059669 100%);
+      z-index: 100;
+      pointer-events: none;
+    }
     /* Instant zero-lag theme swap (disables 600-node CSS transition storm on Android/iOS!) */
     html.cmfb-no-trans, html.cmfb-no-trans *, html.cmfb-no-trans *::before, html.cmfb-no-trans *::after {
       transition: none !important;
@@ -182,7 +191,7 @@
     }
     [data-theme="light"] {
       color-scheme: light;
-      --tma-bg: #f1f5f9;
+      --tma-bg: #f4f7f9;
       --tma-header: rgba(255, 255, 255, 0.94);
       --tma-card: #ffffff;
       --tma-card-alt: #f8fafc;
@@ -199,47 +208,74 @@
       color-scheme: dark;
     }
     header {
-      backdrop-filter: blur(18px) saturate(160%);
-      -webkit-backdrop-filter: blur(18px) saturate(160%);
-      box-shadow: 0 1px 0 var(--tma-border), 0 8px 24px -18px rgba(15, 23, 42, 0.14);
+      backdrop-filter: blur(20px) saturate(180%);
+      -webkit-backdrop-filter: blur(20px) saturate(180%);
+      box-shadow: 0 1px 0 var(--tma-border), 0 10px 28px -20px rgba(15, 23, 42, 0.16);
     }
     .tma-card {
-      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 10px 26px -18px rgba(15, 23, 42, 0.12);
-      transition: box-shadow 0.22s ease, border-color 0.2s ease, transform 0.2s ease;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 12px 28px -20px rgba(15, 23, 42, 0.12);
+      transition: box-shadow 0.2s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease, transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
     }
-    /* Modern Pill Tab Navigation Bar (Ultra-fast & smooth across mobile/tablet/desktop) */
+    /* Segmented Executive Pill Navigation Bar */
+    #nav-inner {
+      display: flex !important;
+      align-items: center;
+      gap: 6px;
+      padding-top: 8px;
+      padding-bottom: 10px;
+    }
     #tab-new, #tab-history, #tab-report, #tab-map {
       position: relative;
       border-bottom: none !important;
       border-radius: 12px;
-      padding: 8px 14px !important;
-      margin: 6px 0;
+      padding: 8px 15px !important;
+      margin: 0;
+      font-size: 12.5px;
       font-weight: 600;
+      background-color: var(--tma-card-alt);
+      border: 1px solid var(--tma-border);
       transition: background-color 0.18s cubic-bezier(0.22, 1, 0.36, 1),
                   color 0.18s cubic-bezier(0.22, 1, 0.36, 1),
+                  border-color 0.18s ease,
                   transform 0.14s cubic-bezier(0.22, 1, 0.36, 1),
                   box-shadow 0.18s ease;
+    }
+    #tab-new:hover, #tab-history:hover, #tab-report:hover, #tab-map:hover {
+      border-color: var(--tma-accent);
+      color: var(--tma-accent);
     }
     #tab-new:active, #tab-history:active, #tab-report:active, #tab-map:active {
       transform: scale(0.96);
     }
     .cmfb-tab-active {
-      background-color: var(--tma-accent) !important;
+      background: linear-gradient(135deg, #006837 0%, #059669 100%) !important;
+      border-color: #006837 !important;
       color: #ffffff !important;
       font-weight: 700 !important;
-      box-shadow: 0 6px 16px -6px rgba(0, 104, 55, 0.52);
+      box-shadow: 0 8px 18px -6px rgba(0, 104, 55, 0.55);
+    }
+    .cmfb-tab-active:hover {
+      color: #ffffff !important;
     }
     .cmfb-tab-active #history-count-badge {
       background-color: rgba(255, 255, 255, 0.22) !important;
       color: #ffffff !important;
     }
+    /* Crisp LIVE pulse dot on Admin Map Dashboard tab */
+    @keyframes cmfbPulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.65; transform: scale(0.92); }
+    }
+    #tab-map span:last-child {
+      animation: cmfbPulseDot 2.2s ease-in-out infinite;
+    }
     /* Instant Snappy Page Transition */
     @keyframes cmfbViewEnter {
-      0% { opacity: 0; transform: translateY(8px); }
-      100% { opacity: 1; transform: translateY(0); }
+      0% { opacity: 0; transform: translateY(10px) scale(0.994); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
     }
     .cmfb-view-anim {
-      animation: cmfbViewEnter 0.18s cubic-bezier(0.22, 1, 0.36, 1) both;
+      animation: cmfbViewEnter 0.2s cubic-bezier(0.22, 1, 0.36, 1) both;
       will-change: transform, opacity;
     }
     /* Hide scrollbars cleanly on mobile horizontal tab bar */
@@ -249,14 +285,14 @@
     }
     header .overflow-x-auto::-webkit-scrollbar { display: none; }
     /* Glassmorphic Floating Bottom Action Bar */
-    #bottom-bar, .fixed.bottom-0 {
+    #bottom-bar, #action-footer, .fixed.bottom-0 {
       backdrop-filter: blur(18px) saturate(160%);
       -webkit-backdrop-filter: blur(18px) saturate(160%);
     }
     /* Mobile & Tablet Responsive Overrides */
     @media (max-width: 640px) {
       #tab-new, #tab-history, #tab-report, #tab-map {
-        padding: 7px 11px !important;
+        padding: 7px 12px !important;
         font-size: 12px !important;
       }
       #dash-map-stage { height: 62vh !important; min-height: 420px !important; }
@@ -7496,16 +7532,23 @@
 
     function applyRoleAccessUI() {
       const isAdmin = isCurrentUserAdmin();
-      const tNew = document.getElementById("tab-new");
-      const tHis = document.getElementById("tab-history");
-      const tRep = document.getElementById("tab-report");
-      const tMap = document.getElementById("tab-map");
-      if (tNew) tNew.classList.toggle("hidden", isAdmin);
-      if (tHis) tHis.classList.toggle("hidden", isAdmin);
-      if (tRep) tRep.classList.toggle("hidden", !isAdmin);
-      if (tMap) tMap.classList.toggle("hidden", !isAdmin);
-      const bb = document.getElementById("bottom-bar");
-      if (bb && isAdmin) bb.classList.add("hidden");
+      document.body.classList.toggle("cmfb-admin-mode", isAdmin);
+      const setVis = (el, show, disp = "inline-flex") => {
+        if (!el) return;
+        el.classList.toggle("hidden", !show);
+        el.style.setProperty("display", show ? disp : "none", "important");
+      };
+      setVis(document.getElementById("tab-new"), !isAdmin);
+      setVis(document.getElementById("tab-history"), !isAdmin);
+      setVis(document.getElementById("tab-report"), isAdmin);
+      setVis(document.getElementById("tab-map"), isAdmin);
+      if (isAdmin) {
+        setVis(document.getElementById("utility-actions"), false, "flex");
+        setVis(document.getElementById("action-footer"), false, "block");
+        setVis(document.getElementById("bottom-bar"), false, "block");
+        const sub = document.querySelector("header p");
+        if (sub) sub.textContent = "Executive Market Intelligence Admin";
+      }
 
       // Update header role badge for preview testing outside Telegram
       const roleBtn = document.getElementById("tma-role-toggle");
