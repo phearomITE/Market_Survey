@@ -67,6 +67,13 @@ def extract_district(deal_str: str) -> str:
     return m.group(1).strip() if m else ""
 
 
+def extract_commune_kh(deal_str: str) -> str:
+    s = (deal_str or "").strip()
+    if "[" in s:
+        s = s.split("[", 1)[0].strip()
+    return s
+
+
 def simplify_rings_topology_preserving(
     rings: list[list[Point]],
     tol: float = SIMPLIFY_TOL,
@@ -231,7 +238,9 @@ def main() -> None:
         pcode = sd.get("PRO_CODE", "")
         pname = PRO_NAMES.get(pcode, f"P{pcode}")
         cname = sd.get("HRName") or sd.get("COM_CODE") or ""
-        dist = extract_district(sd.get("0001- DEAL", ""))
+        deal_str = sd.get("0001- DEAL", "")
+        dist = extract_district(deal_str)
+        cname_kh = extract_commune_kh(deal_str) or cname
 
         for ob in pm.findall(".//k:outerBoundaryIs//k:coordinates", ns):
             ring = parse_ring(ob.text or "")
@@ -240,6 +249,7 @@ def main() -> None:
                     "dealer": dlr,
                     "province": pname,
                     "commune": cname,
+                    "commune_kh": cname_kh,
                     "district": dist,
                 })
                 raw_rings.append(ring)
@@ -267,6 +277,7 @@ def main() -> None:
                 item["district"],
                 flatten_qring(qring),
                 pname,
+                item["commune_kh"],
             ])
 
     # 4. Dissolve Dealer & Province outer boundaries from the EXACT SAME simplified commune rings

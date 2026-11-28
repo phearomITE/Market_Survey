@@ -648,7 +648,7 @@ NEW_MAP_DASHBOARD_JS_TEMPLATE = r"""    // ==================== VIEW 4: EXECUTIV
       if (_decodedCommunesByDealer[dealerCode]) return _decodedCommunesByDealer[dealerCode];
       const scale = (KML_COMMUNES_BY_DEALER && KML_COMMUNES_BY_DEALER._scale) ? KML_COMMUNES_BY_DEALER._scale : 1000;
       const raw = (KML_COMMUNES_BY_DEALER && Array.isArray(KML_COMMUNES_BY_DEALER[dealerCode])) ? KML_COMMUNES_BY_DEALER[dealerCode] : [];
-      const decoded = raw.map(([commune, district, flat, province], cIdx) => {
+      const decoded = raw.map(([commune, district, flat, province, communeKh], cIdx) => {
         const pts = [];
         let minLon = Infinity, minLat = Infinity, maxLon = -Infinity, maxLat = -Infinity;
         for (let i = 0; i < flat.length; i += 2) {
@@ -673,7 +673,7 @@ NEW_MAP_DASHBOARD_JS_TEMPLATE = r"""    // ==================== VIEW 4: EXECUTIV
         }
         return {
           key: `${dealerCode}::${commune}::${cIdx}`,
-          dealer: dealerCode, commune, district,
+          dealer: dealerCode, commune, communeKh: communeKh || commune, district,
           province: province || "",
           ring: pts,
           bbox: [minLon, minLat, maxLon, maxLat],
@@ -2559,20 +2559,7 @@ NEW_MAP_DASHBOARD_JS_TEMPLATE = r"""    // ==================== VIEW 4: EXECUTIV
         ctx.restore();
       });
 
-      // 4. Alert Points (<5 Emergency / 5-7 Critical)
-      dealerOutlets.forEach(o => {
-        const sev = getOutletRiskSeverity(o);
-        if (sev !== "EMERGENCY" && sev !== "CRITICAL") return;
-        const [x, y] = proj(o.lon, o.lat);
-        const rad = 4.2 * sf;
-        ctx.beginPath();
-        ctx.arc(x, y, rad, 0, Math.PI * 2);
-        ctx.fillStyle = sev === "EMERGENCY" ? "#991b1b" : "#d97706";
-        ctx.fill();
-        ctx.lineWidth = 1.3 * sf;
-        ctx.strokeStyle = "#ffffff";
-        ctx.stroke();
-      });
+      // 4. Alert Points intentionally hidden on compact Report Map for clean executive readability
 
       // 5. Chip Mong Dealer Logo Pin (when single dealer is focused)
       if (dealerObj) {
@@ -2666,10 +2653,24 @@ NEW_MAP_DASHBOARD_JS_TEMPLATE = r"""    // ==================== VIEW 4: EXECUTIV
           ctx.strokeStyle = accent; ctx.lineWidth = 1.6 * sf;
           ctx.beginPath(); ctx.roundRect(cardX, cardY, cardW, cardH, 10 * sf); ctx.stroke();
 
+          const PROV_KH_MAP = {
+            "Phnom Penh": "រាជធានីភ្នំពេញ", "Kandal": "ខេត្តកណ្តាល", "Kampong Speu": "ខេត្តកំពង់ស្ពឺ",
+            "Takeo": "ខេត្តតាកែវ", "Prey Veng": "ខេត្តព្រៃវែង", "Svay Rieng": "ខេត្តស្វាយរៀង",
+            "Kampong Cham": "ខេត្តកំពង់ចាម", "Tboung Khmum": "ខេត្តត្បូងឃ្មុំ", "Kampong Thom": "ខេត្តកំពង់ធំ",
+            "Siem Reap": "ខេត្តសៀមរាប", "Banteay Meanchey": "ខេត្តបន្ទាយមានជ័យ", "Battambang": "ខេត្តបាត់ដំបង",
+            "Pailin": "ខេត្តប៉ៃលិន", "Pursat": "ខេត្តពោធិ៍សាត់", "Kampong Chhnang": "ខេត្តកំពង់ឆ្នាំង",
+            "Preah Sihanouk": "ខេត្តព្រះសីហនុ", "Kampot": "ខេត្តកំពត", "Kep": "ខេត្តកែប",
+            "Koh Kong": "ខេត្តកោះកុង", "Kratie": "ខេត្តក្រចេះ", "Stung Treng": "ខេត្តស្ទឹងត្រែង",
+            "Ratanakiri": "ខេត្តរតនគិរី", "Mondulkiri": "ខេត្តមណ្ឌលគិរី", "Preah Vihear": "ខេត្តព្រះវិហារ",
+            "Oddar Meanchey": "ខេត្តឧត្តរមានជ័យ"
+          };
+          const commKh = (rc.comm && rc.comm.communeKh) ? rc.comm.communeKh : s.commune;
+          const provKh = PROV_KH_MAP[s.province] || s.province;
+
           ctx.textAlign = "left";
           ctx.fillStyle = "#ffffff";
-          ctx.font = `800 ${Math.round(12 * sf)}px Inter, system-ui, sans-serif`;
-          const titleTxt = s.commune.length > 22 ? s.commune.slice(0, 21) + "…" : s.commune;
+          ctx.font = `800 ${Math.round(12 * sf)}px 'Kantumruy Pro', 'Noto Sans Khmer', Inter, system-ui, sans-serif`;
+          const titleTxt = commKh.length > 26 ? commKh.slice(0, 25) + "…" : commKh;
           ctx.fillText(titleTxt, cardX + 12 * sf, cardY + 21 * sf);
 
           const badgeTxt = isEm ? "EMERGENCY" : "CRITICAL";
@@ -2683,8 +2684,8 @@ NEW_MAP_DASHBOARD_JS_TEMPLATE = r"""    // ==================== VIEW 4: EXECUTIV
 
           ctx.textAlign = "left";
           ctx.fillStyle = "#cbd5e1";
-          ctx.font = `600 ${Math.round(9.5 * sf)}px Inter, system-ui, sans-serif`;
-          const metaTxt = `${s.province} • ${s.district} • ${s.count} Out.`;
+          ctx.font = `600 ${Math.round(9.5 * sf)}px 'Kantumruy Pro', 'Noto Sans Khmer', Inter, system-ui, sans-serif`;
+          const metaTxt = `${provKh} • ${s.district} • ${s.count} ម៉ូយ`;
           ctx.fillText(metaTxt.length > 44 ? metaTxt.slice(0, 43) + "…" : metaTxt, cardX + 12 * sf, cardY + 38 * sf);
 
           const prods = s.prodLines.slice(0, 3);

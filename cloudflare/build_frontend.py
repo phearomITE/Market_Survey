@@ -712,6 +712,103 @@ def build() -> None:
       refreshReportPreview();
     }
 
+    // ==================== WEEKLY DON'T / NO COMPROMISE ALTERNATION (2026-11-28 = Don't, 2026-12-05 = No Compromise) ====================
+    function resolveWeeklyDontBlock(isoDate) {
+      const [y, m, d] = String(isoDate || "2026-11-28").slice(0, 10).split("-").map(Number);
+      const repMs = Date.UTC(y || 2026, (m || 11) - 1, d || 28);
+      const baseMs = Date.UTC(2026, 10, 28); // 2026-11-28 = Don't; +7 days (2026-12-05) = No Compromise
+      const weekIdx = Math.floor((repMs - baseMs) / (7 * 86400000));
+      const isDont = ((weekIdx % 2) + 2) % 2 === 0;
+      return {
+        dontTitle: isDont ? "Don't" : "No Compromise",
+        dontRules: isDont ? DONT_RULES : NO_COMPROMISE_RULES,
+      };
+    }
+
+    // ==================== EDITABLE & DELETABLE បញ្ហាទីផ្សារ & បញ្ហាត្រូវដោះស្រាយ ====================
+    const NOTES_STORAGE_KEY = "cmfb_custom_notes_v1";
+    let _editingNote = { kind: null, idx: -1 };
+
+    function _loadAllCustomNotes() {
+      try { return JSON.parse(localStorage.getItem(NOTES_STORAGE_KEY) || "{}"); } catch (_) { return {}; }
+    }
+    function _saveAllCustomNotes(obj) {
+      try { localStorage.setItem(NOTES_STORAGE_KEY, JSON.stringify(obj)); } catch (_) {}
+    }
+    function _getActiveNoteDealerKey(data) {
+      return String((data && data.regionDealer) || reportDealerFilter || "ALL");
+    }
+
+    function applyCustomNotesAndDont(data) {
+      if (!data) return data;
+      const weekly = resolveWeeklyDontBlock(data.reportDate);
+      const all = _loadAllCustomNotes();
+      const key = _getActiveNoteDealerKey(data);
+      const saved = all[key] || {};
+      const issues = Array.isArray(saved.issues) ? saved.issues : data.issues;
+      const suggestions = Array.isArray(saved.suggestions) ? saved.suggestions : data.suggestions;
+      return {
+        ...data,
+        dontTitle: weekly.dontTitle,
+        dontRules: weekly.dontRules,
+        issues: issues.length ? issues : ["—"],
+        suggestions: suggestions.length ? suggestions : ["—"],
+      };
+    }
+
+    function _ensureDealerNotesArray(kind) {
+      const data = getActiveReportData();
+      const key = _getActiveNoteDealerKey(data);
+      const all = _loadAllCustomNotes();
+      if (!all[key]) all[key] = {};
+      if (!Array.isArray(all[key][kind])) {
+        const base = (data[kind] || []).filter(x => x && x !== "—" && !String(x).startsWith("— No "));
+        all[key][kind] = [...base];
+      }
+      return { all, key, arr: all[key][kind] };
+    }
+
+    function addCustomNoteLine(kind) {
+      const { all, key, arr } = _ensureDealerNotesArray(kind);
+      arr.push(`${arr.length + 1}. `);
+      _saveAllCustomNotes(all);
+      _editingNote = { kind, idx: arr.length - 1 };
+      refreshReportPreview();
+      setTimeout(() => {
+        const inp = document.getElementById(`note-edit-inp-${kind}-${arr.length - 1}`);
+        if (inp) { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }
+      }, 20);
+    }
+
+    function startEditNoteLine(kind, idx) {
+      _editingNote = (_editingNote.kind === kind && _editingNote.idx === idx) ? { kind: null, idx: -1 } : { kind, idx };
+      refreshReportPreview();
+      setTimeout(() => {
+        const inp = document.getElementById(`note-edit-inp-${kind}-${idx}`);
+        if (inp) inp.focus();
+      }, 20);
+    }
+
+    function saveEditNoteLine(kind, idx) {
+      const inp = document.getElementById(`note-edit-inp-${kind}-${idx}`);
+      if (!inp) return;
+      const { all, key, arr } = _ensureDealerNotesArray(kind);
+      const val = inp.value.trim();
+      if (val) arr[idx] = val;
+      else arr.splice(idx, 1);
+      _saveAllCustomNotes(all);
+      _editingNote = { kind: null, idx: -1 };
+      refreshReportPreview();
+    }
+
+    function deleteCustomNoteLine(kind, idx) {
+      const { all, key, arr } = _ensureDealerNotesArray(kind);
+      if (idx >= 0 && idx < arr.length) arr.splice(idx, 1);
+      _saveAllCustomNotes(all);
+      _editingNote = { kind: null, idx: -1 };
+      refreshReportPreview();
+    }
+
     // ==================== 5 REQUIRED NCP OUTLET STOCK CARDS (ABOVE SECTION 2) ====================
     const NCP_STOCK_ITEMS = [
       { key: "cb_lite_ncp", label: "CB LITE NCP" },
@@ -849,10 +946,68 @@ def build() -> None:
         MULTI_DEALER_AND_EDIT_COMP_JS + "\n    // ==================== ADMIN ROLE-BASED ACCESS (Telegram ID: 5400514256) ====================",
     )
 
-    # Hook applyCustomComparisonsToReport into getActiveReportData()
+    # Hook applyCustomComparisonsToReport + applyCustomNotesAndDont into getActiveReportData()
     html = html.replace(
         "return base || getTemplateSampleReportData();",
-        "return applyCustomComparisonsToReport(base || getTemplateSampleReportData());",
+        "return applyCustomNotesAndDont(applyCustomComparisonsToReport(base || getTemplateSampleReportData()));",
+    )
+
+    # Upgrade Bottom 3 Summary Cards: Red header for Don't + Inline Edit / Delete / + Add on បញ្ហាទីផ្សារ & បញ្ហាត្រូវដោះស្រាយ
+    html = html.replace(
+        """        <!-- Bottom 3 Summary Cards -->
+        <div class="grid grid-cols-3 gap-3 pt-1">
+          <div class="rounded-xl border border-emerald-200 overflow-hidden bg-[#f7fbf9]">
+            <div class="bg-[#d7efe1] text-[#0d6832] font-bold text-xs px-3 py-1.5">${escapeAttr(data.dontTitle)}</div>
+            <div class="p-2.5 space-y-1 text-[10px] text-slate-800 leading-snug">
+              ${data.dontRules.map(l => `<div>${escapeAttr(l)}</div>`).join("")}
+            </div>
+          </div>
+          <div class="rounded-xl border border-emerald-200 overflow-hidden bg-[#f7fbf9]">
+            <div class="bg-[#d7efe1] text-[#0d6832] font-bold text-xs px-3 py-1.5">បញ្ហាទីផ្សារ</div>
+            <div class="p-2.5 space-y-1.5 text-[10px] text-slate-800 leading-snug">
+              ${data.issues.map(l => `<div>${escapeAttr(l)}</div>`).join("")}
+            </div>
+          </div>
+          <div class="rounded-xl border border-emerald-200 overflow-hidden bg-[#f7fbf9]">
+            <div class="bg-[#d7efe1] text-[#0d6832] font-bold text-xs px-3 py-1.5">បញ្ហាត្រូវដោះស្រាយ</div>
+            <div class="p-2.5 space-y-1.5 text-[10px] text-slate-800 leading-snug">
+              ${data.suggestions.map(l => `<div>${escapeAttr(l)}</div>`).join("")}
+            </div>
+          </div>
+        </div>""",
+        """        <!-- Bottom 3 Summary Cards -->
+        <div class="grid grid-cols-3 gap-3 pt-1">
+          <div class="rounded-xl border ${data.dontTitle === "Don't" ? "border-red-300" : "border-emerald-200"} overflow-hidden bg-[#f7fbf9]">
+            <div class="${data.dontTitle === "Don't" ? "bg-[#dc2626] text-white text-center" : "bg-[#d7efe1] text-[#0d6832]"} font-bold text-xs px-3 py-1.5">${escapeAttr(data.dontTitle)}</div>
+            <div class="p-2.5 space-y-1 text-[10px] text-slate-800 leading-snug">
+              ${data.dontRules.map(l => `<div>${escapeAttr(l)}</div>`).join("")}
+            </div>
+          </div>
+          <div class="rounded-xl border border-emerald-200 overflow-hidden bg-[#f7fbf9]">
+            <div class="bg-[#d7efe1] text-[#0d6832] font-bold text-xs px-3 py-1.5 flex items-center justify-between gap-2">
+              <span>បញ្ហាទីផ្សារ</span>
+              <button type="button" onclick="addCustomNoteLine('issues')" class="px-2 py-0.5 rounded bg-white/90 hover:bg-white text-[#006837] border border-emerald-300 text-[10px] font-bold cursor-pointer">+ Add</button>
+            </div>
+            <div class="p-2.5 space-y-1.5 text-[10px] text-slate-800 leading-snug">
+              ${data.issues.map((l, idx) => (_editingNote.kind === "issues" && _editingNote.idx === idx)
+                ? `<div class="flex items-center gap-1"><input id="note-edit-inp-issues-${idx}" type="text" value="${escapeAttr(l)}" class="flex-1 px-2 py-1 text-[10px] border border-emerald-400 rounded bg-white text-slate-900" onkeydown="if(event.key==='Enter')saveEditNoteLine('issues',${idx})" /><button type="button" onclick="saveEditNoteLine('issues',${idx})" class="px-2 py-1 rounded bg-[#006837] text-white text-[10px] font-bold cursor-pointer">✓</button></div>`
+                : `<div class="group flex items-start justify-between gap-1.5"><span>${escapeAttr(l)}</span><span class="shrink-0 inline-flex items-center gap-0.5 opacity-75 hover:opacity-100"><button type="button" onclick="startEditNoteLine('issues',${idx})" title="Edit" class="px-1 py-0.5 rounded bg-slate-100 hover:bg-emerald-100 text-[9px] cursor-pointer">✏️</button><button type="button" onclick="deleteCustomNoteLine('issues',${idx})" title="Delete" class="px-1 py-0.5 rounded bg-slate-100 hover:bg-rose-100 text-[9px] cursor-pointer">🗑️</button></span></div>`
+              ).join("")}
+            </div>
+          </div>
+          <div class="rounded-xl border border-emerald-200 overflow-hidden bg-[#f7fbf9]">
+            <div class="bg-[#d7efe1] text-[#0d6832] font-bold text-xs px-3 py-1.5 flex items-center justify-between gap-2">
+              <span>បញ្ហាត្រូវដោះស្រាយ</span>
+              <button type="button" onclick="addCustomNoteLine('suggestions')" class="px-2 py-0.5 rounded bg-white/90 hover:bg-white text-[#006837] border border-emerald-300 text-[10px] font-bold cursor-pointer">+ Add</button>
+            </div>
+            <div class="p-2.5 space-y-1.5 text-[10px] text-slate-800 leading-snug">
+              ${data.suggestions.map((l, idx) => (_editingNote.kind === "suggestions" && _editingNote.idx === idx)
+                ? `<div class="flex items-center gap-1"><input id="note-edit-inp-suggestions-${idx}" type="text" value="${escapeAttr(l)}" class="flex-1 px-2 py-1 text-[10px] border border-emerald-400 rounded bg-white text-slate-900" onkeydown="if(event.key==='Enter')saveEditNoteLine('suggestions',${idx})" /><button type="button" onclick="saveEditNoteLine('suggestions',${idx})" class="px-2 py-1 rounded bg-[#006837] text-white text-[10px] font-bold cursor-pointer">✓</button></div>`
+                : `<div class="group flex items-start justify-between gap-1.5"><span>${escapeAttr(l)}</span><span class="shrink-0 inline-flex items-center gap-0.5 opacity-75 hover:opacity-100"><button type="button" onclick="startEditNoteLine('suggestions',${idx})" title="Edit" class="px-1 py-0.5 rounded bg-slate-100 hover:bg-emerald-100 text-[9px] cursor-pointer">✏️</button><button type="button" onclick="deleteCustomNoteLine('suggestions',${idx})" title="Delete" class="px-1 py-0.5 rounded bg-slate-100 hover:bg-rose-100 text-[9px] cursor-pointer">🗑️</button></span></div>`
+              ).join("")}
+            </div>
+          </div>
+        </div>""",
     )
 
     # Hook updateReportDealerMsUI into initReportTab()
