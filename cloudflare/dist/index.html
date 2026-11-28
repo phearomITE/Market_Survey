@@ -2217,6 +2217,9 @@
     }
 
     function switchTab(tab) {
+      const _isAdm = isCurrentUserAdmin();
+      if (_isAdm && (tab === "new" || tab === "history")) tab = "map";
+      else if (!_isAdm && (tab === "report" || tab === "map")) tab = "new";
       activeTab = tab;
       const tNew = document.getElementById("tab-new");
       const tHist = document.getElementById("tab-history");
@@ -2235,21 +2238,21 @@
       const mainEl = document.getElementById("main-container");
 
       [tNew, tHist, tRep, tMap].filter(Boolean).forEach(el => {
-        el.style.borderColor = "transparent";
-        el.style.color = "var(--tma-muted)";
-        el.classList.remove("font-semibold");
+        el.classList.remove("cmfb-tab-active", "font-semibold");
         el.classList.add("font-medium");
+        el.style.color = "var(--tma-muted)";
       });
 
       const activeBtn = tab === "new" ? tNew : tab === "history" ? tHist : tab === "report" ? tRep : tMap;
       if (activeBtn) {
-        activeBtn.style.borderColor = "var(--tma-accent)";
-        activeBtn.style.color = "var(--tma-accent)";
         activeBtn.classList.remove("font-medium");
-        activeBtn.classList.add("font-semibold");
+        activeBtn.classList.add("cmfb-tab-active", "font-semibold");
+        activeBtn.style.color = "#ffffff";
       }
 
-      [vNew, vHist, vRep, vMap].filter(Boolean).forEach(v => v.classList.add("hidden"));
+      [vNew, vHist, vRep, vMap].filter(Boolean).forEach(v => { v.classList.add("hidden"); v.classList.remove("cmfb-view-anim"); });
+      const _activeView = tab === "new" ? vNew : tab === "history" ? vHist : tab === "report" ? vRep : vMap;
+      if (_activeView) { void _activeView.offsetWidth; _activeView.classList.add("cmfb-view-anim"); }
 
       // Expand container width cleanly on Generate Report and Map Dashboard tabs
       const isWide = tab === "report" || tab === "map";
@@ -2274,13 +2277,13 @@
         util.classList.add("hidden");
         editBanner.classList.add("hidden");
         footer.classList.add("hidden");
-        initReportTab();
+        requestAnimationFrame(() => ensureCloudflareAdminDataLoaded().then(() => initReportTab()));
       } else if (tab === "map") {
         vMap.classList.remove("hidden");
         util.classList.add("hidden");
         editBanner.classList.add("hidden");
         footer.classList.add("hidden");
-        initMapDashboardTab();
+        requestAnimationFrame(() => ensureCloudflareAdminDataLoaded().then(() => initMapDashboardTab()));
       }
       updateMainButton();
       haptic("light");
@@ -7379,14 +7382,26 @@
       const full = u ? (u.fullName || [u.first_name, u.last_name].filter(Boolean).join(" ").trim()) : "";
       if (full) {
         el.textContent = full;
+        el.style.cursor = "default";
+        el.onclick = null;
         if (u && u.username) el.title = `@${u.username}`;
       } else if (u && u.username) {
         el.textContent = `@${u.username}`;
+        el.style.cursor = "default";
+        el.onclick = null;
       } else if (u && (u.id || u.userId)) {
         el.textContent = `ID: ${u.id || u.userId}`;
+        el.style.cursor = "default";
+        el.onclick = null;
       } else {
         const uid = getCurrentTelegramUserId();
-        el.textContent = uid ? `ID: ${uid}` : "Open in Telegram";
+        if (uid) {
+          el.textContent = `ID: ${uid}`;
+        } else {
+          el.textContent = "Open in Telegram ↗";
+          el.style.cursor = "pointer";
+          el.onclick = () => { window.location.href = "https://t.me/Mini_App_Survey_Market_Bot"; };
+        }
       }
     }
 

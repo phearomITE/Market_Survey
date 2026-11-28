@@ -177,14 +177,26 @@ CLOUDFLARE_API_BRIDGE_JS = r"""
       const full = u ? (u.fullName || [u.first_name, u.last_name].filter(Boolean).join(" ").trim()) : "";
       if (full) {
         el.textContent = full;
+        el.style.cursor = "default";
+        el.onclick = null;
         if (u && u.username) el.title = `@${u.username}`;
       } else if (u && u.username) {
         el.textContent = `@${u.username}`;
+        el.style.cursor = "default";
+        el.onclick = null;
       } else if (u && (u.id || u.userId)) {
         el.textContent = `ID: ${u.id || u.userId}`;
+        el.style.cursor = "default";
+        el.onclick = null;
       } else {
         const uid = getCurrentTelegramUserId();
-        el.textContent = uid ? `ID: ${uid}` : "Open in Telegram";
+        if (uid) {
+          el.textContent = `ID: ${uid}`;
+        } else {
+          el.textContent = "Open in Telegram ↗";
+          el.style.cursor = "pointer";
+          el.onclick = () => { window.location.href = "https://t.me/Mini_App_Survey_Market_Bot"; };
+        }
       }
     }
 
@@ -429,77 +441,60 @@ def build() -> None:
         + "    // ==================== ADMIN ROLE-BASED ACCESS (Telegram ID: 5400514256) ====================",
     )
 
-    # 5. Instant zero-lag pill tab switching with smooth animation + async rAF heavy renders!
-    old_switch_tab = """    function switchTab(tab) {
-      activeTab = tab;
-      ["new", "history", "report", "map"].forEach(t => {
-        const view = document.getElementById(`view-${t}`);
-        const btn = document.getElementById(`tab-${t}`);
-        if (view) view.classList.toggle("hidden", t !== tab);
-        if (btn) {
-          if (t === tab) {
-            btn.style.borderColor = "var(--tma-accent)";
-            btn.style.color = "var(--tma-accent)";
-            btn.classList.add("font-semibold");
-          } else {
-            btn.style.borderColor = "transparent";
-            btn.style.color = "var(--tma-muted)";
-            btn.classList.remove("font-semibold");
-          }
-        }
+    # 5. Instant zero-lag pill tab switching with smooth animation + strict 2-tab Admin vs User enforcement!
+    html = html.replace(
+        "    function switchTab(tab) {\n      activeTab = tab;",
+        """    function switchTab(tab) {
+      const _isAdm = isCurrentUserAdmin();
+      if (_isAdm && (tab === "new" || tab === "history")) tab = "map";
+      else if (!_isAdm && (tab === "report" || tab === "map")) tab = "new";
+      activeTab = tab;""",
+        1,
+    )
+    html = html.replace(
+        """      [tNew, tHist, tRep, tMap].filter(Boolean).forEach(el => {
+        el.style.borderColor = "transparent";
+        el.style.color = "var(--tma-muted)";
+        el.classList.remove("font-semibold");
+        el.classList.add("font-medium");
       });
-      document.getElementById("bottom-bar").classList.toggle("hidden", tab !== "new");
-      if (tab === "history") renderHistory();
-      if (tab === "report") initReportTab();
-      if (tab === "map") initMapDashboardTab();
-    }"""
 
-    new_switch_tab = """    function switchTab(tab) {
-      const isAdmin = isCurrentUserAdmin();
-      if (isAdmin && (tab === "new" || tab === "history")) {
-        tab = "map";
-      } else if (!isAdmin && (tab === "report" || tab === "map")) {
-        tab = "new";
-      }
-      activeTab = tab;
-      ["new", "history", "report", "map"].forEach(t => {
-        const view = document.getElementById(`view-${t}`);
-        const btn = document.getElementById(`tab-${t}`);
-        if (view) {
-          const show = (t === tab);
-          view.classList.toggle("hidden", !show);
-          if (show) {
-            view.classList.remove("cmfb-view-anim");
-            void view.offsetWidth;
-            view.classList.add("cmfb-view-anim");
-          }
-        }
-        if (btn) {
-          if (t === tab) {
-            btn.classList.add("cmfb-tab-active");
-            btn.style.color = "#ffffff";
-          } else {
-            btn.classList.remove("cmfb-tab-active");
-            btn.style.color = "var(--tma-muted)";
-          }
-        }
+      const activeBtn = tab === "new" ? tNew : tab === "history" ? tHist : tab === "report" ? tRep : tMap;
+      if (activeBtn) {
+        activeBtn.style.borderColor = "var(--tma-accent)";
+        activeBtn.style.color = "var(--tma-accent)";
+        activeBtn.classList.remove("font-medium");
+        activeBtn.classList.add("font-semibold");
+      }""",
+        """      [tNew, tHist, tRep, tMap].filter(Boolean).forEach(el => {
+        el.classList.remove("cmfb-tab-active", "font-semibold");
+        el.classList.add("font-medium");
+        el.style.color = "var(--tma-muted)";
       });
-      const bb = document.getElementById("bottom-bar");
-      if (bb) bb.classList.toggle("hidden", tab !== "new");
 
-      // Defer heavy renders to next animation frame so tab click feels 100% instant (<16ms)!
-      requestAnimationFrame(() => {
-        if (tab === "history") renderHistory();
-        if (tab === "report") {
-          ensureCloudflareAdminDataLoaded().then(() => initReportTab());
-        }
-        if (tab === "map") {
-          ensureCloudflareAdminDataLoaded().then(() => initMapDashboardTab());
-        }
-      });
-    }"""
-    if old_switch_tab in html:
-        html = html.replace(old_switch_tab, new_switch_tab, 1)
+      const activeBtn = tab === "new" ? tNew : tab === "history" ? tHist : tab === "report" ? tRep : tMap;
+      if (activeBtn) {
+        activeBtn.classList.remove("font-medium");
+        activeBtn.classList.add("cmfb-tab-active", "font-semibold");
+        activeBtn.style.color = "#ffffff";
+      }""",
+        1,
+    )
+    html = html.replace(
+        "      [vNew, vHist, vRep, vMap].filter(Boolean).forEach(v => v.classList.add(\"hidden\"));",
+        """      [vNew, vHist, vRep, vMap].filter(Boolean).forEach(v => { v.classList.add("hidden"); v.classList.remove("cmfb-view-anim"); });
+      const _activeView = tab === "new" ? vNew : tab === "history" ? vHist : tab === "report" ? vRep : vMap;
+      if (_activeView) { void _activeView.offsetWidth; _activeView.classList.add("cmfb-view-anim"); }""",
+        1,
+    )
+    html = html.replace(
+        "        initReportTab();",
+        "        requestAnimationFrame(() => ensureCloudflareAdminDataLoaded().then(() => initReportTab()));",
+    )
+    html = html.replace(
+        "        initMapDashboardTab();",
+        "        requestAnimationFrame(() => ensureCloudflareAdminDataLoaded().then(() => initMapDashboardTab()));",
+    )
 
     # 6. Wire form submission directly to Cloudflare D1 API (POST /api/submissions with 3x retry + offline sync)
     html = html.replace(
