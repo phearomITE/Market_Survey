@@ -2823,9 +2823,24 @@
       if (dealerCode && dealerCode !== "ALL") {
         dashMapState.dealers.add(dealerCode);
       }
+      if (typeof reportProductFilter !== "undefined" && reportProductFilter && reportProductFilter.size > 0) {
+        dashMapState.categories.clear();
+        dashMapState.products.clear();
+        reportProductFilter.forEach(idxStr => dashMapState.products.add(String(idxStr)));
+      }
       if (typeof switchTab === "function") switchTab("map");
       autoFitDashMapToSelection();
       renderDashMapDashboard();
+    }
+
+    function getReportMapActiveProducts() {
+      if (typeof reportProductFilter !== "undefined" && reportProductFilter && reportProductFilter.size > 0) {
+        const chosen = [...reportProductFilter]
+          .map(k => ALL_CMFB_PRODUCTS.find(p => String(p.idx) === String(k)))
+          .filter(Boolean);
+        if (chosen.length) return chosen;
+      }
+      return ALL_CMFB_PRODUCTS;
     }
 
     function renderCompactReportMap(canvas, reportData, forceOfflineVector = false) {
@@ -2842,7 +2857,7 @@
 
       const allOutlets = buildDashOutletsDataset();
       const dealerOutlets = isAllMode ? allOutlets : allOutlets.filter(o => o.dealer === dealerObj.code);
-      const activeProds = getActiveProducts();
+      const activeProds = getReportMapActiveProducts();
       const commStatsMap = computeCommuneChoroplethStats(dealerOutlets, activeProds);
 
       const comms = isAllMode

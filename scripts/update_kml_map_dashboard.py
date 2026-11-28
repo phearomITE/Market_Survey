@@ -2283,9 +2283,24 @@ NEW_MAP_DASHBOARD_JS_TEMPLATE = r"""    // ==================== VIEW 4: EXECUTIV
       if (dealerCode && dealerCode !== "ALL") {
         dashMapState.dealers.add(dealerCode);
       }
+      if (typeof reportProductFilter !== "undefined" && reportProductFilter && reportProductFilter.size > 0) {
+        dashMapState.categories.clear();
+        dashMapState.products.clear();
+        reportProductFilter.forEach(idxStr => dashMapState.products.add(String(idxStr)));
+      }
       if (typeof switchTab === "function") switchTab("map");
       autoFitDashMapToSelection();
       renderDashMapDashboard();
+    }
+
+    function getReportMapActiveProducts() {
+      if (typeof reportProductFilter !== "undefined" && reportProductFilter && reportProductFilter.size > 0) {
+        const chosen = [...reportProductFilter]
+          .map(k => ALL_CMFB_PRODUCTS.find(p => String(p.idx) === String(k)))
+          .filter(Boolean);
+        if (chosen.length) return chosen;
+      }
+      return ALL_CMFB_PRODUCTS;
     }
 
     function renderCompactReportMap(canvas, reportData, forceOfflineVector = false) {
@@ -2302,7 +2317,7 @@ NEW_MAP_DASHBOARD_JS_TEMPLATE = r"""    // ==================== VIEW 4: EXECUTIV
 
       const allOutlets = buildDashOutletsDataset();
       const dealerOutlets = isAllMode ? allOutlets : allOutlets.filter(o => o.dealer === dealerObj.code);
-      const activeProds = getActiveProducts();
+      const activeProds = getReportMapActiveProducts();
       const commStatsMap = computeCommuneChoroplethStats(dealerOutlets, activeProds);
 
       const comms = isAllMode
@@ -2940,13 +2955,16 @@ def strip_horeca_and_clean(html: str, is_standalone_dashboard: bool = False) -> 
     }
 
     function getActiveReportData() {
+      let base = null;
       if (reportSource === "s20261128") {
-        const s28 = computeSurvey20261128ReportData(reportDealerFilter);
-        if (s28) return s28;
+        base = computeSurvey20261128ReportData(reportDealerFilter);
+      } else if (reportSource === "template") {
+        base = getTemplateSampleReportData();
+      } else {
+        base = computeLiveReportData(reportDealerFilter) || computeSurvey20261128ReportData("ALL") || getTemplateSampleReportData();
       }
-      if (reportSource === "template") return getTemplateSampleReportData();
-      const live = computeLiveReportData(reportDealerFilter);
-      return live || computeSurvey20261128ReportData("ALL") || getTemplateSampleReportData();
+      if (!base) base = getTemplateSampleReportData();
+      return typeof applyReportProductFilter === "function" ? applyReportProductFilter(base) : base;
     }''',
             )
             html = html.replace(
@@ -3007,6 +3025,215 @@ def strip_horeca_and_clean(html: str, is_standalone_dashboard: bool = False) -> 
       }
       refreshReportPreview();
     }''',
+            )
+
+        # Multi-Select Product Filter in Sheet 1 Market Improvement Report
+        if 'id="report-prod-btn"' not in html:
+            html = html.replace(
+                '<div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-3 border-t text-xs" style="border-color: var(--tma-border);">',
+                '<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 pt-3 border-t text-xs relative z-30" style="border-color: var(--tma-border);">',
+            )
+            html = html.replace(
+                '''          <div class="flex items-end gap-2">
+            <button type="button" onclick="seedDemoOutlets()"''',
+                '''          <div class="relative" id="report-prod-root">
+            <label class="block text-[11px] font-semibold mb-1" style="color: var(--tma-muted);">Product Filter (Multi-Select)</label>
+            <button type="button" id="report-prod-btn" onclick="toggleReportProdDropdown(event)"
+              class="tma-input w-full rounded-xl px-3 py-2 text-xs font-semibold flex items-center justify-between gap-2 cursor-pointer text-left">
+              <span id="report-prod-lbl" class="truncate">All Products (18)</span>
+              <svg class="w-3.5 h-3.5 opacity-60 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+            </button>
+            <div id="report-prod-pop" class="hidden absolute left-0 right-0 sm:w-72 top-full mt-1.5 rounded-2xl border shadow-2xl p-2.5 z-50"
+              style="background-color: var(--tma-card); border-color: var(--tma-border);">
+              <input type="text" id="report-prod-search" oninput="renderReportProdList()" placeholder="Search product..."
+                class="tma-input w-full rounded-lg px-2.5 py-1.5 text-[11px] mb-2" />
+              <div class="flex items-center justify-between px-1 pb-1.5 mb-1.5 border-b text-[10px] font-bold" style="border-color: var(--tma-border);">
+                <button type="button" onclick="reportProdSelectAll()" class="cursor-pointer hover:underline" style="color: var(--tma-accent);">All Products (18)</button>
+                <button type="button" onclick="reportProdClear()" class="cursor-pointer opacity-70 hover:opacity-100">Clear</button>
+              </div>
+              <div id="report-prod-list" class="max-h-60 overflow-y-auto space-y-0.5 pr-0.5"></div>
+            </div>
+          </div>
+          <div class="flex items-end gap-2">
+            <button type="button" onclick="seedDemoOutlets()"''',
+            )
+            html = html.replace(
+                '    function getActiveReportData() {',
+                '''    const reportProductFilter = new Set();
+
+    function toggleReportProdDropdown(evt) {
+      if (evt) evt.stopPropagation();
+      const pop = document.getElementById("report-prod-pop");
+      if (!pop) return;
+      const willOpen = pop.classList.contains("hidden");
+      if (willOpen) { renderReportProdList(); pop.classList.remove("hidden"); }
+      else pop.classList.add("hidden");
+    }
+
+    document.addEventListener("click", (e) => {
+      if (!e.target.closest("#report-prod-root")) {
+        const pop = document.getElementById("report-prod-pop");
+        if (pop) pop.classList.add("hidden");
+      }
+    });
+
+    function renderReportProdList() {
+      const host = document.getElementById("report-prod-list");
+      if (!host || typeof ALL_CMFB_PRODUCTS === "undefined") return;
+      const q = (document.getElementById("report-prod-search")?.value || "").trim().toLowerCase();
+      const list = ALL_CMFB_PRODUCTS.filter(p => !q || p.cmfb.toLowerCase().includes(q) || p.cat.toLowerCase().includes(q));
+      if (!list.length) {
+        host.innerHTML = `<div class="py-3 text-center text-[11px] opacity-60">No products match</div>`;
+        return;
+      }
+      host.innerHTML = list.map(p => {
+        const k = String(p.idx);
+        const checked = reportProductFilter.has(k);
+        return `
+          <label class="flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg text-[11px] cursor-pointer transition-colors"
+            style="${checked ? "background-color: var(--tma-accent-soft); color: var(--tma-accent); font-weight: 700;" : "color: var(--tma-text);"}">
+            <span class="flex items-center gap-2 min-w-0">
+              <input type="checkbox" ${checked ? "checked" : ""} onchange="toggleReportProdItem('${k}')"
+                class="accent-emerald-600 rounded w-3.5 h-3.5 cursor-pointer shrink-0" />
+              <span class="truncate">${p.cmfb}</span>
+            </span>
+            <span class="text-[9px] font-bold opacity-60 shrink-0">${p.cat}</span>
+          </label>`;
+      }).join("");
+    }
+
+    function updateReportProdButtonLabel() {
+      const lbl = document.getElementById("report-prod-lbl");
+      const btn = document.getElementById("report-prod-btn");
+      if (!lbl || typeof ALL_CMFB_PRODUCTS === "undefined") return;
+      if (reportProductFilter.size === 0) {
+        lbl.textContent = `All Products (${ALL_CMFB_PRODUCTS.length})`;
+        if (btn) btn.style.borderColor = "";
+      } else {
+        const names = [...reportProductFilter]
+          .map(k => ALL_CMFB_PRODUCTS.find(p => String(p.idx) === String(k))?.cmfb)
+          .filter(Boolean);
+        lbl.textContent = names.length <= 2 ? names.join(", ") : `${names.slice(0, 2).join(", ")} +${names.length - 2}`;
+        if (btn) btn.style.borderColor = "var(--tma-accent)";
+      }
+    }
+
+    function toggleReportProdItem(idxStr) {
+      const k = String(idxStr);
+      if (reportProductFilter.has(k)) reportProductFilter.delete(k);
+      else reportProductFilter.add(k);
+      updateReportProdButtonLabel();
+      renderReportProdList();
+      refreshReportPreview();
+    }
+
+    function reportProdSelectAll() {
+      reportProductFilter.clear();
+      updateReportProdButtonLabel();
+      renderReportProdList();
+      refreshReportPreview();
+    }
+
+    function reportProdClear() {
+      reportProductFilter.clear();
+      updateReportProdButtonLabel();
+      renderReportProdList();
+      refreshReportPreview();
+    }
+
+    function applyReportProductFilter(data) {
+      if (!data || !reportProductFilter.size || typeof ALL_CMFB_PRODUCTS === "undefined") return data;
+      const chosenProds = [...reportProductFilter]
+        .map(k => ALL_CMFB_PRODUCTS.find(p => String(p.idx) === String(k)))
+        .filter(Boolean);
+      if (!chosenProds.length) return data;
+
+      const allowedLabels = new Set();
+      chosenProds.forEach(p => {
+        const nm = p.cmfb.toLowerCase();
+        allowedLabels.add(nm);
+        if (nm === "ize cola pet 1.5l") allowedLabels.add("ize cola pet 1.5l all skus");
+        allowedLabels.add(nm + " ncp");
+        (p.comps || []).forEach(c => allowedLabels.add(c.toLowerCase()));
+      });
+
+      const filterRows = (rows) => {
+        const out = [];
+        let pendingSec = null;
+        rows.forEach(r => {
+          if (r.type === "section") {
+            pendingSec = r;
+          } else if (allowedLabels.has(String(r.label || "").toLowerCase())) {
+            if (pendingSec) { out.push(pendingSec); pendingSec = null; }
+            out.push(r);
+          }
+        });
+        return out;
+      };
+
+      const allSkus = [...(data.leftRows || []), ...(data.rightRows || [])].filter(r => r.type === "sku");
+      const findSku = (lbl) => {
+        const low = lbl.toLowerCase();
+        return allSkus.find(r => {
+          const rl = String(r.label || "").toLowerCase();
+          return rl === low || (low === "ize cola pet 1.5l" && rl === "ize cola pet 1.5l all skus");
+        }) || { label: lbl, move: null, avail: 0 };
+      };
+
+      const comparisons = chosenProds.slice(0, 6).map(p => {
+        const ownR = findSku(p.cmfb);
+        let best = { label: p.comps[0] || "—", move: null, avail: 0 };
+        (p.comps || []).forEach(cn => {
+          const cr = findSku(cn);
+          if (cr.move !== null && (best.move === null || cr.move > best.move || (cr.move === best.move && cr.avail > best.avail))) {
+            best = cr;
+          }
+        });
+        return {
+          own: p.cmfb,
+          ownMove: ownR.move,
+          comp: best.label,
+          compMove: best.move,
+          win: best.avail || 0
+        };
+      });
+
+      const fLeft = filterRows(data.leftRows || []);
+      const fRight = filterRows(data.rightRows || []);
+      return {
+        ...data,
+        leftRows: fLeft.length ? fLeft : (fRight.length ? [] : data.leftRows),
+        rightRows: fRight.length ? fRight : (fLeft.length ? [] : data.rightRows),
+        comparisons: comparisons.length ? comparisons : data.comparisons
+      };
+    }
+
+    function getActiveReportData() {
+      let base = null;
+      if (reportSource === "s20261128") {
+        base = computeSurvey20261128ReportData(reportDealerFilter);
+      } else if (reportSource === "template") {
+        base = getTemplateSampleReportData();
+      } else {
+        base = computeLiveReportData(reportDealerFilter) || computeSurvey20261128ReportData("ALL") || getTemplateSampleReportData();
+      }
+      if (!base) base = getTemplateSampleReportData();
+      return typeof applyReportProductFilter === "function" ? applyReportProductFilter(base) : base;
+    }
+
+    function _unusedLegacyGetActiveReportData() {''',
+            )
+            html = html.replace(
+                '''    function _unusedLegacyGetActiveReportData() {
+      if (reportSource === "s20261128") {
+        const s28 = computeSurvey20261128ReportData(reportDealerFilter);
+        if (s28) return s28;
+      }
+      if (reportSource === "template") return getTemplateSampleReportData();
+      const live = computeLiveReportData(reportDealerFilter);
+      return live || computeSurvey20261128ReportData("ALL") || getTemplateSampleReportData();
+    }''',
+                '',
             )
 
         if 'id="tma-role-toggle"' not in html:
