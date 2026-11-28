@@ -396,10 +396,432 @@ def build() -> None:
     )
     # Remove duplicate native Telegram blue MainButton so ONLY ONE green Submit Survey button is shown!
     html = html.replace("tg.MainButton.show()", "tg.MainButton.hide()")
+    html = html.replace("mb.show()", "mb.hide()")
     html = html.replace("window.Telegram.WebApp.MainButton.show()", "window.Telegram.WebApp.MainButton.hide()")
     html = html.replace(
         "if (tg.MainButton) {",
         "if (tg.MainButton) { try { tg.MainButton.hide(); } catch (_) {} ",
+    )
+
+    # Flexible unlimited Key Issues & Suggestions (remove fixed 4-line cap in live report & auto-expand PNG height!)
+    html = html.replace("const issues = rawIssues.slice(0, 4);", "const issues = rawIssues;")
+    html = html.replace("const suggestions = rawSugg.slice(0, 4);", "const suggestions = rawSugg;")
+    html = html.replace(
+        "const W = 2400, H = 2420;",
+        "const _maxNotes = Math.max((data.dontRules || []).length, (data.issues || []).length, (data.suggestions || []).length, 4);\n      const _dynBh = Math.max(278, 72 + _maxNotes * 42);\n      const W = 2400, H = 2116 + _dynBh + 28;",
+    )
+    html = html.replace("const by = 2116, bh = 278;", "const by = 2116, bh = _dynBh;")
+
+    # Multi-Select Dealer Filter + Multi-Dealer Export + Editable CMFB vs Competitor Movement Table
+    MULTI_DEALER_AND_EDIT_COMP_JS = r"""
+    // ==================== MULTI-SELECT DEALER FILTER & MULTI-DEALER EXPORT ====================
+    const reportSelectedDealers = new Set();
+    let _multiDealerPreviewKey = "ALL";
+
+    function toggleReportDealerDropdown(evt) {
+      if (evt) evt.stopPropagation();
+      const pop = document.getElementById("report-dealer-ms-pop");
+      if (!pop) return;
+      const willOpen = pop.classList.contains("hidden");
+      if (willOpen) { renderReportDealerMsList(); pop.classList.remove("hidden"); }
+      else pop.classList.add("hidden");
+    }
+
+    document.addEventListener("click", (e) => {
+      if (!e.target.closest("#report-dealer-wrap")) {
+        const pop = document.getElementById("report-dealer-ms-pop");
+        if (pop) pop.classList.add("hidden");
+      }
+    });
+
+    function getAvailableReportDealers() {
+      if (reportSource === "s20261128" && typeof SURVEY_2026_11_28 !== "undefined" && SURVEY_2026_11_28 && Array.isArray(SURVEY_2026_11_28.dealers)) {
+        return SURVEY_2026_11_28.dealers.map(d => ({ rd: d.rd, count: d.count }));
+      }
+      const items = loadHistory();
+      const cnt = {};
+      items.forEach(i => {
+        const rd = `${String(i.region || "").toUpperCase()}-${String(i.dealer || "").toUpperCase()}`;
+        if (rd !== "-") cnt[rd] = (cnt[rd] || 0) + 1;
+      });
+      return Object.entries(cnt).sort((a, b) => a[0].localeCompare(b[0])).map(([rd, count]) => ({ rd, count }));
+    }
+
+    function renderReportDealerMsList() {
+      const host = document.getElementById("report-dealer-ms-list");
+      if (!host) return;
+      const q = (document.getElementById("report-dealer-ms-search")?.value || "").trim().toLowerCase();
+      const list = getAvailableReportDealers().filter(d => !q || d.rd.toLowerCase().includes(q));
+      if (!list.length) {
+        host.innerHTML = `<div class="py-3 text-center text-[11px] opacity-60">No dealers match</div>`;
+        return;
+      }
+      host.innerHTML = list.map(d => {
+        const checked = reportSelectedDealers.has(d.rd);
+        return `
+          <label class="flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg text-[11px] cursor-pointer transition-colors"
+            style="${checked ? "background-color: var(--tma-accent-soft); color: var(--tma-accent); font-weight: 700;" : "color: var(--tma-text);"}">
+            <span class="flex items-center gap-2 min-w-0">
+              <input type="checkbox" ${checked ? "checked" : ""} onchange="toggleReportDealerMsItem('${d.rd}')"
+                class="accent-emerald-600 rounded w-3.5 h-3.5 cursor-pointer shrink-0" />
+              <span class="truncate">${d.rd}</span>
+            </span>
+            <span class="text-[10px] font-semibold opacity-65 shrink-0">${d.count} Out.</span>
+          </label>`;
+      }).join("");
+    }
+
+    function updateReportDealerMsUI() {
+      const lbl = document.getElementById("report-dealer-ms-lbl");
+      const btn = document.getElementById("report-dealer-ms-btn");
+      const strip = document.getElementById("report-multi-dealer-strip");
+      const list = [...reportSelectedDealers];
+      if (lbl) {
+        if (list.length === 0) {
+          const allD = getAvailableReportDealers();
+          const tot = (SURVEY_2026_11_28 && SURVEY_2026_11_28.meta && SURVEY_2026_11_28.meta.gtOutlets) || 787;
+          lbl.textContent = `All Cambodia (${tot} Out. • ${allD.length} Dealers)`;
+          if (btn) btn.style.borderColor = "";
+        } else if (list.length <= 2) {
+          lbl.textContent = list.join(", ");
+          if (btn) btn.style.borderColor = "var(--tma-accent)";
+        } else {
+          lbl.textContent = `${list.length} Dealers Selected (${list.slice(0, 2).join(", ")} +${list.length - 2})`;
+          if (btn) btn.style.borderColor = "var(--tma-accent)";
+        }
+      }
+      if (strip) {
+        if (list.length > 1) {
+          strip.classList.remove("hidden");
+          if (!list.includes(_multiDealerPreviewKey)) _multiDealerPreviewKey = list[0];
+          reportDealerFilter = _multiDealerPreviewKey;
+          strip.innerHTML = `<span class="text-[11px] font-bold opacity-70 mr-1">Multi-Dealer Export (${list.length} files):</span>` +
+            list.map(rd => `
+              <button type="button" onclick="selectMultiDealerPreview('${rd}')"
+                class="px-2.5 py-1 rounded-lg text-[11px] font-bold border cursor-pointer transition-colors ${rd === _multiDealerPreviewKey ? 'bg-[#006837] text-white border-[#006837]' : 'bg-white text-slate-700 border-slate-200 hover:border-emerald-400'}">
+                ${rd}
+              </button>`).join("");
+        } else {
+          strip.classList.add("hidden");
+          _multiDealerPreviewKey = list.length === 1 ? list[0] : "ALL";
+          reportDealerFilter = _multiDealerPreviewKey;
+        }
+      }
+    }
+
+    function selectMultiDealerPreview(rd) {
+      _multiDealerPreviewKey = rd;
+      reportDealerFilter = rd;
+      updateReportDealerMsUI();
+      refreshReportPreview();
+    }
+
+    function toggleReportDealerMsItem(rd) {
+      if (reportSelectedDealers.has(rd)) reportSelectedDealers.delete(rd);
+      else reportSelectedDealers.add(rd);
+      if (reportSelectedDealers.size > 0 && !reportSelectedDealers.has(_multiDealerPreviewKey)) {
+        _multiDealerPreviewKey = [...reportSelectedDealers][0];
+      } else if (reportSelectedDealers.size === 0) {
+        _multiDealerPreviewKey = "ALL";
+      }
+      reportDealerFilter = _multiDealerPreviewKey;
+      updateReportDealerMsUI();
+      renderReportDealerMsList();
+      if (typeof syncReportDealersMultiToMap === "function") syncReportDealersMultiToMap();
+      refreshReportPreview();
+    }
+
+    function reportDealerMsClear() {
+      reportSelectedDealers.clear();
+      _multiDealerPreviewKey = "ALL";
+      reportDealerFilter = "ALL";
+      updateReportDealerMsUI();
+      renderReportDealerMsList();
+      if (typeof syncReportDealersMultiToMap === "function") syncReportDealersMultiToMap();
+      refreshReportPreview();
+    }
+
+    function syncReportDealersMultiToMap() {
+      if (typeof dashMapState === "undefined") return;
+      dashMapState.regions.clear();
+      dashMapState.provinces.clear();
+      dashMapState.dealers.clear();
+      reportSelectedDealers.forEach(rd => {
+        const dCode = rd.includes("-") ? rd.split("-").pop() : rd;
+        if (dCode) dashMapState.dealers.add(dCode);
+      });
+      if (typeof reportProductFilter !== "undefined") {
+        dashMapState.categories.clear();
+        dashMapState.products.clear();
+        reportProductFilter.forEach(k => dashMapState.products.add(String(k)));
+      }
+      if (typeof updateMsButtonLabels === "function") updateMsButtonLabels();
+      if (typeof autoFitDashMapToSelection === "function") autoFitDashMapToSelection();
+    }
+
+    // ==================== EDITABLE CMFB VS COMPETITOR PRODUCT MOVEMENT TABLE ====================
+    const COMP_STORAGE_KEY = "cmfb_custom_comp_rows_v1";
+    const DEFAULT_COMP_OWN_LIST = ["CB LITE", "CAMBODIA WATER 500ml", "EXPREZ Can", "WURKZ"];
+
+    function loadCustomCompConfig() {
+      try {
+        const raw = localStorage.getItem(COMP_STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+        }
+      } catch (_) {}
+      return DEFAULT_COMP_OWN_LIST.map(own => ({ own, customWin: null }));
+    }
+
+    function saveCustomCompConfig(arr) {
+      try { localStorage.setItem(COMP_STORAGE_KEY, JSON.stringify(arr)); } catch (_) {}
+    }
+
+    function applyCustomComparisonsToReport(data) {
+      if (!data || typeof ALL_CMFB_PRODUCTS === "undefined") return data;
+      const cfg = loadCustomCompConfig();
+      const allSkus = [...(data.leftRows || []), ...(data.rightRows || [])].filter(r => r.type === "sku");
+      const findSku = (lbl) => {
+        const low = String(lbl || "").toLowerCase();
+        return allSkus.find(r => {
+          const rl = String(r.label || "").toLowerCase();
+          return rl === low || (low === "ize cola pet 1.5l" && rl === "ize cola pet 1.5l all skus");
+        }) || { label: lbl, move: null, avail: 0 };
+      };
+      const comparisons = cfg.map(item => {
+        const prod = ALL_CMFB_PRODUCTS.find(p => p.cmfb.toLowerCase() === String(item.own || "").toLowerCase());
+        const ownR = findSku(item.own);
+        const cands = (prod && prod.comps) ? prod.comps : ["GB SNOW"];
+        let best = { label: cands[0], move: null, avail: 0 };
+        cands.forEach(cn => {
+          const cr = findSku(cn);
+          if (cr.move !== null && (best.move === null || cr.move > best.move || (cr.move === best.move && cr.avail > best.avail))) {
+            best = cr;
+          }
+        });
+        return {
+          own: item.own,
+          ownMove: ownR.move,
+          comp: item.customComp || best.label,
+          compMove: best.move,
+          win: (item.customWin !== null && item.customWin !== undefined && item.customWin !== "") ? Number(item.customWin) : (best.avail || 0)
+        };
+      });
+      return { ...data, comparisons };
+    }
+
+    function addCustomCompRow() {
+      if (typeof ALL_CMFB_PRODUCTS === "undefined") return;
+      const cfg = loadCustomCompConfig();
+      const existing = new Set(cfg.map(c => c.own.toLowerCase()));
+      const nextProd = ALL_CMFB_PRODUCTS.find(p => !existing.has(p.cmfb.toLowerCase()));
+      const pick = prompt(
+        "Enter CMFB Own Product name to add:\n" + ALL_CMFB_PRODUCTS.map((p, i) => `${i + 1}. ${p.cmfb}`).join("\n"),
+        nextProd ? nextProd.cmfb : "DAZZ"
+      );
+      if (!pick) return;
+      const trimmed = pick.trim();
+      const byNum = Number(trimmed);
+      let chosenName = trimmed;
+      if (Number.isInteger(byNum) && byNum >= 1 && byNum <= ALL_CMFB_PRODUCTS.length) {
+        chosenName = ALL_CMFB_PRODUCTS[byNum - 1].cmfb;
+      } else {
+        const match = ALL_CMFB_PRODUCTS.find(p => p.cmfb.toLowerCase() === trimmed.toLowerCase());
+        if (match) chosenName = match.cmfb;
+      }
+      cfg.push({ own: chosenName, customWin: null });
+      saveCustomCompConfig(cfg);
+      refreshReportPreview();
+    }
+
+    function editCustomCompRow(idx) {
+      const cfg = loadCustomCompConfig();
+      if (!cfg[idx]) return;
+      const cur = cfg[idx];
+      const newOwn = prompt("Edit Own Product name (or number 1-18):", cur.own);
+      if (newOwn === null) return;
+      let chosenName = newOwn.trim() || cur.own;
+      const byNum = Number(chosenName);
+      if (typeof ALL_CMFB_PRODUCTS !== "undefined" && Number.isInteger(byNum) && byNum >= 1 && byNum <= ALL_CMFB_PRODUCTS.length) {
+        chosenName = ALL_CMFB_PRODUCTS[byNum - 1].cmfb;
+      }
+      const newWin = prompt("Edit Outlet* Competitor Win count (leave blank for Auto from real data):", cur.customWin !== null && cur.customWin !== undefined ? String(cur.customWin) : "");
+      if (newWin === null) return;
+      cfg[idx] = { own: chosenName, customWin: newWin.trim() === "" ? null : Number(newWin.trim()) };
+      saveCustomCompConfig(cfg);
+      refreshReportPreview();
+    }
+
+    function deleteCustomCompRow(idx) {
+      const cfg = loadCustomCompConfig();
+      if (cfg.length <= 1) {
+        if (typeof showToast === "function") showToast("Keep at least 1 product row", "info");
+        return;
+      }
+      cfg.splice(idx, 1);
+      saveCustomCompConfig(cfg);
+      refreshReportPreview();
+    }
+
+    function resetCustomCompRows() {
+      localStorage.removeItem(COMP_STORAGE_KEY);
+      refreshReportPreview();
+    }
+"""
+
+    # Replace single-select dealer filter with Multi-Select Dealer Filter UI
+    html = html.replace(
+        '''          <div id="report-dealer-wrap">
+            <label for="report-dealer-filter" class="block text-[11px] font-semibold mb-1" style="color: var(--tma-muted);">Dealer Filter</label>
+            <select id="report-dealer-filter" onchange="onReportDealerFilterChange(this.value)" class="tma-input w-full rounded-xl px-3 py-2 text-xs font-semibold">
+              <option value="ALL">All Current Week Outlets</option>
+            </select>
+          </div>''',
+        '''          <div id="report-dealer-wrap" class="relative">
+            <label class="block text-[11px] font-semibold mb-1" style="color: var(--tma-muted);">Dealer Filter (Multi-Select)</label>
+            <button type="button" id="report-dealer-ms-btn" onclick="toggleReportDealerDropdown(event)"
+              class="tma-input w-full rounded-xl px-3 py-2 text-xs font-semibold flex items-center justify-between gap-2 cursor-pointer text-left">
+              <span id="report-dealer-ms-lbl" class="truncate">All Cambodia (787 Out. • 64 Dealers)</span>
+              <svg class="w-3.5 h-3.5 opacity-60 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+            </button>
+            <select id="report-dealer-filter" class="hidden"><option value="ALL">ALL</option></select>
+            <div id="report-dealer-ms-pop" class="hidden absolute left-0 right-0 sm:w-72 top-full mt-1.5 rounded-2xl border shadow-2xl p-2.5 z-50"
+              style="background-color: var(--tma-card); border-color: var(--tma-border);">
+              <input type="text" id="report-dealer-ms-search" oninput="renderReportDealerMsList()" placeholder="Search dealer (e.g. CA8, PKB4)..."
+                class="tma-input w-full rounded-lg px-2.5 py-1.5 text-[11px] mb-2" />
+              <div class="flex items-center justify-between px-1 pb-1.5 mb-1.5 border-b text-[10px] font-bold" style="border-color: var(--tma-border);">
+                <button type="button" onclick="reportDealerMsClear()" class="cursor-pointer hover:underline" style="color: var(--tma-accent);">All Cambodia</button>
+                <button type="button" onclick="reportDealerMsClear()" class="cursor-pointer opacity-70 hover:opacity-100">Clear</button>
+              </div>
+              <div id="report-dealer-ms-list" class="max-h-60 overflow-y-auto space-y-0.5 pr-0.5"></div>
+            </div>
+          </div>''',
+    )
+
+    # Add Multi-Dealer Preview Pill Strip right above Sheet 1 Preview
+    html = html.replace(
+        '<div id="report-sheet1-wrap"',
+        '<div id="report-multi-dealer-strip" class="hidden flex flex-wrap items-center gap-1.5 px-3 py-2 rounded-xl border bg-emerald-50/70 border-emerald-200 mb-2"></div>\n      <div id="report-sheet1-wrap"',
+    )
+
+    # Inject MULTI_DEALER_AND_EDIT_COMP_JS right before CLOUDFLARE_API_BRIDGE_JS
+    html = html.replace(
+        "    // ==================== ADMIN ROLE-BASED ACCESS (Telegram ID: 5400514256) ====================",
+        MULTI_DEALER_AND_EDIT_COMP_JS + "\n    // ==================== ADMIN ROLE-BASED ACCESS (Telegram ID: 5400514256) ====================",
+    )
+
+    # Hook applyCustomComparisonsToReport into getActiveReportData()
+    html = html.replace(
+        "return base || getTemplateSampleReportData();",
+        "return applyCustomComparisonsToReport(base || getTemplateSampleReportData());",
+    )
+
+    # Hook updateReportDealerMsUI into initReportTab()
+    html = html.replace(
+        "populateReportDealerSelect();",
+        "populateReportDealerSelect();\n      if (typeof updateReportDealerMsUI === 'function') updateReportDealerMsUI();",
+    )
+
+    # Add Edit / Delete / + Add buttons to CMFB vs Competitor Product Movement table in renderReportPreview
+    html = html.replace(
+        """      const compHtml = data.comparisons.map(c => {
+        const om = c.ownMove === null ? "—" : c.ownMove;
+        const cm = c.compMove === null ? "—" : c.compMove;
+        let ownClr = "#334155", compClr = "#334155";
+        if (c.ownMove !== null && c.compMove !== null) {
+          if (c.ownMove > c.compMove) { ownClr = "#0b8043"; compClr = "#e53935"; }
+          else if (c.ownMove < c.compMove) { ownClr = "#e53935"; compClr = "#0b8043"; }
+        }
+        return `
+          <tr class="border-b border-slate-100 text-[11px]">
+            <td class="py-1.5 px-2 font-semibold text-slate-800">${escapeAttr(c.own)}</td>
+            <td class="py-1.5 px-2 text-center font-bold">
+              <span style="color:${ownClr}">${om}</span> <span class="text-slate-500">:</span> <span style="color:${compClr}">${cm}</span>
+            </td>
+            <td class="py-1.5 px-2 text-center font-medium text-slate-700">${escapeAttr(c.comp)}</td>
+            <td class="py-1.5 px-2 text-center font-bold text-slate-800">${c.win}</td>
+          </tr>
+        `;
+      }).join("");""",
+        """      const compHtml = data.comparisons.map((c, cIdx) => {
+        const om = c.ownMove === null ? "—" : c.ownMove;
+        const cm = c.compMove === null ? "—" : c.compMove;
+        let ownClr = "#334155", compClr = "#334155";
+        if (c.ownMove !== null && c.compMove !== null) {
+          if (c.ownMove > c.compMove) { ownClr = "#0b8043"; compClr = "#e53935"; }
+          else if (c.ownMove < c.compMove) { ownClr = "#e53935"; compClr = "#0b8043"; }
+        }
+        return `
+          <tr class="border-b border-slate-100 text-[11px] hover:bg-emerald-50/40">
+            <td class="py-1.5 px-2 font-semibold text-slate-800">${escapeAttr(c.own)}</td>
+            <td class="py-1.5 px-2 text-center font-bold">
+              <span style="color:${ownClr}">${om}</span> <span class="text-slate-500">:</span> <span style="color:${compClr}">${cm}</span>
+            </td>
+            <td class="py-1.5 px-2 text-center font-medium text-slate-700">${escapeAttr(c.comp)}</td>
+            <td class="py-1.5 px-2 text-center font-bold text-slate-800">
+              <span>${c.win}</span>
+              <span class="inline-flex items-center gap-1 ml-2 align-middle">
+                <button type="button" onclick="editCustomCompRow(${cIdx})" title="Edit Own Product / Count" class="px-1 py-0.5 rounded bg-slate-100 hover:bg-emerald-100 text-[10px] cursor-pointer">✏️</button>
+                <button type="button" onclick="deleteCustomCompRow(${cIdx})" title="Delete Row" class="px-1 py-0.5 rounded bg-slate-100 hover:bg-rose-100 text-[10px] cursor-pointer">🗑️</button>
+              </span>
+            </td>
+          </tr>
+        `;
+      }).join("");""",
+    )
+    html = html.replace(
+        '<div class="text-xs font-bold text-[#0d6832] mb-2 text-center">CMFB vs Competitor Product Movement</div>',
+        '''<div class="flex items-center justify-between gap-2 mb-2">
+              <span class="text-xs font-bold text-[#0d6832]">CMFB vs Competitor Product Movement</span>
+              <div class="flex items-center gap-1">
+                <button type="button" onclick="addCustomCompRow()" class="px-2 py-0.5 rounded-md bg-emerald-50 hover:bg-emerald-100 text-[#0d6832] border border-emerald-200 text-[10px] font-bold cursor-pointer">+ Add</button>
+                <button type="button" onclick="resetCustomCompRows()" title="Reset to default 4 products" class="px-1.5 py-0.5 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-600 text-[10px] font-bold cursor-pointer">↺</button>
+              </div>
+            </div>''',
+    )
+
+    # Multi-Dealer Batch Export for BOTH Excel (.xlsx) and PNG (.png) when 2+ dealers are selected!
+    html = html.replace(
+        'onclick="downloadReportExcel()"',
+        'onclick="downloadSelectedDealersExcel()"',
+    )
+    html = html.replace(
+        'onclick="downloadReportPNG()"',
+        'onclick="downloadSelectedDealersPNG()"',
+    )
+    html = html.replace(
+        "    async function downloadReportExcel() {",
+        """    async function downloadSelectedDealersExcel() {
+      const list = [...reportSelectedDealers];
+      if (list.length <= 1) { return downloadReportExcel(); }
+      if (typeof showToast === "function") showToast(`Exporting ${list.length} dealer Excel files...`, "info");
+      const prev = reportDealerFilter;
+      for (const rd of list) {
+        reportDealerFilter = rd;
+        await downloadReportExcel();
+        await new Promise(r => setTimeout(r, 350));
+      }
+      reportDealerFilter = prev;
+      if (typeof showToast === "function") showToast(`Exported all ${list.length} dealer Excel reports!`, "success");
+    }
+
+    async function downloadSelectedDealersPNG() {
+      const list = [...reportSelectedDealers];
+      if (list.length <= 1) { return downloadReportPNG(); }
+      if (typeof showToast === "function") showToast(`Exporting ${list.length} dealer PNG reports...`, "info");
+      const prev = reportDealerFilter;
+      for (const rd of list) {
+        reportDealerFilter = rd;
+        downloadReportPNG();
+        await new Promise(r => setTimeout(r, 450));
+      }
+      reportDealerFilter = prev;
+      if (typeof showToast === "function") showToast(`Exported all ${list.length} dealer PNG reports!`, "success");
+    }
+
+    async function downloadReportExcel() {""",
+        1,
     )
 
     # 1. Replace huge inlined JSON blobs with mutable empty placeholders (lazy-loaded via Cloudflare API for Admin)

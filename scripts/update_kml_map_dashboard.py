@@ -1559,21 +1559,25 @@ NEW_MAP_DASHBOARD_JS_TEMPLATE = r"""    // ==================== VIEW 4: EXECUTIV
         const winPct = g.outlets.length ? Math.round((w / g.outlets.length) * 100) : 0;
         const severity = classifySeverity(finalOwn, finalComp);
 
-        // 3-Tier Choropleth Fill Color ONLY: Emergency (<5) Red | Critical (5-7) Amber | Normal (8-10) Emerald
+        // Map highlights ONLY Emergency Lose (<5) Red & Critical Lose (5-7) Amber; Normal/Win stays subtle neutral!
         let fillColor;
         if (severity === "EMERGENCY") {
           fillColor = "rgba(220, 38, 38, 0.84)";   // Emergency Lose (<5) Red
         } else if (severity === "CRITICAL") {
-          fillColor = "rgba(245, 158, 11, 0.72)";  // Critical Lose (5-7) Amber
+          fillColor = "rgba(245, 158, 11, 0.78)";  // Critical Lose (5-7) Amber
         } else {
-          fillColor = "rgba(0, 132, 69, 0.72)";    // Normal (8-10) CMFB Emerald
+          fillColor = "rgba(226, 232, 240, 0.34)"; // Normal / Win — subtle neutral so losing communes stand out!
         }
+
+        // Prioritize losing Own products in callout cards & tooltips
+        const losingProdLines = prodLines.filter(pl => pl.own < pl.compScore).sort((a, b) => a.own - b.own);
+        const displayProdLines = losingProdLines.length ? losingProdLines : prodLines;
 
         result.set(key, {
           key, dealer: g.dealer, commune: g.commune, district: g.district, province: g.province,
           villages: [...g.villages], count: g.outlets.length,
           lat: g.outlets[0].lat, lon: g.outlets[0].lon,
-          w, l, winPct, finalOwn, finalComp, status, severity, fillColor, prodLines
+          w, l, winPct, finalOwn, finalComp, status, severity, fillColor, prodLines: displayProdLines
         });
       });
       return result;
@@ -2513,10 +2517,11 @@ NEW_MAP_DASHBOARD_JS_TEMPLATE = r"""    // ==================== VIEW 4: EXECUTIV
       }
       ctx.restore();
 
-      // 3. Clean Non-Overlapping Score Labels inside Communes
+      // 3. Clean Non-Overlapping Score Labels inside Losing Communes ONLY (Emergency <5 / Critical 5-7)
       const sf = W / 1150; // responsive scale factor for 980px preview vs 2352px PNG
       const placedLabels = [];
       renderedCommunes.forEach(({ comm, stats }) => {
+        if (stats.severity !== "EMERGENCY" && stats.severity !== "CRITICAL") return;
         const [lx, ly] = proj(comm.label[0], comm.label[1]);
         const [bx0, by1] = proj(comm.bbox[0], comm.bbox[1]);
         const [bx1, by0] = proj(comm.bbox[2], comm.bbox[3]);

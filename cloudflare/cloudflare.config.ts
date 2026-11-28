@@ -3,6 +3,9 @@ export default {
   name: "cmfb-market-survey",
   main: "./worker.js",
   compatibility_date: "2026-11-28",
+  triggers: {
+    crons: ["0 4 * * 6"], // Every Saturday 11:00 AM Asia/Phnom_Penh (04:00 UTC)
+  },
   observability: {
     enabled: true,
     traces: {

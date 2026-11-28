@@ -33,3 +33,13 @@ CREATE INDEX IF NOT EXISTS idx_submissions_date ON submissions(report_date);
 CREATE INDEX IF NOT EXISTS idx_submissions_date_rd ON submissions(report_date, region, dealer);
 CREATE INDEX IF NOT EXISTS idx_submissions_user ON submissions(telegram_user_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_submissions_commune ON submissions(commune_key);
+
+-- Weekly Presentation Schedule (for 11:00 AM Missing-Summary Alert System)
+CREATE TABLE IF NOT EXISTS presentation_schedules (
+  schedule_date TEXT PRIMARY KEY,
+  raw_text TEXT NOT NULL,
+  dealers_json TEXT NOT NULL,
+  alert_sent_at TEXT DEFAULT '',
+  created_by INTEGER DEFAULT 5400514256,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);

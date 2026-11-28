@@ -391,13 +391,13 @@ def main() -> None:
             if ki:
                 for line in ki.splitlines():
                     s = line.strip()
-                    if s and s not in issues and len(issues) < 6:
+                    if s and s not in issues:
                         issues.append(s)
             sg = str(get_col(r, "Initiative Idea / Suggestion") or "").strip()
             if sg:
                 for line in sg.splitlines():
                     s = line.strip()
-                    if s and s not in suggs and len(suggs) < 6:
+                    if s and s not in suggs:
                         suggs.append(s)
 
         sku_counts: dict[str, list[Any]] = {}
@@ -440,8 +440,8 @@ def main() -> None:
             "tot": len(rows_sub),
             "b": buckets,
             "c": sku_counts,
-            "iss": [f"{i + 1}. {t}" for i, t in enumerate(issues[:4])],
-            "sug": [f"{i + 1}. {t}" for i, t in enumerate(suggs[:4])],
+            "iss": [f"{i + 1}. {t}" for i, t in enumerate(issues)],
+            "sug": [f"{i + 1}. {t}" for i, t in enumerate(suggs)],
         }
 
     reports: dict[str, Any] = {"ALL": build_report("ALL", gt_rows)}

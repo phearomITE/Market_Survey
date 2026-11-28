@@ -139,7 +139,95 @@ function outletTypeIdx(label) {
   return 1;
 }
 
+function parsePresentationSchedule(text) {
+  const s = String(text || "");
+  if (!/schedule\s+presentation/i.test(s)) return null;
+  // Parse date: DD-MM-YYYY or YYYY-MM-DD
+  let isoDate = new Date().toISOString().slice(0, 10);
+  const mDmy = s.match(/(\d{1,2})[-/](\d{1,2})[-/](\d{4})/);
+  const mYmd = s.match(/(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
+  if (mYmd) {
+    isoDate = `${mYmd[1]}-${mYmd[2].padStart(2, "0")}-${mYmd[3].padStart(2, "0")}`;
+  } else if (mDmy) {
+    isoDate = `${mDmy[3]}-${mDmy[2].padStart(2, "0")}-${mDmy[1].padStart(2, "0")}`;
+  }
+  // Extract numbered dealers like "1/ CA8", "2/ PKB4", "6. RTK4"
+  const dealers = [];
+  const re = /^\s*\d+\s*[/.)]\s*([A-Za-z0-9_-]+)/gm;
+  let m;
+  while ((m = re.exec(s)) !== null) {
+    const code = m[1].trim().toUpperCase();
+    if (code && !dealers.includes(code)) dealers.push(code);
+  }
+  if (!dealers.length) return null;
+  return { scheduleDate: isoDate, dealers, rawText: s };
+}
+
+async function runMissingSummaryAlerts(env, targetDate = null) {
+  const sched = targetDate
+    ? await env.DB.prepare("SELECT * FROM presentation_schedules WHERE schedule_date = ?").bind(targetDate).first()
+    : await env.DB.prepare("SELECT * FROM presentation_schedules ORDER BY schedule_date DESC LIMIT 1").first();
+  if (!sched) return { ok: false, reason: "No presentation schedule saved yet." };
+
+  const dealers = JSON.parse(sched.dealers_json || "[]");
+  const dateStr = sched.schedule_date;
+  const ready = [];
+  const missing = [];
+  const alertedUsers = new Set();
+
+  for (const dCode of dealers) {
+    const rows = await env.DB.prepare(
+      "SELECT DISTINCT telegram_user_id, telegram_username, key_issues, suggestions FROM submissions WHERE report_date = ? AND UPPER(dealer) = ?"
+    ).bind(dateStr, dCode).all();
+    const list = rows.results || [];
+    const hasIssues = list.some(r => String(r.key_issues || "").trim().length > 0);
+    const hasSugg = list.some(r => String(r.suggestions || "").trim().length > 0);
+
+    if (hasIssues && hasSugg) {
+      ready.push({ dealer: dCode, count: list.length });
+    } else {
+      const uids = [...new Set(list.map(r => Number(r.telegram_user_id || 0)).filter(id => id > 0 && !ADMIN_TELEGRAM_IDS.has(id)))];
+      missing.push({ dealer: dCode, hasIssues, hasSugg, userIds: uids });
+      // Send direct bilingual Khmer + English reminder to every user who submitted for this dealer today!
+      const missingParts = [!hasIssues ? "បញ្ហាទីផ្សារ (Key Issues)" : null, !hasSugg ? "បញ្ហាត្រូវដោះស្រាយ (Suggestions)" : null].filter(Boolean).join(" & ");
+      const userAlert =
+        `⚠️ <b>Missing Summary Alert — ${dCode} (${dateStr})</b>\n\n` +
+        `សួស្តីក្រុមការងារ <b>${dCode}</b>! ថ្ងៃនេះដេប៉ូ <b>${dCode}</b> មានឈ្មោះក្នុង <b>Schedule Presentation</b> ពេលរសៀល។\n` +
+        `ម៉ោង <b>11:00 AM</b> ហើយ ប៉ុន្តែមិនទាន់ឃើញបញ្ចូល៖\n` +
+        `• ❌ <b>${missingParts}</b>\n\n` +
+        `សូមមេត្តាចូលបំពេញ Summary ជាបន្ទាន់តាម Mini App ខាងក្រោម៖`;
+      for (const uid of uids) {
+        alertedUsers.add(uid);
+        await sendTelegramMessage(env.TELEGRAM_BOT_TOKEN, uid, userAlert, {
+          inline_keyboard: [[{ text: "📋 Fill Missing Summary Now", web_app: { url: MINI_APP_URL } }]],
+        });
+      }
+    }
+  }
+
+  // Send consolidated 11:00 AM Summary Status Report to Admin (5400514256)
+  const adminMsg =
+    `⏰ <b>11:00 AM Presentation Summary Check (${dateStr})</b>\n` +
+    `Scheduled Dealers: <b>${dealers.length}</b> (${dealers.join(", ")})\n\n` +
+    `✅ <b>Ready (${ready.length}):</b> ${ready.length ? ready.map(r => r.dealer).join(", ") : "None"}\n` +
+    `🔴 <b>Missing Summary (${missing.length}):</b>\n` +
+    (missing.length
+      ? missing.map((m, i) => `${i + 1}. <b>${m.dealer}</b> — Missing: ${[!m.hasIssues ? "បញ្ហាទីផ្សារ" : null, !m.hasSugg ? "បញ្ហាត្រូវដោះស្រាយ" : null].filter(Boolean).join(", ")} (Alerted ${m.userIds.length} user${m.userIds.length === 1 ? "" : "s"})`).join("\n")
+      : "🎉 All scheduled dealers completed their Summary!");
+
+  await sendTelegramMessage(env.TELEGRAM_BOT_TOKEN, 5400514256, adminMsg, {
+    inline_keyboard: [[{ text: "📊 Open Admin Report", web_app: { url: MINI_APP_URL } }]],
+  });
+  await env.DB.prepare("UPDATE presentation_schedules SET alert_sent_at = datetime('now') WHERE schedule_date = ?").bind(dateStr).run();
+  return { ok: true, date: dateStr, ready: ready.length, missing: missing.length, alertedUsers: alertedUsers.size };
+}
+
 export default {
+  async scheduled(event, env, ctx) {
+    // Runs at 04:00 UTC = 11:00 AM Asia/Phnom_Penh every Saturday (cron: "0 4 * * 6")
+    ctx.waitUntil(runMissingSummaryAlerts(env));
+  },
+
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     const path = url.pathname;
@@ -160,7 +248,20 @@ export default {
           const txt = String(msg.text || "").trim();
           const cmd = txt.split(/\s+/)[0].toLowerCase().split("@")[0];
 
-          if (cmd === "/stats" && isAdmin) {
+          const parsedSched = isAdmin ? parsePresentationSchedule(txt) : null;
+          if (parsedSched) {
+            await env.DB.prepare(
+              "INSERT OR REPLACE INTO presentation_schedules (schedule_date, raw_text, dealers_json, alert_sent_at, created_by) VALUES (?, ?, ?, '', ?)"
+            ).bind(parsedSched.scheduleDate, parsedSched.rawText, JSON.stringify(parsedSched.dealers), fromId).run();
+            const confirmMsg =
+              `📅 <b>Presentation Schedule Saved (${parsedSched.scheduleDate})</b>\n` +
+              `Dealers (${parsedSched.dealers.length}): <b>${parsedSched.dealers.join(", ")}</b>\n\n` +
+              `⏰ Automatic Missing-Summary Alert is armed for <b>11:00 AM</b> (checking បញ្ហាទីផ្សារ & បញ្ហាត្រូវដោះស្រាយ).\n` +
+              `Send /check_summary anytime to run a check immediately.`;
+            ctx.waitUntil(sendTelegramMessage(env.TELEGRAM_BOT_TOKEN, chatId, confirmMsg));
+          } else if (cmd === "/check_summary" && isAdmin) {
+            ctx.waitUntil(runMissingSummaryAlerts(env));
+          } else if (cmd === "/stats" && isAdmin) {
             const totRow = await env.DB.prepare("SELECT COUNT(*) AS cnt, MAX(report_date) AS latest FROM submissions").first();
             const topDealers = await env.DB.prepare(
               "SELECT region || '-' || dealer AS rd, COUNT(*) AS cnt FROM submissions WHERE report_date = ? GROUP BY region, dealer ORDER BY cnt DESC LIMIT 6"
