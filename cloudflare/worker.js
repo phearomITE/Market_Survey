@@ -195,6 +195,55 @@ export default {
         });
       }
 
+      // 4b. Admin-only (5400514256): Upload static KV asset & batch seed D1
+      const kvPutMatch = path.match(/^\/api\/admin\/kv\/([^/]+)$/);
+      if (kvPutMatch && request.method === "PUT") {
+        if (!caller.isAdmin) return jsonResponse({ error: "Admin access required (Telegram ID 5400514256)" }, 403);
+        const key = decodeURIComponent(kvPutMatch[1]);
+        const allowedKeys = new Set(["index.html", "kml_territories.json", "kml_communes.json", "survey_2026_11_28.json"]);
+        if (!allowedKeys.has(key)) return jsonResponse({ error: "Invalid asset key" }, 400);
+        const text = await request.text();
+        await env.ASSETS_KV.put(key, text);
+        console.log(JSON.stringify({ event: "kv_asset_updated", key, bytes: text.length }));
+        return jsonResponse({ ok: true, key, bytes: text.length });
+      }
+
+      if (path === "/api/admin/seed-batch" && request.method === "POST") {
+        if (!caller.isAdmin) return jsonResponse({ error: "Admin access required (Telegram ID 5400514256)" }, 403);
+        const body = await request.json();
+        const rows = Array.isArray(body.rows) ? body.rows : [];
+        if (!rows.length) return jsonResponse({ ok: true, inserted: 0 });
+        const stmt = env.DB.prepare(
+          `INSERT OR REPLACE INTO submissions (
+             id, report_date, region, dealer, report_type, group_no, member_no,
+             outlet_name, outlet_type, is_new_outlet, phone, location_text,
+             lat, lon, province, district, commune, commune_key,
+             key_issues, suggestions, payload_json, map_scores_json,
+             telegram_user_id, telegram_username, telegram_full_name
+           ) VALUES (?, ?, ?, ?, 'GT', ?, ?, ?, ?, '', '', ?, ?, ?, ?, ?, ?, ?, '', '', '{}', ?, 5400514256, 'admin', 'Seed 2026-11-28')`
+        );
+        const batch = rows.map(r => stmt.bind(
+          String(r.id),
+          String(r.dt || "2026-11-28"),
+          String(r.r || "R1"),
+          String(r.d || "CA1"),
+          String(r.grp || ""),
+          String(r.mem || ""),
+          String(r.n || "Outlet"),
+          String(r.ot || "Drink Shop"),
+          String(r.v || ""),
+          Number(r.la) || 0,
+          Number(r.lo) || 0,
+          String(r.p || ""),
+          String(r.di || ""),
+          String(r.c || ""),
+          String(r.ck || ""),
+          JSON.stringify({ o: r.o || [], ci: r.ci || [], cm: r.cm || [] })
+        ));
+        await env.DB.batch(batch);
+        return jsonResponse({ ok: true, inserted: rows.length });
+      }
+
       // 5. Submissions CRUD (D1 Database — Replaces KoboToolbox 100%)
       if (path === "/api/submissions" && request.method === "GET") {
         const limit = Math.min(200, Math.max(1, Number(url.searchParams.get("limit") || 100)));
