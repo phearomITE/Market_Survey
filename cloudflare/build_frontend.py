@@ -26,19 +26,42 @@ CLOUDFLARE_API_BRIDGE_JS = r"""
     let _cfGeoLoaded = false;
     let _cfGeoLoading = null;
 
-    function getCfAuthHeaders() {
+    function getRawTelegramInitData() {
       const tg = window.Telegram && window.Telegram.WebApp;
+      if (tg && tg.initData) return tg.initData;
+      try {
+        const hash = window.location.hash ? window.location.hash.slice(1) : "";
+        const hp = new URLSearchParams(hash);
+        if (hp.get("tgWebAppData")) return hp.get("tgWebAppData");
+      } catch (_) {}
+      return "";
+    }
+
+    function getCurrentTelegramUserObj() {
+      const tgUser = window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initDataUnsafe && window.Telegram.WebApp.initDataUnsafe.user;
+      if (tgUser && tgUser.id) return tgUser;
+      try {
+        const raw = getRawTelegramInitData();
+        if (raw) {
+          const p = new URLSearchParams(raw);
+          const u = p.get("user");
+          if (u) return JSON.parse(u);
+        }
+      } catch (_) {}
+      return null;
+    }
+
+    function getCfAuthHeaders() {
       const headers = { "Content-Type": "application/json" };
-      if (tg && tg.initData) headers["X-Telegram-Init-Data"] = tg.initData;
-      const tgUser = tg && tg.initDataUnsafe && tg.initDataUnsafe.user;
-      const qAdmin = new URLSearchParams(window.location.search).get("admin_id");
-      const uid = (tgUser && tgUser.id) ? Number(tgUser.id) : (qAdmin ? Number(qAdmin) : 0);
+      const initData = getRawTelegramInitData();
+      if (initData) headers["X-Telegram-Init-Data"] = initData;
+      const uid = getCurrentTelegramUserId();
       if (uid) headers["X-Telegram-User-Id"] = String(uid);
       return headers;
     }
 
     function getCurrentTelegramUserId() {
-      const tgUser = window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initDataUnsafe && window.Telegram.WebApp.initDataUnsafe.user;
+      const tgUser = getCurrentTelegramUserObj();
       if (tgUser && tgUser.id) return Number(tgUser.id);
       const qAdmin = new URLSearchParams(window.location.search).get("admin_id");
       if (qAdmin) return Number(qAdmin);
@@ -256,7 +279,13 @@ def build() -> None:
         "      applyRoleAccessUI();\n      syncHistoryFromCloudflareD1();\n      if (isCurrentUserAdmin()) ensureCloudflareAdminDataLoaded().then(() => { if (activeTab === 'map') initMapDashboardTab(); if (activeTab === 'report') initReportTab(); });",
     )
 
-    # 9. Add responsive CSS rules + update title
+    # 9. Inject official Telegram WebApp SDK in <head> + responsive CSS rules + update title
+    if "telegram-web-app.js" not in html:
+        html = html.replace(
+            "<head>",
+            '<head>\n  <script src="https://telegram.org/js/telegram-web-app.js"></script>',
+            1,
+        )
     html = html.replace("</style>", RESPONSIVE_CSS + "\n  </style>", 1)
     html = re.sub(
         r"<title>.*?</title>",
