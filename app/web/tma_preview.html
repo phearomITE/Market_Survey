@@ -2793,72 +2793,6 @@
       refreshReportPreview();
     }
 
-    function applyReportProductFilter(data) {
-      if (!data || !reportProductFilter.size || typeof ALL_CMFB_PRODUCTS === "undefined") return data;
-      const chosenProds = [...reportProductFilter]
-        .map(k => ALL_CMFB_PRODUCTS.find(p => String(p.idx) === String(k)))
-        .filter(Boolean);
-      if (!chosenProds.length) return data;
-
-      const allowedLabels = new Set();
-      chosenProds.forEach(p => {
-        const nm = p.cmfb.toLowerCase();
-        allowedLabels.add(nm);
-        if (nm === "ize cola pet 1.5l") allowedLabels.add("ize cola pet 1.5l all skus");
-        allowedLabels.add(nm + " ncp");
-        (p.comps || []).forEach(c => allowedLabels.add(c.toLowerCase()));
-      });
-
-      const filterRows = (rows) => {
-        const out = [];
-        let pendingSec = null;
-        rows.forEach(r => {
-          if (r.type === "section") {
-            pendingSec = r;
-          } else if (allowedLabels.has(String(r.label || "").toLowerCase())) {
-            if (pendingSec) { out.push(pendingSec); pendingSec = null; }
-            out.push(r);
-          }
-        });
-        return out;
-      };
-
-      const allSkus = [...(data.leftRows || []), ...(data.rightRows || [])].filter(r => r.type === "sku");
-      const findSku = (lbl) => {
-        const low = lbl.toLowerCase();
-        return allSkus.find(r => {
-          const rl = String(r.label || "").toLowerCase();
-          return rl === low || (low === "ize cola pet 1.5l" && rl === "ize cola pet 1.5l all skus");
-        }) || { label: lbl, move: null, avail: 0 };
-      };
-
-      const comparisons = chosenProds.slice(0, 6).map(p => {
-        const ownR = findSku(p.cmfb);
-        let best = { label: p.comps[0] || "—", move: null, avail: 0 };
-        (p.comps || []).forEach(cn => {
-          const cr = findSku(cn);
-          if (cr.move !== null && (best.move === null || cr.move > best.move || (cr.move === best.move && cr.avail > best.avail))) {
-            best = cr;
-          }
-        });
-        return {
-          own: p.cmfb,
-          ownMove: ownR.move,
-          comp: best.label,
-          compMove: best.move,
-          win: best.avail || 0
-        };
-      });
-
-      const fLeft = filterRows(data.leftRows || []);
-      const fRight = filterRows(data.rightRows || []);
-      return {
-        ...data,
-        leftRows: fLeft.length ? fLeft : (fRight.length ? [] : data.leftRows),
-        rightRows: fRight.length ? fRight : (fLeft.length ? [] : data.rightRows),
-        comparisons: comparisons.length ? comparisons : data.comparisons
-      };
-    }
 
     function getActiveReportData() {
       let base = null;
@@ -2870,7 +2804,7 @@
         base = computeLiveReportData(reportDealerFilter) || computeSurvey20261128ReportData("ALL") || getTemplateSampleReportData();
       }
       if (!base) base = getTemplateSampleReportData();
-      return typeof applyReportProductFilter === "function" ? applyReportProductFilter(base) : base;
+      return base || getTemplateSampleReportData();
     }
 
 
