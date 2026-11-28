@@ -52,7 +52,7 @@ async function verifyTelegramInitData(initData, botToken) {
         if (k !== "hash") pairs.push(`${k}=${v}`);
       }
       pairs.sort();
-      const dataCheckString = pairs.join("\n");
+      const dataCheckString = pairs.join(String.fromCharCode(10));
       const enc = new TextEncoder();
       const secretKey = await crypto.subtle.importKey(
         "raw",
@@ -77,6 +77,24 @@ async function verifyTelegramInitData(initData, botToken) {
   } catch (_) {
     return null;
   }
+}
+
+async function d1RunWithRetry(stmt, maxAttempts = 3) {
+  let lastErr = null;
+  for (let i = 0; i < maxAttempts; i++) {
+    try {
+      return await stmt.run();
+    } catch (err) {
+      lastErr = err;
+      const msg = String(err?.message || "");
+      if (i < maxAttempts - 1 && (msg.includes("busy") || msg.includes("locked") || msg.includes("overloaded") || msg.includes("timeout"))) {
+        await new Promise(r => setTimeout(r, 80 * (i + 1) + Math.floor(Math.random() * 60)));
+        continue;
+      }
+      throw err;
+    }
+  }
+  throw lastErr;
 }
 
 async function resolveCaller(request, env) {

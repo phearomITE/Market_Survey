@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="km" data-theme="dark">
+<html lang="km" data-theme="light">
 <head>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <meta charset="UTF-8" />
@@ -164,13 +164,92 @@
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: transparent; }
     ::-webkit-scrollbar-thumb { background: var(--tma-border-strong); border-radius: 9999px; }
-      /* Full Cross-Platform Responsive Polish (iOS/Android TMA, Tablet, Desktop) */
-    html, body { max-width: 100vw; overflow-x: hidden; -webkit-tap-highlight-color: transparent; }
-    body { padding-bottom: env(safe-area-inset-bottom, 16px); }
-    nav[aria-label], .tma-tabs-bar { -webkit-overflow-scrolling: touch; scrollbar-width: none; }
-    .tma-tabs-bar::-webkit-scrollbar { display: none; }
+      /* ==================== EXECUTIVE REDESIGNED UI (CLEAN, FAST, SMOOTH ANIMATIONS) ==================== */
+    html, body {
+      max-width: 100vw;
+      overflow-x: hidden;
+      -webkit-tap-highlight-color: transparent;
+      scroll-behavior: smooth;
+    }
+    body {
+      padding-bottom: env(safe-area-inset-bottom, 20px);
+      font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    }
+    /* Crisp Executive Light Theme (Default — cohesive with White Report & Map!) */
+    [data-theme="light"] {
+      --tma-bg: #f1f5f9;
+      --tma-header: rgba(255, 255, 255, 0.92);
+      --tma-card: #ffffff;
+      --tma-card-alt: #f8fafc;
+      --tma-border: #e2e8f0;
+      --tma-border-strong: #cbd5e1;
+      --tma-text: #0f172a;
+      --tma-muted: #64748b;
+      --tma-accent: #006837;
+      --tma-accent-soft: #ecfdf5;
+    }
+    header {
+      backdrop-filter: blur(18px) saturate(160%);
+      -webkit-backdrop-filter: blur(18px) saturate(160%);
+      box-shadow: 0 1px 0 var(--tma-border), 0 8px 24px -18px rgba(15, 23, 42, 0.14);
+    }
+    .tma-card {
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 10px 26px -18px rgba(15, 23, 42, 0.12);
+      transition: box-shadow 0.22s ease, border-color 0.2s ease, transform 0.2s ease;
+    }
+    /* Modern Pill Tab Navigation Bar (Ultra-fast & smooth across mobile/tablet/desktop) */
+    #tab-new, #tab-history, #tab-report, #tab-map {
+      position: relative;
+      border-bottom: none !important;
+      border-radius: 12px;
+      padding: 8px 14px !important;
+      margin: 6px 0;
+      font-weight: 600;
+      transition: background-color 0.18s cubic-bezier(0.22, 1, 0.36, 1),
+                  color 0.18s cubic-bezier(0.22, 1, 0.36, 1),
+                  transform 0.14s cubic-bezier(0.22, 1, 0.36, 1),
+                  box-shadow 0.18s ease;
+    }
+    #tab-new:active, #tab-history:active, #tab-report:active, #tab-map:active {
+      transform: scale(0.96);
+    }
+    .cmfb-tab-active {
+      background-color: var(--tma-accent) !important;
+      color: #ffffff !important;
+      font-weight: 700 !important;
+      box-shadow: 0 6px 16px -6px rgba(0, 104, 55, 0.52);
+    }
+    .cmfb-tab-active #history-count-badge {
+      background-color: rgba(255, 255, 255, 0.22) !important;
+      color: #ffffff !important;
+    }
+    /* Instant Snappy Page Transition */
+    @keyframes cmfbViewEnter {
+      0% { opacity: 0; transform: translateY(8px); }
+      100% { opacity: 1; transform: translateY(0); }
+    }
+    .cmfb-view-anim {
+      animation: cmfbViewEnter 0.18s cubic-bezier(0.22, 1, 0.36, 1) both;
+      will-change: transform, opacity;
+    }
+    /* Hide scrollbars cleanly on mobile horizontal tab bar */
+    header .overflow-x-auto {
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+    }
+    header .overflow-x-auto::-webkit-scrollbar { display: none; }
+    /* Glassmorphic Floating Bottom Action Bar */
+    #bottom-bar, .fixed.bottom-0 {
+      backdrop-filter: blur(18px) saturate(160%);
+      -webkit-backdrop-filter: blur(18px) saturate(160%);
+    }
+    /* Mobile & Tablet Responsive Overrides */
     @media (max-width: 640px) {
-      #dash-map-stage { height: 64vh !important; min-height: 440px !important; }
+      #tab-new, #tab-history, #tab-report, #tab-map {
+        padding: 7px 11px !important;
+        font-size: 12px !important;
+      }
+      #dash-map-stage { height: 62vh !important; min-height: 420px !important; }
       #report-inline-map-canvas { height: 240px !important; }
     }
 
@@ -230,14 +309,14 @@
           <span id="history-count-badge" class="w-5 h-5 rounded-full text-[10px] font-bold flex items-center justify-center text-white"
             style="background-color: var(--tma-accent);">0</span>
         </button>
-        <button type="button" id="tab-report" onclick="switchTab('report')" style="display:none;"
-          class="tap-spring py-2.5 font-medium flex items-center gap-1.5 border-b-2 border-transparent transition-colors cursor-pointer whitespace-nowrap"
+        <button type="button" id="tab-report" onclick="switchTab('report')"
+          class="hidden tap-spring py-2.5 font-medium flex items-center gap-1.5 border-b-2 border-transparent transition-colors cursor-pointer whitespace-nowrap"
           style="color: var(--tma-muted);">
           <span>📊</span>
           <span>Generate Report</span>
         </button>
-        <button type="button" id="tab-map" onclick="switchTab('map')" style="display:none;"
-          class="tap-spring py-2.5 font-medium flex items-center gap-1.5 border-b-2 border-transparent transition-colors cursor-pointer whitespace-nowrap"
+        <button type="button" id="tab-map" onclick="switchTab('map')"
+          class="hidden tap-spring py-2.5 font-medium flex items-center gap-1.5 border-b-2 border-transparent transition-colors cursor-pointer whitespace-nowrap"
           style="color: var(--tma-muted);">
           <span>🗺️</span>
           <span>Map Dashboard</span>
@@ -5473,7 +5552,7 @@
       }
 
       if (dashMapState.source === "s20261128" && typeof SURVEY_2026_11_28 !== "undefined" && SURVEY_2026_11_28 && Array.isArray(SURVEY_2026_11_28.outlets)) {
-        if (window._cmfbSurvey20261128Outlets) return window._cmfbSurvey20261128Outlets;
+        if (window._cmfbSurvey20261128Outlets && window._cmfbSurvey20261128Outlets.length > 0) return window._cmfbSurvey20261128Outlets;
         const otLabels = ["Wholesale", "Drink Shop", "Wet Market", "Trolley"];
         const built = SURVEY_2026_11_28.outlets.map((row, idx) => {
           const scores = [], cwMove = [], lwMove = [], compCwMove = [], compScoresByProd = [], topCompName = [], hasData = [];
@@ -5521,7 +5600,7 @@
             hasData, scores, cwMove, lwMove, compCwMove, compScoresByProd, topCompName
           };
         });
-        window._cmfbSurvey20261128Outlets = built;
+        if (built.length > 0) window._cmfbSurvey20261128Outlets = built;
         return built;
       }
 
@@ -7150,7 +7229,7 @@
     }
 
 
-    // ==================== CLOUDFLARE PRODUCTION API & STRICT ADMIN GATE (ID: 5400514256) ====================
+    // ==================== CLOUDFLARE PRODUCTION API, 300-USER RETRY ENGINE & STRICT ADMIN GATE (ID: 5400514256) ====================
     let _cfGeoLoaded = false;
     let _cfGeoLoading = null;
 
@@ -7179,6 +7258,14 @@
       return null;
     }
 
+    function getCurrentTelegramUserId() {
+      const tgUser = getCurrentTelegramUserObj();
+      if (tgUser && tgUser.id) return Number(tgUser.id);
+      const qAdmin = new URLSearchParams(window.location.search).get("admin_id");
+      if (qAdmin) return Number(qAdmin);
+      return 0;
+    }
+
     function getCfAuthHeaders() {
       const headers = { "Content-Type": "application/json" };
       const initData = getRawTelegramInitData();
@@ -7188,17 +7275,9 @@
       return headers;
     }
 
-    function getCurrentTelegramUserId() {
-      const tgUser = getCurrentTelegramUserObj();
-      if (tgUser && tgUser.id) return Number(tgUser.id);
-      const qAdmin = new URLSearchParams(window.location.search).get("admin_id");
-      if (qAdmin) return Number(qAdmin);
-      return 0;
-    }
-
     async function ensureCloudflareAdminDataLoaded() {
       if (!isCurrentUserAdmin()) return false;
-      if (_cfGeoLoaded) return true;
+      if (_cfGeoLoaded && KML_TERRITORIES && KML_TERRITORIES.dealers && KML_TERRITORIES.dealers.length > 0) return true;
       if (_cfGeoLoading) return _cfGeoLoading;
       _cfGeoLoading = (async () => {
         try {
@@ -7226,8 +7305,8 @@
               window._cmfbSurvey20261128Outlets = null;
             }
           }
-          _cfGeoLoaded = true;
-          return true;
+          _cfGeoLoaded = Boolean(KML_TERRITORIES && KML_TERRITORIES.dealers && KML_TERRITORIES.dealers.length > 0);
+          return _cfGeoLoaded;
         } catch (err) {
           console.error("Failed loading Cloudflare admin datasets:", err);
           return false;
@@ -7240,12 +7319,19 @@
 
     async function syncHistoryFromCloudflareD1() {
       try {
+        // First flush any pending offline submissions so field reps never lose data
+        const pending = loadHistory().filter(x => x && x._synced === false);
+        for (const rec of pending) {
+          const r = await pushSubmissionToCloudflareD1(rec);
+          if (r.ok) rec._synced = true;
+        }
         const res = await fetch("/api/submissions?limit=200", { headers: getCfAuthHeaders() });
         if (!res.ok) return;
         const data = await res.json();
         if (data && Array.isArray(data.items)) {
-          const localOnly = loadHistory().filter(x => x && x._synced === false);
-          const merged = [...localOnly, ...data.items];
+          const stillPending = loadHistory().filter(x => x && x._synced === false);
+          const remoteIds = new Set(data.items.map(x => x._id));
+          const merged = [...stillPending.filter(x => !remoteIds.has(x._id)), ...data.items];
           saveHistory(merged);
           updateHistoryBadge();
           if (activeTab === "history") renderHistory();
@@ -7256,18 +7342,29 @@
     }
 
     async function pushSubmissionToCloudflareD1(record) {
-      try {
-        const res = await fetch("/api/submissions", {
-          method: "POST",
-          headers: getCfAuthHeaders(),
-          body: JSON.stringify(record),
-        });
-        if (!res.ok) throw new Error("HTTP " + res.status);
-        const out = await res.json();
-        return { ok: true, id: out.id || record._id };
-      } catch (err) {
-        return { ok: false, error: err?.message || "Offline" };
+      const delays = [0, 600, 1800, 3500];
+      let lastErr = "Offline";
+      for (let attempt = 0; attempt < delays.length; attempt++) {
+        if (delays[attempt] > 0) await new Promise(r => setTimeout(r, delays[attempt]));
+        try {
+          const res = await fetch("/api/submissions", {
+            method: "POST",
+            headers: getCfAuthHeaders(),
+            body: JSON.stringify(record),
+          });
+          if (res.ok) {
+            const out = await res.json();
+            return { ok: true, id: out.id || record._id };
+          }
+          if (res.status >= 400 && res.status < 500 && res.status !== 429) {
+            return { ok: false, error: "HTTP " + res.status };
+          }
+          lastErr = "HTTP " + res.status;
+        } catch (err) {
+          lastErr = err?.message || "Network error";
+        }
       }
+      return { ok: false, error: lastErr };
     }
 
     async function deleteSubmissionFromCloudflareD1(id) {
@@ -7278,6 +7375,8 @@
         });
       } catch (_) {}
     }
+
+    window.addEventListener("online", () => { syncHistoryFromCloudflareD1(); });
 
     async function refreshCloudflareReportData() {
       _cfGeoLoaded = false;
@@ -7303,9 +7402,15 @@
 
     function togglePreviewRole() {
       _previewAsAdmin = !_previewAsAdmin;
+      if (window.Telegram && window.Telegram.WebApp) { try { window.Telegram.WebApp.ready(); window.Telegram.WebApp.expand(); } catch (_) {} }
       applyRoleAccessUI();
       syncHistoryFromCloudflareD1();
-      if (isCurrentUserAdmin()) ensureCloudflareAdminDataLoaded().then(() => { if (activeTab === 'map') initMapDashboardTab(); if (activeTab === 'report') initReportTab(); });
+      if (isCurrentUserAdmin()) {
+        ensureCloudflareAdminDataLoaded().then(() => {
+          if (activeTab === 'map') initMapDashboardTab();
+          if (activeTab === 'report') initReportTab();
+        });
+      }
       if (!_previewAsAdmin && (activeTab === "report" || activeTab === "map")) {
         switchTab("new");
       }
@@ -7315,8 +7420,8 @@
       const isAdmin = isCurrentUserAdmin();
       const tRep = document.getElementById("tab-report");
       const tMap = document.getElementById("tab-map");
-      if (tRep) { tRep.classList.toggle("hidden", !isAdmin); tRep.style.display = isAdmin ? "" : "none"; }
-      if (tMap) { tMap.classList.toggle("hidden", !isAdmin); tMap.style.display = isAdmin ? "" : "none"; }
+      if (tRep) tRep.classList.toggle("hidden", !isAdmin);
+      if (tMap) tMap.classList.toggle("hidden", !isAdmin);
 
       // Update header role badge for preview testing outside Telegram
       const roleBtn = document.getElementById("tma-role-toggle");
