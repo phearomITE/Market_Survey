@@ -170,6 +170,41 @@ CLOUDFLARE_API_BRIDGE_JS = r"""
       } catch (_) {}
     }
 
+    function updateTelegramUserBadge(apiUser = null) {
+      const el = document.getElementById("tg-username");
+      if (!el) return;
+      const u = apiUser || getCurrentTelegramUserObj();
+      if (u && u.username) {
+        el.textContent = `@${u.username}`;
+      } else if (u && (u.first_name || u.fullName)) {
+        const full = u.fullName || [u.first_name, u.last_name].filter(Boolean).join(" ");
+        el.textContent = full;
+      } else if (u && (u.id || u.userId)) {
+        el.textContent = `ID: ${u.id || u.userId}`;
+      } else {
+        const uid = getCurrentTelegramUserId();
+        el.textContent = uid ? `ID: ${uid}` : "Open in Telegram";
+      }
+    }
+
+    async function verifyTelegramUserWithServer() {
+      try {
+        const res = await fetch("/api/me", { headers: getCfAuthHeaders() });
+        if (!res.ok) return;
+        const me = await res.json();
+        if (me && me.userId) {
+          updateTelegramUserBadge(me);
+          if (me.isAdmin) {
+            applyRoleAccessUI();
+            ensureCloudflareAdminDataLoaded().then(() => {
+              if (activeTab === "map") initMapDashboardTab();
+              if (activeTab === "report") initReportTab();
+            });
+          }
+        }
+      } catch (_) {}
+    }
+
     window.addEventListener("online", () => { syncHistoryFromCloudflareD1(); });
 """
 
@@ -438,10 +473,11 @@ def build() -> None:
         "      items = items.filter(i => i._id !== id);\n      saveHistory(items);\n      deleteSubmissionFromCloudflareD1(id);",
     )
 
-    # 8. Boot cleanly: expand Telegram WebApp, apply theme + role gate, sync D1 history, and start on New Survey (fast!) or preload Admin geo
+    # 8. Replace hardcoded @surveyor placeholder & boot cleanly with real Telegram user badge + /api/me check
+    html = html.replace(">@surveyor<", ">Telegram<")
     html = html.replace(
         "      applyRoleAccessUI();",
-        "      if (window.Telegram && window.Telegram.WebApp) { try { window.Telegram.WebApp.ready(); window.Telegram.WebApp.expand(); } catch (_) {} }\n      applyRoleAccessUI();\n      syncHistoryFromCloudflareD1();\n      if (isCurrentUserAdmin()) {\n        ensureCloudflareAdminDataLoaded().then(() => {\n          if (activeTab === 'map') initMapDashboardTab();\n          if (activeTab === 'report') initReportTab();\n        });\n      }",
+        "      if (window.Telegram && window.Telegram.WebApp) { try { window.Telegram.WebApp.ready(); window.Telegram.WebApp.expand(); } catch (_) {} }\n      updateTelegramUserBadge();\n      applyRoleAccessUI();\n      verifyTelegramUserWithServer();\n      syncHistoryFromCloudflareD1();\n      if (isCurrentUserAdmin()) {\n        ensureCloudflareAdminDataLoaded().then(() => {\n          if (activeTab === 'map') initMapDashboardTab();\n          if (activeTab === 'report') initReportTab();\n        });\n      }",
     )
 
     # 9. Inject official Telegram WebApp SDK in <head> + Redesigned Executive CSS + title

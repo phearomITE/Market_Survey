@@ -281,7 +281,7 @@
         <div class="px-2.5 py-1.5 rounded-full text-[11px] font-semibold border flex items-center gap-1.5"
           style="background-color: var(--tma-card); border-color: var(--tma-border); color: var(--tma-text);">
           <span class="w-1.5 h-1.5 rounded-full" style="background-color: var(--tma-accent);"></span>
-          <span id="tg-username">@surveyor</span>
+          <span id="tg-username">Telegram</span>
         </div>
 
         <button type="button" id="btn-theme" onclick="toggleTheme()" title="Switch Dark / Light Theme"
@@ -7376,6 +7376,51 @@
       } catch (_) {}
     }
 
+    function updateTelegramUserBadge(apiUser = null) {
+      const el = document.getElementById("tg-username");
+      if (!el) return;
+      const u = apiUser || getCurrentTelegramUserObj();
+      if (u && u.username) {
+        el.textContent = `@${u.username}`;
+      } else if (u && (u.first_name || u.fullName)) {
+        const full = u.fullName || [u.first_name, u.last_name].filter(Boolean).join(" ");
+        el.textContent = full;
+      } else if (u && (u.id || u.userId)) {
+        el.textContent = `ID: ${u.id || u.userId}`;
+      } else {
+        const uid = getCurrentTelegramUserId();
+        el.textContent = uid ? `ID: ${uid}` : "Open in Telegram";
+      }
+    }
+
+    async function verifyTelegramUserWithServer() {
+      try {
+        const res = await fetch("/api/me", { headers: getCfAuthHeaders() });
+        if (!res.ok) return;
+        const me = await res.json();
+        if (me && me.userId) {
+          updateTelegramUserBadge(me);
+          if (me.isAdmin) {
+            if (window.Telegram && window.Telegram.WebApp) { try { window.Telegram.WebApp.ready(); window.Telegram.WebApp.expand(); } catch (_) {} }
+      updateTelegramUserBadge();
+      applyRoleAccessUI();
+      verifyTelegramUserWithServer();
+      syncHistoryFromCloudflareD1();
+      if (isCurrentUserAdmin()) {
+        ensureCloudflareAdminDataLoaded().then(() => {
+          if (activeTab === 'map') initMapDashboardTab();
+          if (activeTab === 'report') initReportTab();
+        });
+      }
+            ensureCloudflareAdminDataLoaded().then(() => {
+              if (activeTab === "map") initMapDashboardTab();
+              if (activeTab === "report") initReportTab();
+            });
+          }
+        }
+      } catch (_) {}
+    }
+
     window.addEventListener("online", () => { syncHistoryFromCloudflareD1(); });
 
     async function refreshCloudflareReportData() {
@@ -7403,7 +7448,9 @@
     function togglePreviewRole() {
       _previewAsAdmin = !_previewAsAdmin;
       if (window.Telegram && window.Telegram.WebApp) { try { window.Telegram.WebApp.ready(); window.Telegram.WebApp.expand(); } catch (_) {} }
+      updateTelegramUserBadge();
       applyRoleAccessUI();
+      verifyTelegramUserWithServer();
       syncHistoryFromCloudflareD1();
       if (isCurrentUserAdmin()) {
         ensureCloudflareAdminDataLoaded().then(() => {
