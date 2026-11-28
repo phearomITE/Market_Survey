@@ -31,6 +31,7 @@ ROOT = Path(__file__).resolve().parents[1]
 ARTIFACT_DIR = Path(r"C:\Users\User\.gemini\antigravity\brain\2f593a6e-5e22-4c0d-b703-cb2887e564ca")
 KML_JSON = ROOT / "app" / "web" / "kml_territories.json"
 KML_COMMUNES_JSON = ROOT / "app" / "web" / "kml_communes.json"
+SURVEY_2026_11_28_JSON = ROOT / "app" / "web" / "survey_2026_11_28.json"
 DEALER_STATIONS_CSV = Path(r"d:\Bot\telegram_sa_location_alert_bot\app\data\dealer_stations.csv")
 DEALER_LOGO_PNG = ROOT / "app" / "web" / "cmfb_dealer_logo.png"
 
@@ -120,11 +121,11 @@ NEW_VIEW_MAP_HTML = """    <!-- ==================== VIEW 4: INTERACTIVE WIN / L
               <div class="flex flex-wrap items-center gap-2">
                 <h2 class="text-base sm:text-lg font-extrabold text-slate-900 tracking-tight">CMFB Commune Choropleth Win / Lose Map</h2>
                 <span id="dash-map-region-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200/80 tabular-nums">
-                  1 Dealer (CA1) • 25 Outlets • 18 SKUs
+                  64 Dealers • 787 Outlets • 2026-11-28
                 </span>
               </div>
               <p id="dash-active-context" class="text-xs text-slate-500 mt-0.5">
-                Commune-Level Win / Lose Choropleth • Base-10 Flexible Competitor • No Tie (Win vs Lose Only)
+                Survey 2026-11-28 • Commune-Level Win / Lose Choropleth • Base-10 Flexible Competitor • No Tie
               </p>
             </div>
           </div>
@@ -132,11 +133,11 @@ NEW_VIEW_MAP_HTML = """    <!-- ==================== VIEW 4: INTERACTIVE WIN / L
           <div class="flex flex-wrap items-center gap-2">
             <button type="button" onclick="quickFocusCA1()"
               class="tap-spring px-3 py-2 rounded-xl text-xs font-bold bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-100 cursor-pointer transition-colors">
-              📍 CA1 (25 Outlets)
+              📍 CA1 (22 Outlets)
             </button>
             <select id="dash-source-sel" onchange="onDashSourceChange(this.value)"
               class="rounded-xl bg-white hover:bg-slate-50 border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 focus:outline-none focus:border-emerald-600 transition-colors cursor-pointer shadow-2xs">
-              <option value="template">Nationwide + CA1 Real (515)</option>
+              <option value="s20261128">Survey 2026-11-28 (787 GT)</option>
               <option value="live">Live Week Data</option>
             </select>
             <button type="button" onclick="downloadDashboardMapPNG()"
@@ -426,6 +427,7 @@ NEW_VIEW_MAP_HTML = """    <!-- ==================== VIEW 4: INTERACTIVE WIN / L
 NEW_MAP_DASHBOARD_JS_TEMPLATE = r"""    // ==================== VIEW 4: EXECUTIVE COMMUNE CHOROPLETH WIN / LOSE MAP CONTROLLER ====================
     const DEALER_STATIONS_GPS = __DEALER_STATIONS_JSON__;
     const KML_COMMUNES_BY_DEALER = __KML_COMMUNES_JSON__;
+    const SURVEY_2026_11_28 = __SURVEY_2026_11_28_JSON__;
     const CMFB_DEALER_LOGO_URI = "__DEALER_LOGO_URI__";
     const _dealerLogoImg = new Image();
     _dealerLogoImg.onload = () => { if (typeof renderDashMap === "function") renderDashMap(); };
@@ -519,17 +521,17 @@ NEW_MAP_DASHBOARD_JS_TEMPLATE = r"""    // ==================== VIEW 4: EXECUTIV
     const VILLAGE_POOL = ["Phum 1", "Phum 2", "Phum Kandal", "Phum Thmei", "Phum Prey", "Phum Boeung", "Phum Spean", "Phum Chrey"];
 
     const dashMapState = {
-      source: "template",
+      source: "s20261128",
       regions: new Set(),
-      dealers: new Set(["CA1"]), // Boot directly focused on CA1 (25 Outlets) to showcase the Commune Choropleth!
+      dealers: new Set(),        // Boot showing ALL 64 Dealers / 787 GT Outlets from Survey 2026-11-28!
       provinces: new Set(),
       categories: new Set(),
-      products: new Set(["0", "8"]), // CB LITE & DAZZ (matching user's real CA1 data!)
+      products: new Set(),       // All 18 GT products active by default
       riskFilter: "ALL",
       mapLayer: "street",        // Street basemap matches reference diverging choropleth map!
-      centerLat: 11.68,
-      centerLon: 104.81,
-      zoomLevel: 10.6,
+      centerLat: 12.56,
+      centerLon: 104.95,
+      zoomLevel: 7.35,
       dragging: false,
       lastX: 0,
       lastY: 0,
@@ -975,6 +977,59 @@ NEW_MAP_DASHBOARD_JS_TEMPLATE = r"""    // ==================== VIEW 4: EXECUTIV
         }
       }
 
+      if (dashMapState.source === "s20261128" && typeof SURVEY_2026_11_28 !== "undefined" && SURVEY_2026_11_28 && Array.isArray(SURVEY_2026_11_28.outlets)) {
+        if (window._cmfbSurvey20261128Outlets) return window._cmfbSurvey20261128Outlets;
+        const otLabels = ["Wholesale", "Drink Shop", "Wet Market", "Trolley"];
+        const built = SURVEY_2026_11_28.outlets.map((row, idx) => {
+          const scores = [], cwMove = [], lwMove = [], compCwMove = [], compScoresByProd = [], topCompName = [], hasData = [];
+          ALL_CMFB_PRODUCTS.forEach((prod, pi) => {
+            const rawOwn = Array.isArray(row.o) ? Number(row.o[pi]) : -1;
+            const bestCi = Array.isArray(row.ci) ? (Number(row.ci[pi]) || 0) : 0;
+            const rawComp = Array.isArray(row.cm) ? Number(row.cm[pi]) : -1;
+            const cName = prod.comps[bestCi] || prod.comps[0];
+            if (rawOwn < 0 && rawComp < 0) {
+              hasData.push(false);
+              scores.push("none");
+              cwMove.push(0);
+              lwMove.push(0);
+              compCwMove.push(0);
+              compScoresByProd.push(prod.comps.map(() => 0));
+              topCompName.push(cName);
+            } else {
+              const oVal = Math.max(0, rawOwn);
+              const cVal = Math.max(0, rawComp);
+              const [nOwn, nComp] = normalizeBase10Pair(oVal, cVal);
+              hasData.push(true);
+              scores.push(nOwn >= nComp ? "win" : "lose");
+              cwMove.push(nOwn);
+              lwMove.push(Math.max(1, nOwn - 1));
+              compCwMove.push(nComp);
+              compScoresByProd.push(prod.comps.map((_, ci) => ci === bestCi ? nComp : 0));
+              topCompName.push(cName);
+            }
+          });
+          return {
+            id: row.id || ("S28-" + (idx + 1)),
+            name: row.n || ("Outlet " + (idx + 1)),
+            region: row.r || "R1",
+            dealer: row.d || "CA1",
+            province: row.p || "Phnom Penh",
+            district: row.di || row.p || "Phnom Penh",
+            commune: row.c || "Sangkat Kandal",
+            communeKey: row.ck || "",
+            village: row.v || row.c || "",
+            channel: otLabels[row.t] || "Drink Shop",
+            lat: Number(row.la) || 11.556,
+            lon: Number(row.lo) || 104.928,
+            date: row.dt || "2026-11-28",
+            lwVisited: true,
+            hasData, scores, cwMove, lwMove, compCwMove, compScoresByProd, topCompName
+          };
+        });
+        window._cmfbSurvey20261128Outlets = built;
+        return built;
+      }
+
       if (window._cmfbChoroplethOutletsV3) return window._cmfbChoroplethOutletsV3;
       const dealers = getKmlDealersList();
       if (!dealers.length) return [];
@@ -1109,9 +1164,19 @@ NEW_MAP_DASHBOARD_JS_TEMPLATE = r"""    // ==================== VIEW 4: EXECUTIV
     // Strict WIN or LOSE (NO TIE!)
     function getDashOutletStatus(outlet) {
       const activeProds = getActiveProducts();
-      if (activeProds.length === 1) return outlet.scores[activeProds[0].idx] === "win" ? "win" : "lose";
-      let sumOwn = 0, sumComp = 0;
-      activeProds.forEach(p => { sumOwn += outlet.cwMove[p.idx]; sumComp += outlet.compCwMove[p.idx]; });
+      if (activeProds.length === 1) {
+        const pi = activeProds[0].idx;
+        if (outlet.hasData && outlet.hasData[pi] === false) return "win";
+        return outlet.scores[pi] === "win" ? "win" : "lose";
+      }
+      let sumOwn = 0, sumComp = 0, cnt = 0;
+      activeProds.forEach(p => {
+        if (outlet.hasData && outlet.hasData[p.idx] === false) return;
+        sumOwn += outlet.cwMove[p.idx];
+        sumComp += outlet.compCwMove[p.idx];
+        cnt++;
+      });
+      if (cnt === 0) return "win";
       return sumOwn >= sumComp ? "win" : "lose";
     }
 
@@ -1119,6 +1184,7 @@ NEW_MAP_DASHBOARD_JS_TEMPLATE = r"""    // ==================== VIEW 4: EXECUTIV
       const activeProds = getActiveProducts();
       let worstOwn = 10, worstComp = 0;
       activeProds.forEach(p => {
+        if (outlet.hasData && outlet.hasData[p.idx] === false) return;
         const oV = outlet.cwMove[p.idx], cV = outlet.compCwMove[p.idx];
         if (oV < cV && oV < worstOwn) { worstOwn = oV; worstComp = cV; }
       });
@@ -1365,11 +1431,13 @@ NEW_MAP_DASHBOARD_JS_TEMPLATE = r"""    // ==================== VIEW 4: EXECUTIV
     }
 
     function computeProductStats(outlets, prod) {
-      let w = 0, l = 0, sumCw = 0, sumLw = 0, lwVisits = 0;
+      let w = 0, l = 0, sumCw = 0, sumLw = 0, lwVisits = 0, n = 0;
       const compSums = prod.comps.map(() => 0);
       const compWins = prod.comps.map(() => 0);
 
       outlets.forEach(o => {
+        if (o.hasData && o.hasData[prod.idx] === false) return;
+        n++;
         if (o.scores[prod.idx] === "win") w++;
         else l++;
         sumCw += o.cwMove[prod.idx];
@@ -1382,7 +1450,6 @@ NEW_MAP_DASHBOARD_JS_TEMPLATE = r"""    // ==================== VIEW 4: EXECUTIV
         });
       });
 
-      const n = outlets.length;
       let bestCi = 0;
       for (let ci = 1; ci < prod.comps.length; ci++) {
         if (compSums[ci] > compSums[bestCi] || (compSums[ci] === compSums[bestCi] && compWins[ci] > compWins[bestCi])) bestCi = ci;
@@ -1410,7 +1477,7 @@ NEW_MAP_DASHBOARD_JS_TEMPLATE = r"""    // ==================== VIEW 4: EXECUTIV
           });
         }
         const g = byComm.get(key);
-        g.villages.add(o.village);
+        if (o.village) g.villages.add(o.village);
         g.outlets.push(o);
       });
 
@@ -1418,11 +1485,20 @@ NEW_MAP_DASHBOARD_JS_TEMPLATE = r"""    // ==================== VIEW 4: EXECUTIV
       byComm.forEach((g, key) => {
         let w = 0, l = 0, sumOwn = 0, sumComp = 0;
         const prodLines = [];
-        activeProds.slice(0, 4).forEach(p => {
-          let pOwn = 0, pComp = 0;
-          g.outlets.forEach(o => { pOwn += o.cwMove[p.idx]; pComp += o.compCwMove[p.idx]; });
-          const [nOwn, nComp] = normalizeBase10Pair(pOwn / g.outlets.length, pComp / g.outlets.length);
-          const compNm = g.outlets[0].topCompName[p.idx] || p.comps[0];
+        activeProds.slice(0, 6).forEach(p => {
+          let pOwn = 0, pComp = 0, pCnt = 0;
+          const compFreq = {};
+          g.outlets.forEach(o => {
+            if (o.hasData && o.hasData[p.idx] === false) return;
+            pOwn += o.cwMove[p.idx];
+            pComp += o.compCwMove[p.idx];
+            pCnt++;
+            const cn = o.topCompName[p.idx] || p.comps[0];
+            compFreq[cn] = (compFreq[cn] || 0) + 1;
+          });
+          if (pCnt === 0) return;
+          const [nOwn, nComp] = normalizeBase10Pair(pOwn / pCnt, pComp / pCnt);
+          const compNm = Object.entries(compFreq).sort((a, b) => b[1] - a[1])[0]?.[0] || p.comps[0];
           prodLines.push({ cmfb: p.cmfb, comp: compNm, own: nOwn, compScore: nComp });
           sumOwn += nOwn; sumComp += nComp;
         });
@@ -2187,7 +2263,8 @@ NEW_MAP_DASHBOARD_JS_TEMPLATE = r"""    // ==================== VIEW 4: EXECUTIV
     // ==================== COMBINED SUMMARY REPORT + COMPACT FITTED MAP ====================
     function resolveReportDealerCode(reportData) {
       const dealers = getKmlDealersList();
-      const raw = String((reportData && reportData.regionDealer) || "").toUpperCase();
+      const raw = String((reportData && reportData.regionDealer) || "").trim().toUpperCase();
+      if (raw === "ALL" || raw.startsWith("ALL ")) return "ALL";
       const parts = raw.split(/[^A-Z0-9]+/).filter(Boolean);
       for (const p of parts) {
         if (dealers.some(d => d.code === p)) return p;
@@ -2196,14 +2273,14 @@ NEW_MAP_DASHBOARD_JS_TEMPLATE = r"""    // ==================== VIEW 4: EXECUTIV
         const first = [...dashMapState.dealers][0];
         if (dealers.some(d => d.code === first)) return first;
       }
-      return dealers.some(d => d.code === "CA1") ? "CA1" : (dealers[0] ? dealers[0].code : "CA1");
+      return "ALL";
     }
 
     function openFullMapForReportDealer(dealerCode) {
-      if (dealerCode) {
-        dashMapState.regions.clear();
-        dashMapState.provinces.clear();
-        dashMapState.dealers.clear();
+      dashMapState.regions.clear();
+      dashMapState.provinces.clear();
+      dashMapState.dealers.clear();
+      if (dealerCode && dealerCode !== "ALL") {
         dashMapState.dealers.add(dealerCode);
       }
       if (typeof switchTab === "function") switchTab("map");
@@ -2218,25 +2295,33 @@ NEW_MAP_DASHBOARD_JS_TEMPLATE = r"""    // ==================== VIEW 4: EXECUTIV
       window._lastReportDataForMap = reportData;
 
       const dCode = resolveReportDealerCode(reportData);
+      const isAllMode = (dCode === "ALL");
       const dealers = getKmlDealersList();
-      const dealerObj = dealers.find(d => d.code === dCode) || dealers[0];
-      if (!dealerObj) return;
+      const dealerObj = isAllMode ? null : (dealers.find(d => d.code === dCode) || dealers[0]);
+      if (!isAllMode && !dealerObj) return;
 
-      const comms = getDealerCommunes(dealerObj.code);
       const allOutlets = buildDashOutletsDataset();
-      const dealerOutlets = allOutlets.filter(o => o.dealer === dealerObj.code);
+      const dealerOutlets = isAllMode ? allOutlets : allOutlets.filter(o => o.dealer === dealerObj.code);
       const activeProds = getActiveProducts();
       const commStatsMap = computeCommuneChoroplethStats(dealerOutlets, activeProds);
 
-      // Compute tight geographic bounding box of the dealer's communes
+      const comms = isAllMode
+        ? dealers.flatMap(d => getDealerCommunes(d.code))
+        : getDealerCommunes(dealerObj.code);
+
+      // Compute tight geographic bounding box
       let minLon = Infinity, minLat = Infinity, maxLon = -Infinity, maxLat = -Infinity;
-      const ringsForBox = comms.length ? comms.map(c => c.ring) : dealerObj.rings;
-      ringsForBox.forEach(ring => ring.forEach(pt => {
-        if (pt[0] < minLon) minLon = pt[0];
-        if (pt[0] > maxLon) maxLon = pt[0];
-        if (pt[1] < minLat) minLat = pt[1];
-        if (pt[1] > maxLat) maxLat = pt[1];
-      }));
+      if (isAllMode) {
+        minLon = 102.30; maxLon = 107.65; minLat = 10.35; maxLat = 14.72;
+      } else {
+        const ringsForBox = comms.length ? comms.map(c => c.ring) : dealerObj.rings;
+        ringsForBox.forEach(ring => ring.forEach(pt => {
+          if (pt[0] < minLon) minLon = pt[0];
+          if (pt[0] > maxLon) maxLon = pt[0];
+          if (pt[1] < minLat) minLat = pt[1];
+          if (pt[1] > maxLat) maxLat = pt[1];
+        }));
+      }
       if (!isFinite(minLon)) { minLon = 104.7; maxLon = 105.0; minLat = 11.4; maxLat = 11.8; }
 
       // Reserve left ~56% for the auto-fitted territory map, right ~44% for Top 3 Callout Notes (clean, zero overlap!)
@@ -2298,11 +2383,11 @@ NEW_MAP_DASHBOARD_JS_TEMPLATE = r"""    // ==================== VIEW 4: EXECUTIV
       }
 
       // Context neighboring dealers softly in background if offline vector
-      if (tilesDrawn === 0) {
+      if (tilesDrawn === 0 || isAllMode) {
         ctx.save();
         ctx.lineJoin = "round";
         dealers.forEach(d => {
-          if (d.code === dealerObj.code) return;
+          if (dealerObj && d.code === dealerObj.code) return;
           ctx.beginPath();
           d.rings.forEach(ring => {
             ring.forEach((pt, idx) => {
@@ -2311,10 +2396,12 @@ NEW_MAP_DASHBOARD_JS_TEMPLATE = r"""    // ==================== VIEW 4: EXECUTIV
             });
             ctx.closePath();
           });
-          ctx.fillStyle = "#f8fafc";
-          ctx.fill();
-          ctx.strokeStyle = "#cbd5e1";
-          ctx.lineWidth = 0.8;
+          if (tilesDrawn === 0) {
+            ctx.fillStyle = "#f8fafc";
+            ctx.fill();
+          }
+          ctx.strokeStyle = isAllMode ? "rgba(15, 23, 42, 0.28)" : "#cbd5e1";
+          ctx.lineWidth = 0.7;
           ctx.stroke();
         });
         ctx.restore();
@@ -2327,6 +2414,7 @@ NEW_MAP_DASHBOARD_JS_TEMPLATE = r"""    // ==================== VIEW 4: EXECUTIV
       ctx.lineCap = "round";
       comms.forEach(c => {
         const st = commStatsMap.get(c.key);
+        if (isAllMode && !st) return; // In ALL Cambodia view, only color surveyed communes cleanly
         ctx.beginPath();
         c.ring.forEach((pt, idx) => {
           const [x, y] = proj(pt[0], pt[1]);
@@ -2342,22 +2430,24 @@ NEW_MAP_DASHBOARD_JS_TEMPLATE = r"""    // ==================== VIEW 4: EXECUTIV
           ctx.fill();
         }
         ctx.strokeStyle = "rgba(15, 23, 42, 0.56)";
-        ctx.lineWidth = Math.max(0.9, W / 1200);
+        ctx.lineWidth = Math.max(isAllMode ? 0.6 : 0.9, W / 1200);
         ctx.stroke();
       });
 
       // Bold Outer Dealer Boundary (shared-arc dissolved)
-      ctx.beginPath();
-      dealerObj.rings.forEach(ring => {
-        ring.forEach((pt, idx) => {
-          const [x, y] = proj(pt[0], pt[1]);
-          if (idx === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      if (dealerObj) {
+        ctx.beginPath();
+        dealerObj.rings.forEach(ring => {
+          ring.forEach((pt, idx) => {
+            const [x, y] = proj(pt[0], pt[1]);
+            if (idx === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+          });
+          ctx.closePath();
         });
-        ctx.closePath();
-      });
-      ctx.strokeStyle = "#0f172a";
-      ctx.lineWidth = Math.max(1.8, W / 750);
-      ctx.stroke();
+        ctx.strokeStyle = "#0f172a";
+        ctx.lineWidth = Math.max(1.8, W / 750);
+        ctx.stroke();
+      }
       ctx.restore();
 
       // 3. Clean Non-Overlapping Score Labels inside Communes
@@ -2400,28 +2490,30 @@ NEW_MAP_DASHBOARD_JS_TEMPLATE = r"""    // ==================== VIEW 4: EXECUTIV
         ctx.stroke();
       });
 
-      // 5. Chip Mong Dealer Logo Pin
-      const [sx, sy] = proj(dealerObj.stationLon, dealerObj.stationLat);
-      const pinR = 11.5 * sf;
-      ctx.save();
-      ctx.shadowColor = "rgba(15,23,42,0.3)"; ctx.shadowBlur = 5 * sf;
-      ctx.beginPath(); ctx.arc(sx, sy, pinR, 0, Math.PI * 2);
-      ctx.fillStyle = "#ffffff"; ctx.fill();
-      ctx.restore();
-      ctx.lineWidth = 1.8 * sf; ctx.strokeStyle = "#006837"; ctx.stroke();
-      if (_dealerLogoImg.complete && _dealerLogoImg.naturalWidth > 0) {
+      // 5. Chip Mong Dealer Logo Pin (when single dealer is focused)
+      if (dealerObj) {
+        const [sx, sy] = proj(dealerObj.stationLon, dealerObj.stationLat);
+        const pinR = 11.5 * sf;
         ctx.save();
-        ctx.beginPath(); ctx.arc(sx, sy, pinR - 1.5 * sf, 0, Math.PI * 2); ctx.clip();
-        const pad = pinR - 2 * sf;
-        ctx.drawImage(_dealerLogoImg, sx - pad, sy - pad, pad * 2, pad * 2);
+        ctx.shadowColor = "rgba(15,23,42,0.3)"; ctx.shadowBlur = 5 * sf;
+        ctx.beginPath(); ctx.arc(sx, sy, pinR, 0, Math.PI * 2);
+        ctx.fillStyle = "#ffffff"; ctx.fill();
         ctx.restore();
+        ctx.lineWidth = 1.8 * sf; ctx.strokeStyle = "#006837"; ctx.stroke();
+        if (_dealerLogoImg.complete && _dealerLogoImg.naturalWidth > 0) {
+          ctx.save();
+          ctx.beginPath(); ctx.arc(sx, sy, pinR - 1.5 * sf, 0, Math.PI * 2); ctx.clip();
+          const pad = pinR - 2 * sf;
+          ctx.drawImage(_dealerLogoImg, sx - pad, sy - pad, pad * 2, pad * 2);
+          ctx.restore();
+        }
+        ctx.font = `800 ${Math.round(8.5 * sf)}px Inter, system-ui, sans-serif`;
+        const dTw = ctx.measureText(dealerObj.code).width + 8 * sf;
+        ctx.fillStyle = "#006837";
+        ctx.beginPath(); ctx.roundRect(sx - dTw / 2, sy + pinR + 2 * sf, dTw, 12 * sf, 4 * sf); ctx.fill();
+        ctx.fillStyle = "#ffffff"; ctx.textAlign = "center";
+        ctx.fillText(dealerObj.code, sx, sy + pinR + 10.5 * sf);
       }
-      ctx.font = `800 ${Math.round(8.5 * sf)}px Inter, system-ui, sans-serif`;
-      const dTw = ctx.measureText(dealerObj.code).width + 8 * sf;
-      ctx.fillStyle = "#006837";
-      ctx.beginPath(); ctx.roundRect(sx - dTw / 2, sy + pinR + 2 * sf, dTw, 12 * sf, 4 * sf); ctx.fill();
-      ctx.fillStyle = "#ffffff"; ctx.textAlign = "center";
-      ctx.fillText(dealerObj.code, sx, sy + pinR + 10.5 * sf);
 
       // 6. Top 3 Emergency / Critical Callout Cards neatly docked on the right with SHORT BOLD STRAIGHT ARROWS
       const losingComms = renderedCommunes
@@ -2742,6 +2834,181 @@ def strip_horeca_and_clean(html: str, is_standalone_dashboard: bool = False) -> 
       // Bottom 3 Khmer Note Boxes
       const by = 2116, bh = 278;''',
             )
+        if 'value="s20261128"' not in html:
+            html = html.replace(
+                '<option value="live">Live Current Week Submissions</option>',
+                '<option value="s20261128">Survey 2026-11-28 (787 GT Outlets • 64 Dealers)</option>\n              <option value="live">Live Current Week Submissions</option>',
+            )
+            html = html.replace('let reportSource = "live";', 'let reportSource = "s20261128";')
+            html = html.replace(
+                '    function getActiveReportData() {\n      if (reportSource === "template") return getTemplateSampleReportData();\n      const live = computeLiveReportData(reportDealerFilter);\n      return live || getTemplateSampleReportData();\n    }',
+                '''    function computeSurvey20261128ReportData(dealerFilter) {
+      if (typeof SURVEY_2026_11_28 === "undefined" || !SURVEY_2026_11_28 || !SURVEY_2026_11_28.reports) return null;
+      const key = (dealerFilter && SURVEY_2026_11_28.reports[dealerFilter]) ? dealerFilter : "ALL";
+      const rec = SURVEY_2026_11_28.reports[key];
+      if (!rec) return null;
+      const total = rec.tot || 0;
+      const counts = rec.c || {};
+      const hydrate = def => def.type === "section" ? def : (() => {
+        const arr = counts[def.label] || [0, 0, 0, 0, null, "—", "—"];
+        const avail = (arr[0] || 0) + (arr[1] || 0) + (arr[2] || 0) + (arr[3] || 0);
+        return {
+          ...def,
+          bbe: arr[5] || "—",
+          c1: arr[0] || 0, c2: arr[1] || 0, c3: arr[2] || 0, c4: arr[3] || 0,
+          avail,
+          pct: total > 0 ? avail / total : 0,
+          move: arr[4] !== undefined ? arr[4] : null,
+          ncp: arr[6] !== undefined ? arr[6] : "—"
+        };
+      })();
+      const leftRows = TEMPLATE_LEFT_ROWS.map(hydrate);
+      const rightRows = TEMPLATE_RIGHT_ROWS.map(hydrate);
+      const allAgg = [...leftRows, ...rightRows].filter(r => r.type === "sku");
+      const findRow = lbl => allAgg.find(r => r.label.toLowerCase() === lbl.toLowerCase()) || { move: null, avail: 0 };
+      const pickTopComp = (cands) => {
+        let best = { label: cands[0], move: null, avail: 0 };
+        cands.forEach(name => {
+          const row = findRow(name);
+          if (row.move !== null && (best.move === null || row.move > best.move || (row.move === best.move && row.avail > best.avail))) best = row;
+        });
+        return best;
+      };
+      const comparisons = [
+        { own: "CB LITE", cands: ["GB SNOW", "HANUMAN LITE", "Krud LITE", "Greet LITE"] },
+        { own: "CAMBODIA WATER 500ml", cands: ["Vital 500mL", "Provida 500mL", "Ganzberg 500ml", "Hitech 500mL"] },
+        { own: "EXPREZ Can", cands: ["Idol Can 330ml", "Sting Can 330ml"] },
+        { own: "WURKZ", cands: ["Boostrong", "Super Boostrong", "King Kong", "Krud ED", "AIRA"] }
+      ].map(pair => {
+        const ownR = findRow(pair.own);
+        const compR = pickTopComp(pair.cands);
+        return {
+          own: pair.own,
+          ownMove: ownR.move,
+          comp: compR.label,
+          compMove: compR.move,
+          win: compR.avail || 0
+        };
+      });
+      const b = rec.b || [0, 0, 0, 0];
+      return {
+        isTemplate: false,
+        regionDealer: key === "ALL" ? "ALL (64 Dealers)" : key,
+        location: rec.loc || "Cambodia Nationwide",
+        reportDate: rec.dt || "2026-11-28",
+        reportType: "GT",
+        groupNo: rec.grp || "—",
+        memberNo: rec.mem || "—",
+        totalOutlets: total,
+        outletBuckets: [
+          { key: "wholesale", label: "Wholesale", short: "WS", count: b[0] || 0, color: "#35B54A" },
+          { key: "drink_shop", label: "Drink Shop", short: "Drink", count: b[1] || 0, color: "#FF514F" },
+          { key: "wet_market", label: "Wet Market", short: "Wet", count: b[2] || 0, color: "#FFDF42" },
+          { key: "trolley", label: "Trolley", short: "Trol.", count: b[3] || 0, color: "#32A8FF" }
+        ],
+        leftRows,
+        rightRows,
+        comparisons,
+        dontTitle: "No Compromise",
+        dontRules: NO_COMPROMISE_RULES,
+        issues: (rec.iss && rec.iss.length) ? rec.iss : ["— No Key Issues recorded for this selection —"],
+        suggestions: (rec.sug && rec.sug.length) ? rec.sug : ["— No Initiatives / Suggestions recorded for this selection —"]
+      };
+    }
+
+    function populateReportDealerSelect() {
+      const df = document.getElementById("report-dealer-filter");
+      if (!df) return;
+      if (reportSource === "s20261128" && typeof SURVEY_2026_11_28 !== "undefined" && SURVEY_2026_11_28 && Array.isArray(SURVEY_2026_11_28.dealers)) {
+        const tot = (SURVEY_2026_11_28.meta && SURVEY_2026_11_28.meta.gtOutlets) || 787;
+        const dCnt = SURVEY_2026_11_28.dealers.length;
+        df.innerHTML = `<option value="ALL">All Cambodia — 2026-11-28 (${tot} Outlets • ${dCnt} Dealers)</option>` +
+          SURVEY_2026_11_28.dealers.map(d => `<option value="${d.rd}">${d.rd} (${d.count} Outlets)</option>`).join("");
+        const valid = SURVEY_2026_11_28.dealers.some(d => d.rd === reportDealerFilter);
+        if (!valid) reportDealerFilter = "ALL";
+        df.value = reportDealerFilter;
+        document.getElementById("report-dealer-wrap").style.opacity = "1";
+        return;
+      }
+      const items = loadHistory();
+      const dealers = [...new Set(items.map(i => `${String(i.region || "").toUpperCase()}-${String(i.dealer || "").toUpperCase()}`).filter(x => x !== "-"))];
+      df.innerHTML = `<option value="ALL">All Current Week Outlets (${items.length})</option>` +
+        dealers.map(d => `<option value="${d}">${d}</option>`).join("");
+      if (dealers.includes(reportDealerFilter)) df.value = reportDealerFilter;
+      else reportDealerFilter = "ALL";
+      document.getElementById("report-dealer-wrap").style.opacity = reportSource === "live" ? "1" : "0.45";
+    }
+
+    function getActiveReportData() {
+      if (reportSource === "s20261128") {
+        const s28 = computeSurvey20261128ReportData(reportDealerFilter);
+        if (s28) return s28;
+      }
+      if (reportSource === "template") return getTemplateSampleReportData();
+      const live = computeLiveReportData(reportDealerFilter);
+      return live || computeSurvey20261128ReportData("ALL") || getTemplateSampleReportData();
+    }''',
+            )
+            html = html.replace(
+                '''    function initReportTab() {
+      const items = loadHistory();
+      const dealers = [...new Set(items.map(i => `${String(i.region || "").toUpperCase()}-${String(i.dealer || "").toUpperCase()}`).filter(x => x !== "-"))];
+      const df = document.getElementById("report-dealer-filter");
+      df.innerHTML = `<option value="ALL">All Current Week Outlets (${items.length})</option>` +
+        dealers.map(d => `<option value="${d}">${d}</option>`).join("");
+      if (dealers.includes(reportDealerFilter)) df.value = reportDealerFilter;
+      else reportDealerFilter = "ALL";
+
+      if (items.length === 0 && reportSource === "live") {
+        // Default cleanly to Template Sample on first empty open so user immediately sees rich report visual
+        reportSource = "template";
+      }
+      document.getElementById("report-source").value = reportSource;
+      document.getElementById("report-dealer-wrap").style.opacity = reportSource === "live" ? "1" : "0.45";
+      refreshReportPreview();
+    }
+
+    function onReportSourceChange(val) {
+      reportSource = val;
+      document.getElementById("report-dealer-wrap").style.opacity = val === "live" ? "1" : "0.45";
+      refreshReportPreview();
+    }
+
+    function onReportDealerFilterChange(val) {
+      reportDealerFilter = val;
+      if (reportSource !== "live") {
+        reportSource = "live";
+        document.getElementById("report-source").value = "live";
+        document.getElementById("report-dealer-wrap").style.opacity = "1";
+      }
+      refreshReportPreview();
+    }''',
+                '''    function initReportTab() {
+      if (!reportSource || reportSource === "live") {
+        reportSource = (typeof SURVEY_2026_11_28 !== "undefined" && SURVEY_2026_11_28) ? "s20261128" : "template";
+      }
+      document.getElementById("report-source").value = reportSource;
+      populateReportDealerSelect();
+      refreshReportPreview();
+    }
+
+    function onReportSourceChange(val) {
+      reportSource = val;
+      reportDealerFilter = "ALL";
+      populateReportDealerSelect();
+      refreshReportPreview();
+    }
+
+    function onReportDealerFilterChange(val) {
+      reportDealerFilter = val;
+      if (reportSource === "template") {
+        reportSource = "s20261128";
+        document.getElementById("report-source").value = "s20261128";
+      }
+      refreshReportPreview();
+    }''',
+            )
+
         if 'id="tma-role-toggle"' not in html:
             html = html.replace(
                 '<span id="user-badge"',
@@ -2819,7 +3086,7 @@ def strip_horeca_and_clean(html: str, is_standalone_dashboard: bool = False) -> 
     return html
 
 
-def patch_file(path: Path, kml_str: str, communes_str: str, stations_json: str, logo_uri: str, is_standalone_dashboard: bool = False) -> None:
+def patch_file(path: Path, kml_str: str, communes_str: str, survey_str: str, stations_json: str, logo_uri: str, is_standalone_dashboard: bool = False) -> None:
     html = path.read_text(encoding="utf-8")
     html = strip_horeca_and_clean(html, is_standalone_dashboard=is_standalone_dashboard)
 
@@ -2857,6 +3124,7 @@ def patch_file(path: Path, kml_str: str, communes_str: str, stations_json: str, 
         NEW_MAP_DASHBOARD_JS_TEMPLATE
         .replace("__DEALER_STATIONS_JSON__", stations_json)
         .replace("__KML_COMMUNES_JSON__", communes_str)
+        .replace("__SURVEY_2026_11_28_JSON__", survey_str)
         .replace("__DEALER_LOGO_URI__", logo_uri)
     )
     js_start = "    // ==================== VIEW 4:"
@@ -2870,14 +3138,21 @@ def patch_file(path: Path, kml_str: str, communes_str: str, stations_json: str, 
 def main() -> None:
     kml_str = KML_JSON.read_text(encoding="utf-8").strip()
     communes_str = KML_COMMUNES_JSON.read_text(encoding="utf-8").strip() if KML_COMMUNES_JSON.exists() else "{}"
+    survey_obj = json.loads(SURVEY_2026_11_28_JSON.read_text(encoding="utf-8")) if SURVEY_2026_11_28_JSON.exists() else {}
+    survey_full_str = json.dumps(survey_obj, ensure_ascii=False, separators=(",", ":"))
+    survey_map_only_str = json.dumps(
+        {k: v for k, v in survey_obj.items() if k != "reports"},
+        ensure_ascii=False,
+        separators=(",", ":"),
+    )
     stations = load_dealer_stations()
     stations_json = json.dumps(stations, separators=(",", ":"))
     logo_uri = load_dealer_logo_data_uri()
-    print(f"Loaded {len(stations)} stations, KML communes ({len(communes_str)} bytes), logo ({len(logo_uri)} chars)")
+    print(f"Loaded {len(stations)} stations, KML communes ({len(communes_str)} bytes), Survey 2026-11-28 ({len(survey_full_str)} bytes), logo ({len(logo_uri)} chars)")
     for p in (SURVEY_ARTIFACT, WEB_SURVEY, WEB_TMA):
-        patch_file(p, kml_str, communes_str, stations_json, logo_uri, is_standalone_dashboard=False)
+        patch_file(p, kml_str, communes_str, survey_full_str, stations_json, logo_uri, is_standalone_dashboard=False)
     for p in (WEB_DASHBOARD, DASHBOARD_ARTIFACT):
-        patch_file(p, kml_str, communes_str, stations_json, logo_uri, is_standalone_dashboard=True)
+        patch_file(p, kml_str, communes_str, survey_map_only_str, stations_json, logo_uri, is_standalone_dashboard=True)
 
 
 if __name__ == "__main__":
