@@ -408,9 +408,11 @@ def build() -> None:
     html = html.replace("const suggestions = rawSugg.slice(0, 4);", "const suggestions = rawSugg;")
     html = html.replace(
         "const W = 2400, H = 2420;",
-        "const _maxNotes = Math.max((data.dontRules || []).length, (data.issues || []).length, (data.suggestions || []).length, 4);\n      const _dynBh = Math.max(278, 72 + _maxNotes * 42);\n      const W = 2400, H = 2116 + _dynBh + 28;",
+        "const _maxNotes = Math.max((data.dontRules || []).length, (data.issues || []).length, (data.suggestions || []).length, 4);\n      const _dynBh = Math.max(278, 72 + _maxNotes * 42);\n      const W = 2400, H = 2196 + _dynBh + 28;",
     )
-    html = html.replace("const by = 2116, bh = 278;", "const by = 2116, bh = _dynBh;")
+    html = html.replace("const mapBoxX = 24, mapBoxY = 1558, mapBoxW = 2352, mapBoxH = 540, mapHdrH = 44;", "const mapBoxX = 24, mapBoxY = 1558, mapBoxW = 2352, mapBoxH = 620, mapHdrH = 44;")
+    html = html.replace("const by = 2116, bh = 278;", "const by = 2196, bh = _dynBh;")
+    html = html.replace('width="1150" height="350" class="w-full block" style="height: 315px;"', 'width="1260" height="430" class="w-full block" style="height: 390px;"')
 
     # Multi-Select Dealer Filter + Multi-Dealer Export + Editable CMFB vs Competitor Movement Table
     MULTI_DEALER_AND_EDIT_COMP_JS = r"""

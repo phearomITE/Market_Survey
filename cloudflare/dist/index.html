@@ -3195,7 +3195,7 @@
             </div>
           </div>
           <div class="bg-[#eef4f7]">
-            <canvas id="report-inline-map-canvas" width="1150" height="350" class="w-full block" style="height: 315px;"></canvas>
+            <canvas id="report-inline-map-canvas" width="1260" height="430" class="w-full block" style="height: 390px;"></canvas>
           </div>
         </div>
 
@@ -4145,7 +4145,7 @@
 
       const _maxNotes = Math.max((data.dontRules || []).length, (data.issues || []).length, (data.suggestions || []).length, 4);
       const _dynBh = Math.max(278, 72 + _maxNotes * 42);
-      const W = 2400, H = 2116 + _dynBh + 28;
+      const W = 2400, H = 2196 + _dynBh + 28;
       const canvas = document.createElement("canvas");
       canvas.width = W;
       canvas.height = H;
@@ -4350,7 +4350,7 @@
       if (activeReportSheet === 'sheet2') { downloadSheet2MapPNG(data); return; }
       const _maxNotes = Math.max((data.dontRules || []).length, (data.issues || []).length, (data.suggestions || []).length, 4);
       const _dynBh = Math.max(278, 72 + _maxNotes * 42);
-      const W = 2400, H = 2116 + _dynBh + 28;
+      const W = 2400, H = 2196 + _dynBh + 28;
       const canvas = document.createElement("canvas");
       canvas.width = W;
       canvas.height = H;
@@ -4591,7 +4591,7 @@
       drawTableBlock(data.rightRows, 1216, 446);
 
       // Combined Compact Auto-Fitted Territory Choropleth Map Card
-      const mapBoxX = 24, mapBoxY = 1558, mapBoxW = 2352, mapBoxH = 540, mapHdrH = 44;
+      const mapBoxX = 24, mapBoxY = 1558, mapBoxW = 2352, mapBoxH = 620, mapHdrH = 44;
       ctx.fillStyle = "#f7fbf9";
       ctx.strokeStyle = "#b7dfc8";
       ctx.lineWidth = 2;
@@ -4617,7 +4617,7 @@
       }
 
       // Bottom 3 Khmer Note Boxes
-      const by = 2116, bh = _dynBh;
+      const by = 2196, bh = _dynBh;
       const drawBottomBox = (x, w, title, lines) => {
         ctx.fillStyle = "#f7fbf9";
         ctx.strokeStyle = "#b7dfc8";
