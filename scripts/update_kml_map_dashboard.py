@@ -832,12 +832,57 @@ NEW_MAP_DASHBOARD_JS_TEMPLATE = r"""    // ==================== VIEW 4: EXECUTIV
     function msSelectAll(kind) { getMsSet(kind).clear(); onMsFilterChanged(kind); }
     function msClear(kind) { getMsSet(kind).clear(); onMsFilterChanged(kind); }
 
+    function syncMapFiltersToReport(kind) {
+      if (typeof reportDealerFilter !== "undefined" && (kind === "dealer" || kind === "all")) {
+        const df = document.getElementById("report-dealer-filter");
+        if (dashMapState.dealers.size === 1) {
+          const dCode = [...dashMapState.dealers][0];
+          const matchOpt = df ? [...df.options].find(o => o.value === dCode || o.value.endsWith("-" + dCode)) : null;
+          if (matchOpt) {
+            reportDealerFilter = matchOpt.value;
+            if (df) df.value = matchOpt.value;
+          } else if (typeof SURVEY_2026_11_28 !== "undefined" && SURVEY_2026_11_28 && Array.isArray(SURVEY_2026_11_28.dealers)) {
+            const found = SURVEY_2026_11_28.dealers.find(d => d.rd.endsWith("-" + dCode));
+            if (found) reportDealerFilter = found.rd;
+          }
+        } else if (dashMapState.dealers.size === 0) {
+          reportDealerFilter = "ALL";
+          if (df) df.value = "ALL";
+        }
+      }
+      if (typeof reportProductFilter !== "undefined" && (kind === "product" || kind === "all")) {
+        reportProductFilter.clear();
+        dashMapState.products.forEach(k => reportProductFilter.add(String(k)));
+        if (typeof updateReportProdButtonLabel === "function") updateReportProdButtonLabel();
+        if (typeof renderReportProdList === "function") renderReportProdList();
+      }
+    }
+
+    function syncReportFiltersToMap() {
+      if (typeof dashMapState === "undefined") return;
+      dashMapState.regions.clear();
+      dashMapState.provinces.clear();
+      dashMapState.dealers.clear();
+      if (typeof reportDealerFilter !== "undefined" && reportDealerFilter && reportDealerFilter !== "ALL") {
+        const dCode = reportDealerFilter.includes("-") ? reportDealerFilter.split("-").pop() : reportDealerFilter;
+        if (dCode) dashMapState.dealers.add(dCode);
+      }
+      if (typeof reportProductFilter !== "undefined") {
+        dashMapState.categories.clear();
+        dashMapState.products.clear();
+        reportProductFilter.forEach(k => dashMapState.products.add(String(k)));
+      }
+      if (typeof updateMsButtonLabels === "function") updateMsButtonLabels();
+      if (typeof autoFitDashMapToSelection === "function") autoFitDashMapToSelection();
+    }
+
     function onMsFilterChanged(kind) {
       updateMsButtonLabels();
       renderMsList(kind);
       if (kind === "region" || kind === "dealer" || kind === "province") {
         autoFitDashMapToSelection();
       }
+      syncMapFiltersToReport(kind);
       renderDashMapDashboard();
     }
 
@@ -849,6 +894,7 @@ NEW_MAP_DASHBOARD_JS_TEMPLATE = r"""    // ==================== VIEW 4: EXECUTIV
         else dashMapState.products.add(k);
       }
       updateMsButtonLabels();
+      syncMapFiltersToReport("product");
       renderDashMapDashboard();
       const strip = document.getElementById("dash-product-cards");
       if (strip) strip.scrollTo({ left: 0, behavior: "smooth" });
@@ -876,6 +922,7 @@ NEW_MAP_DASHBOARD_JS_TEMPLATE = r"""    // ==================== VIEW 4: EXECUTIV
       dashMapState.products.add("8"); // DAZZ
       closeAllMsPopovers();
       updateMsButtonLabels();
+      syncMapFiltersToReport("all");
       autoFitDashMapToSelection();
       renderDashMapDashboard();
     }
@@ -892,6 +939,7 @@ NEW_MAP_DASHBOARD_JS_TEMPLATE = r"""    // ==================== VIEW 4: EXECUTIV
       dashMapState.zoomLevel = 7.35;
       closeAllMsPopovers();
       updateMsButtonLabels();
+      syncMapFiltersToReport("all");
       renderDashMapDashboard();
     }
 
@@ -3006,7 +3054,9 @@ def strip_horeca_and_clean(html: str, is_standalone_dashboard: bool = False) -> 
         reportSource = (typeof SURVEY_2026_11_28 !== "undefined" && SURVEY_2026_11_28) ? "s20261128" : "template";
       }
       document.getElementById("report-source").value = reportSource;
+      if (typeof syncMapFiltersToReport === "function") syncMapFiltersToReport("all");
       populateReportDealerSelect();
+      if (typeof updateReportProdButtonLabel === "function") updateReportProdButtonLabel();
       refreshReportPreview();
     }
 
@@ -3023,6 +3073,7 @@ def strip_horeca_and_clean(html: str, is_standalone_dashboard: bool = False) -> 
         reportSource = "s20261128";
         document.getElementById("report-source").value = "s20261128";
       }
+      if (typeof syncReportFiltersToMap === "function") syncReportFiltersToMap();
       refreshReportPreview();
     }''',
             )
@@ -3124,6 +3175,7 @@ def strip_horeca_and_clean(html: str, is_standalone_dashboard: bool = False) -> 
       else reportProductFilter.add(k);
       updateReportProdButtonLabel();
       renderReportProdList();
+      if (typeof syncReportFiltersToMap === "function") syncReportFiltersToMap();
       refreshReportPreview();
     }
 
@@ -3131,6 +3183,7 @@ def strip_horeca_and_clean(html: str, is_standalone_dashboard: bool = False) -> 
       reportProductFilter.clear();
       updateReportProdButtonLabel();
       renderReportProdList();
+      if (typeof syncReportFiltersToMap === "function") syncReportFiltersToMap();
       refreshReportPreview();
     }
 
@@ -3138,6 +3191,7 @@ def strip_horeca_and_clean(html: str, is_standalone_dashboard: bool = False) -> 
       reportProductFilter.clear();
       updateReportProdButtonLabel();
       renderReportProdList();
+      if (typeof syncReportFiltersToMap === "function") syncReportFiltersToMap();
       refreshReportPreview();
     }
 
