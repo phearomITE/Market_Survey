@@ -3047,18 +3047,8 @@
           if (c.ownMove > c.compMove) { ownClr = "#0b8043"; compClr = "#e53935"; }
           else if (c.ownMove < c.compMove) { ownClr = "#e53935"; compClr = "#0b8043"; }
         }
-        const isEditingWin = (_editingCompWinIdx === cIdx);
-        const winCell = isEditingWin
-          ? `<span class="inline-flex items-center gap-1">
-               <input id="comp-win-inp-${cIdx}" type="number" min="0" value="${c.win}" placeholder="Auto"
-                 class="w-14 px-1.5 py-0.5 text-[11px] font-bold border border-emerald-400 rounded text-center bg-white text-slate-900" />
-               <button type="button" onclick="saveInlineEditCompWin(${cIdx})" class="px-1.5 py-0.5 rounded bg-[#006837] text-white text-[10px] font-bold cursor-pointer">✓</button>
-             </span>`
-          : `<span>${c.win}</span>
-             <span class="inline-flex items-center gap-1 ml-1.5 align-middle">
-               <button type="button" onclick="startInlineEditCompWin(${cIdx})" title="Edit Count (leave blank for Auto)" class="px-1 py-0.5 rounded bg-slate-100 hover:bg-emerald-100 text-[10px] cursor-pointer">✏️</button>
-               <button type="button" onclick="deleteCustomCompRow(${cIdx})" title="Delete Row" class="px-1 py-0.5 rounded bg-slate-100 hover:bg-rose-100 text-[10px] cursor-pointer">🗑️</button>
-             </span>`;
+        const winCell = `<span>${c.win}</span>
+             <button type="button" onclick="deleteCustomCompRow(${cIdx})" title="Delete Row" class="ml-2 px-1.5 py-0.5 rounded bg-slate-100 hover:bg-rose-100 text-[10px] cursor-pointer align-middle">🗑️</button>`;
         return `
           <tr class="border-b border-slate-100 text-[11px] hover:bg-emerald-50/40">
             <td class="py-1.5 px-2 font-semibold text-slate-800">${escapeAttr(c.own)}</td>
@@ -7036,16 +7026,16 @@
       }
       if (!isFinite(minLon)) { minLon = 104.7; maxLon = 105.0; minLat = 11.4; maxLat = 11.8; }
 
-      // Reserve left ~56% for the auto-fitted territory map, right ~44% for Top 3 Callout Notes (clean, zero overlap!)
-      const mapAreaW = W * 0.56;
-      const padX = Math.max(28, W * 0.035);
-      const padY = Math.max(24, H * 0.075);
-      const fitW = Math.max(120, mapAreaW - padX * 2);
-      const fitH = Math.max(120, H - padY * 2 - 22);
+      // Reserve left ~60% for a BIG, clear territory map, right ~38% for crisp compact Top 3 Callout Cards (short arrows!)
+      const mapAreaW = W * 0.60;
+      const padX = Math.max(20, W * 0.025);
+      const padY = Math.max(16, H * 0.055);
+      const fitW = Math.max(160, mapAreaW - padX * 2);
+      const fitH = Math.max(150, H - padY * 2 - 20);
 
-      // Compute exact Mercator zoom so territory fits tightly inside [fitW x fitH]
-      let z = 11;
-      for (let testZ = 14.5; testZ >= 6.5; testZ -= 0.15) {
+      // Compute exact Mercator zoom so territory fills the canvas cleanly and is super easy to read!
+      let z = 11.5;
+      for (let testZ = 15.2; testZ >= 6.5; testZ -= 0.1) {
         const spanX = Math.abs(lonToWorldX(maxLon, testZ) - lonToWorldX(minLon, testZ));
         const spanY = Math.abs(latToWorldY(minLat, testZ) - latToWorldY(maxLat, testZ));
         if (spanX <= fitW && spanY <= fitH) { z = testZ; break; }
@@ -7240,13 +7230,13 @@
           return { rc, ax, ay };
         }).sort((a, b) => a.ay - b.ay);
 
-        const cardW = Math.min(W * 0.39, 430 * sf);
+        const cardW = Math.min(W * 0.34, 385 * sf);
         const cardX = W - cardW - 18 * sf;
         const slotGap = 10 * sf;
-        const availH = H - 28 * sf;
-        const cardH = Math.min(114 * sf, (availH - slotGap * (items.length - 1)) / items.length);
+        const availH = H - 24 * sf;
+        const cardH = Math.min(126 * sf, (availH - slotGap * (items.length - 1)) / items.length);
         const totalStackH = items.length * cardH + (items.length - 1) * slotGap;
-        const startY = Math.max(14 * sf, (H - totalStackH) / 2);
+        const startY = Math.max(12 * sf, (H - totalStackH) / 2);
 
         items.forEach(({ rc, ax, ay }, idx) => {
           const s = rc.stats;
@@ -7316,9 +7306,9 @@
           const metaTxt = `${s.province} • ${s.district} • ${s.count} Out.`;
           ctx.fillText(metaTxt.length > 44 ? metaTxt.slice(0, 43) + "…" : metaTxt, cardX + 12 * sf, cardY + 38 * sf);
 
-          const prods = s.prodLines.slice(0, 2);
+          const prods = s.prodLines.slice(0, 3);
           prods.forEach((pl, pi) => {
-            const py = cardY + 58 * sf + pi * (19 * sf);
+            const py = cardY + 56 * sf + pi * (18 * sf);
             if (py > cardY + cardH - 6 * sf) return;
             ctx.fillStyle = "#f8fafc";
             ctx.font = `700 ${Math.round(10 * sf)}px Inter, system-ui, sans-serif`;

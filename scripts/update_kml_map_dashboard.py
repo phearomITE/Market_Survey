@@ -2391,16 +2391,16 @@ NEW_MAP_DASHBOARD_JS_TEMPLATE = r"""    // ==================== VIEW 4: EXECUTIV
       }
       if (!isFinite(minLon)) { minLon = 104.7; maxLon = 105.0; minLat = 11.4; maxLat = 11.8; }
 
-      // Reserve left ~56% for the auto-fitted territory map, right ~44% for Top 3 Callout Notes (clean, zero overlap!)
-      const mapAreaW = W * 0.56;
-      const padX = Math.max(28, W * 0.035);
-      const padY = Math.max(24, H * 0.075);
-      const fitW = Math.max(120, mapAreaW - padX * 2);
-      const fitH = Math.max(120, H - padY * 2 - 22);
+      // Reserve left ~60% for a BIG, clear territory map, right ~38% for crisp compact Top 3 Callout Cards (short arrows!)
+      const mapAreaW = W * 0.60;
+      const padX = Math.max(20, W * 0.025);
+      const padY = Math.max(16, H * 0.055);
+      const fitW = Math.max(160, mapAreaW - padX * 2);
+      const fitH = Math.max(150, H - padY * 2 - 20);
 
-      // Compute exact Mercator zoom so territory fits tightly inside [fitW x fitH]
-      let z = 11;
-      for (let testZ = 14.5; testZ >= 6.5; testZ -= 0.15) {
+      // Compute exact Mercator zoom so territory fills the canvas cleanly and is super easy to read!
+      let z = 11.5;
+      for (let testZ = 15.2; testZ >= 6.5; testZ -= 0.1) {
         const spanX = Math.abs(lonToWorldX(maxLon, testZ) - lonToWorldX(minLon, testZ));
         const spanY = Math.abs(latToWorldY(minLat, testZ) - latToWorldY(maxLat, testZ));
         if (spanX <= fitW && spanY <= fitH) { z = testZ; break; }
@@ -2595,13 +2595,13 @@ NEW_MAP_DASHBOARD_JS_TEMPLATE = r"""    // ==================== VIEW 4: EXECUTIV
           return { rc, ax, ay };
         }).sort((a, b) => a.ay - b.ay);
 
-        const cardW = Math.min(W * 0.39, 430 * sf);
+        const cardW = Math.min(W * 0.34, 385 * sf);
         const cardX = W - cardW - 18 * sf;
         const slotGap = 10 * sf;
-        const availH = H - 28 * sf;
-        const cardH = Math.min(114 * sf, (availH - slotGap * (items.length - 1)) / items.length);
+        const availH = H - 24 * sf;
+        const cardH = Math.min(126 * sf, (availH - slotGap * (items.length - 1)) / items.length);
         const totalStackH = items.length * cardH + (items.length - 1) * slotGap;
-        const startY = Math.max(14 * sf, (H - totalStackH) / 2);
+        const startY = Math.max(12 * sf, (H - totalStackH) / 2);
 
         items.forEach(({ rc, ax, ay }, idx) => {
           const s = rc.stats;
@@ -2671,9 +2671,9 @@ NEW_MAP_DASHBOARD_JS_TEMPLATE = r"""    // ==================== VIEW 4: EXECUTIV
           const metaTxt = `${s.province} • ${s.district} • ${s.count} Out.`;
           ctx.fillText(metaTxt.length > 44 ? metaTxt.slice(0, 43) + "…" : metaTxt, cardX + 12 * sf, cardY + 38 * sf);
 
-          const prods = s.prodLines.slice(0, 2);
+          const prods = s.prodLines.slice(0, 3);
           prods.forEach((pl, pi) => {
-            const py = cardY + 58 * sf + pi * (19 * sf);
+            const py = cardY + 56 * sf + pi * (18 * sf);
             if (py > cardY + cardH - 6 * sf) return;
             ctx.fillStyle = "#f8fafc";
             ctx.font = `700 ${Math.round(10 * sf)}px Inter, system-ui, sans-serif`;

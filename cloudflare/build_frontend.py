@@ -940,18 +940,8 @@ def build() -> None:
           if (c.ownMove > c.compMove) { ownClr = "#0b8043"; compClr = "#e53935"; }
           else if (c.ownMove < c.compMove) { ownClr = "#e53935"; compClr = "#0b8043"; }
         }
-        const isEditingWin = (_editingCompWinIdx === cIdx);
-        const winCell = isEditingWin
-          ? `<span class="inline-flex items-center gap-1">
-               <input id="comp-win-inp-${cIdx}" type="number" min="0" value="${c.win}" placeholder="Auto"
-                 class="w-14 px-1.5 py-0.5 text-[11px] font-bold border border-emerald-400 rounded text-center bg-white text-slate-900" />
-               <button type="button" onclick="saveInlineEditCompWin(${cIdx})" class="px-1.5 py-0.5 rounded bg-[#006837] text-white text-[10px] font-bold cursor-pointer">✓</button>
-             </span>`
-          : `<span>${c.win}</span>
-             <span class="inline-flex items-center gap-1 ml-1.5 align-middle">
-               <button type="button" onclick="startInlineEditCompWin(${cIdx})" title="Edit Count (leave blank for Auto)" class="px-1 py-0.5 rounded bg-slate-100 hover:bg-emerald-100 text-[10px] cursor-pointer">✏️</button>
-               <button type="button" onclick="deleteCustomCompRow(${cIdx})" title="Delete Row" class="px-1 py-0.5 rounded bg-slate-100 hover:bg-rose-100 text-[10px] cursor-pointer">🗑️</button>
-             </span>`;
+        const winCell = `<span>${c.win}</span>
+             <button type="button" onclick="deleteCustomCompRow(${cIdx})" title="Delete Row" class="ml-2 px-1.5 py-0.5 rounded bg-slate-100 hover:bg-rose-100 text-[10px] cursor-pointer align-middle">🗑️</button>`;
         return `
           <tr class="border-b border-slate-100 text-[11px] hover:bg-emerald-50/40">
             <td class="py-1.5 px-2 font-semibold text-slate-800">${escapeAttr(c.own)}</td>
@@ -968,13 +958,10 @@ def build() -> None:
         '<div class="text-xs font-bold text-[#0d6832] mb-2 text-center">CMFB vs Competitor Product Movement</div>',
         '''<div class="flex items-center justify-between gap-2 mb-2 relative" id="comp-picker-root">
               <span class="text-xs font-bold text-[#0d6832]">CMFB vs Competitor Product Movement</span>
-              <div class="flex items-center gap-1">
-                <button type="button" onclick="toggleCompPickerPopover(event)" class="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-[#006837] border border-emerald-200 text-[10px] font-bold cursor-pointer flex items-center gap-1">
-                  <span>+ Select Own Products</span>
-                  <span>▾</span>
-                </button>
-                <button type="button" onclick="resetCustomCompRows()" title="Reset to default 4 products" class="px-1.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 text-[10px] font-bold cursor-pointer">↺</button>
-              </div>
+              <button type="button" onclick="toggleCompPickerPopover(event)" class="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-[#006837] border border-emerald-200 text-[10px] font-bold cursor-pointer flex items-center gap-1">
+                <span>⚙️ Filter Own Products</span>
+                <span>▾</span>
+              </button>
               <div id="comp-picker-pop" class="hidden absolute right-0 top-full mt-1 w-64 bg-white rounded-2xl border border-slate-200 shadow-2xl p-2.5 z-50 text-left">
                 <input type="text" id="comp-picker-search" oninput="renderCompPickerList()" placeholder="Search CMFB Own product..."
                   class="w-full rounded-lg bg-slate-50 border border-slate-200 px-2.5 py-1.5 text-[11px] mb-2 focus:outline-none focus:border-emerald-500 text-slate-800" />
