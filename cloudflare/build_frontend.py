@@ -887,8 +887,8 @@ def build() -> None:
 
 """
     html = html.replace(
-        '          <section class="tma-card rounded-2xl p-4 sm:p-5 spring-in stagger-2">',
-        NCP_SECTION_HTML + '          <section class="tma-card rounded-2xl p-4 sm:p-5 spring-in stagger-2">',
+        '<section class="tma-card rounded-2xl p-4 sm:p-5 spring-in stagger-2">',
+        NCP_SECTION_HTML + '            <section class="tma-card rounded-2xl p-4 sm:p-5 spring-in stagger-2">',
         1,
     )
 
