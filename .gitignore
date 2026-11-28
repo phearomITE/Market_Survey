@@ -9,11 +9,10 @@ venv/
 exports/*
 !exports/.gitkeep
 *.log
+*.bak
+.~
 .DS_Store
 .idea/
 .vscode/
-
-# Ignore documentation and version-note files
-*.md
-*.txt
-!requirements*.txt
+Market_Survey_Git/
+Market_Survey_Ready/
