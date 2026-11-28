@@ -2655,8 +2655,8 @@ def strip_horeca_and_clean(html: str, is_standalone_dashboard: bool = False) -> 
             'if (!b1) return;\n      b1.style.backgroundColor = "var(--tma-accent-soft)";\n      b1.style.borderColor = "var(--tma-accent)";\n      b1.style.color = "var(--tma-accent)";\n      if (w1) w1.classList.remove("hidden");\n      if (w2) w2.classList.add("hidden");\n      if (fbar) fbar.classList.add("hidden");\n      if (!b2) return;',
         )
         html = html.replace(
-            '<span>Sheet 1: Market Improvement Report</span>',
             '<span>Sheet 1: Market Improvement Report + Map</span>',
+            '<span>Sheet 1: Market Improvement Report</span>',
         )
         html = html.replace(
             'Excel (.xlsx) &amp; PNG export for Market Improvement Report',
