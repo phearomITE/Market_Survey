@@ -3156,7 +3156,18 @@
 
           <!-- CMFB vs Competitor Product Movement -->
           <div class="border border-[#0d6832]/30 rounded-xl p-3 bg-[#f7fbf9]">
-            <div class="text-xs font-bold text-[#0d6832] text-center mb-2">CMFB vs Competitor Product Movement</div>
+            <div class="flex items-center justify-between gap-2 mb-2 relative" id="comp-picker-root">
+              <span class="text-xs font-bold text-[#0d6832]">CMFB vs Competitor Product Movement</span>
+              <button type="button" onclick="toggleCompPickerPopover(event)" class="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-[#006837] border border-emerald-200 text-[10px] font-bold cursor-pointer flex items-center gap-1">
+                <span>⚙️ Filter Own Products</span>
+                <span>▾</span>
+              </button>
+              <div id="comp-picker-pop" class="hidden absolute right-0 top-full mt-1 w-64 bg-white rounded-2xl border border-slate-200 shadow-2xl p-2.5 z-50 text-left">
+                <input type="text" id="comp-picker-search" oninput="renderCompPickerList()" placeholder="Search CMFB Own product..."
+                  class="w-full rounded-lg bg-slate-50 border border-slate-200 px-2.5 py-1.5 text-[11px] mb-2 focus:outline-none focus:border-emerald-500 text-slate-800" />
+                <div id="comp-picker-list" class="max-h-56 overflow-y-auto space-y-0.5 pr-0.5"></div>
+              </div>
+            </div>
             <div class="rounded-lg overflow-hidden border border-slate-200 bg-white">
               <table class="w-full border-collapse">
                 <thead>

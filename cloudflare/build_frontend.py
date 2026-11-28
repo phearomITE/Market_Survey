@@ -957,7 +957,7 @@ def build() -> None:
       }).join("");""",
     )
     html = html.replace(
-        '<div class="text-xs font-bold text-[#0d6832] mb-2 text-center">CMFB vs Competitor Product Movement</div>',
+        '<div class="text-xs font-bold text-[#0d6832] text-center mb-2">CMFB vs Competitor Product Movement</div>',
         '''<div class="flex items-center justify-between gap-2 mb-2 relative" id="comp-picker-root">
               <span class="text-xs font-bold text-[#0d6832]">CMFB vs Competitor Product Movement</span>
               <button type="button" onclick="toggleCompPickerPopover(event)" class="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-[#006837] border border-emerald-200 text-[10px] font-bold cursor-pointer flex items-center gap-1">
