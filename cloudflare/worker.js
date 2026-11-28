@@ -3,6 +3,27 @@
 // All other users see ONLY: New Survey + Submission History
 
 const ADMIN_TELEGRAM_IDS = new Set([5400514256]);
+const MINI_APP_URL = "https://cmfb-market-survey.cmfb-survey.workers.dev";
+
+async function sendTelegramMessage(botToken, chatId, text, replyMarkup = null) {
+  if (!botToken || !chatId) return;
+  const payload = {
+    chat_id: chatId,
+    text,
+    parse_mode: "HTML",
+    disable_web_page_preview: true,
+  };
+  if (replyMarkup) payload.reply_markup = replyMarkup;
+  try {
+    await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+  } catch (err) {
+    console.error(JSON.stringify({ event: "tg_send_error", message: err?.message || String(err) }));
+  }
+}
 
 function jsonResponse(data, status = 200, extraHeaders = {}) {
   return new Response(JSON.stringify(data), {
@@ -110,6 +131,44 @@ export default {
     }
 
     try {
+      // 0. Telegram Bot Webhook (replaces ngrok / Railway polling 100% on Cloudflare Edge!)
+      if (path === "/api/telegram/webhook" && request.method === "POST") {
+        const update = await request.json().catch(() => ({}));
+        const msg = update.message || update.edited_message;
+        if (msg && msg.chat && msg.chat.id) {
+          const chatId = msg.chat.id;
+          const fromId = Number(msg.from?.id || 0);
+          const isAdmin = ADMIN_TELEGRAM_IDS.has(fromId);
+          const txt = String(msg.text || "").trim();
+          const cmd = txt.split(/\s+/)[0].toLowerCase().split("@")[0];
+
+          if (cmd === "/stats" && isAdmin) {
+            const totRow = await env.DB.prepare("SELECT COUNT(*) AS cnt, MAX(report_date) AS latest FROM submissions").first();
+            const topDealers = await env.DB.prepare(
+              "SELECT region || '-' || dealer AS rd, COUNT(*) AS cnt FROM submissions WHERE report_date = ? GROUP BY region, dealer ORDER BY cnt DESC LIMIT 6"
+            ).bind(totRow?.latest || "2026-11-28").all();
+            const lines = (topDealers.results || []).map((r, i) => `${i + 1}. <b>${r.rd}</b>: ${r.cnt} outlets`).join("\n");
+            const summary =
+              `📊 <b>CMFB Market Survey — Cloudflare D1 Live Stats</b>\n` +
+              `• Total GT Submissions: <b>${totRow?.cnt || 0}</b>\n` +
+              `• Latest Survey Date: <b>${totRow?.latest || "—"}</b>\n\n` +
+              `<b>Top Active Dealers (${totRow?.latest || "latest"}):</b>\n${lines || "No rows yet"}`;
+            ctx.waitUntil(sendTelegramMessage(env.TELEGRAM_BOT_TOKEN, chatId, summary, {
+              inline_keyboard: [[{ text: "📊 Open Admin Report & Map", web_app: { url: MINI_APP_URL } }]],
+            }));
+          } else if (cmd === "/start" || cmd === "/survey" || cmd === "/menu" || cmd === "/help") {
+            const greeting = isAdmin
+              ? `🛡️ <b>CMFB Market Survey — Admin Access (ID: ${fromId})</b>\n\nYou have full access to:\n• ⊕ New Survey\n• 🕒 Submission History\n• 📊 Generate Report (Sheet 1 + Map)\n• 🗺️ Map Dashboard\n\nTap below to launch:`
+              : `📋 <b>CMFB Market Survey (General Trade)</b>\n\nសូមចុចប៊ូតុងខាងក្រោមដើម្បីបើកទម្រង់ស្ទង់មតិ (New Survey) និងមើលប្រវត្តិ (Submission History)៖`;
+            const btnLabel = isAdmin ? "🛡️ Open CMFB Admin Platform" : "📋 Open CMFB Market Survey";
+            ctx.waitUntil(sendTelegramMessage(env.TELEGRAM_BOT_TOKEN, chatId, greeting, {
+              inline_keyboard: [[{ text: btnLabel, web_app: { url: MINI_APP_URL } }]],
+            }));
+          }
+        }
+        return jsonResponse({ ok: true });
+      }
+
       // 1. Health Check
       if (path === "/api/health" && request.method === "GET") {
         const cntRow = await env.DB.prepare("SELECT COUNT(*) AS cnt, MAX(report_date) AS latest_date FROM submissions").first();
@@ -383,6 +442,15 @@ export default {
         ).run();
 
         console.log(JSON.stringify({ event: "submission_saved", id, region, dealer, outletType, uid }));
+        if (env.TELEGRAM_BOT_TOKEN) {
+          const alertText =
+            `✅ <b>New GT Survey Submitted</b>\n` +
+            `• <b>${region}-${dealer}</b> | ${outletName} (${outletType})\n` +
+            `• Date: <b>${reportDate}</b>` +
+            (Number.isFinite(lat) && Number.isFinite(lon) ? `\n• GPS: <code>${lat.toFixed(5)}, ${lon.toFixed(5)}</code>` : "") +
+            (uname ? `\n• By: @${uname} (${uid})` : (uid ? `\n• By ID: ${uid}` : ""));
+          ctx.waitUntil(sendTelegramMessage(env.TELEGRAM_BOT_TOKEN, 5400514256, alertText));
+        }
         return jsonResponse({ ok: true, id, report_date: reportDate, synced: true }, 201);
       }
 
