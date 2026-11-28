@@ -7468,17 +7468,9 @@
         if (me && me.userId) {
           updateTelegramUserBadge(me);
           if (me.isAdmin) {
-            if (window.Telegram && window.Telegram.WebApp) { try { window.Telegram.WebApp.ready(); window.Telegram.WebApp.expand(); } catch (_) {} }
-      updateTelegramUserBadge();
-      applyRoleAccessUI();
-      verifyTelegramUserWithServer();
-      syncHistoryFromCloudflareD1();
-      if (isCurrentUserAdmin()) {
-        ensureCloudflareAdminDataLoaded().then(() => {
-          if (activeTab === 'map') initMapDashboardTab();
-          if (activeTab === 'report') initReportTab();
-        });
-      }
+            window._cfServerVerifiedAdmin = true;
+            if (typeof applyRoleAccessUI === "function") applyRoleAccessUI();
+            if (activeTab === "new" || activeTab === "history") switchTab("map");
             ensureCloudflareAdminDataLoaded().then(() => {
               if (activeTab === "map") initMapDashboardTab();
               if (activeTab === "report") initReportTab();
@@ -7503,28 +7495,17 @@
     let _previewAsAdmin = false;
 
     function isCurrentUserAdmin() {
-      const tgUser = window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initDataUnsafe && window.Telegram.WebApp.initDataUnsafe.user;
-      if (tgUser && tgUser.id) {
-        return ADMIN_TELEGRAM_IDS.has(Number(tgUser.id));
-      }
-      const qAdmin = new URLSearchParams(window.location.search).get("role");
-      if (qAdmin === "user") return false;
-      return _previewAsAdmin;
+      if (window._cfServerVerifiedAdmin) return true;
+      const uid = getCurrentTelegramUserId();
+      if (ADMIN_TELEGRAM_IDS.has(uid)) return true;
+      const u = getCurrentTelegramUserObj();
+      if (u && String(u.username || "").toLowerCase() === "phearom6996") return true;
+      return false;
     }
 
     function togglePreviewRole() {
       _previewAsAdmin = !_previewAsAdmin;
-      if (window.Telegram && window.Telegram.WebApp) { try { window.Telegram.WebApp.ready(); window.Telegram.WebApp.expand(); } catch (_) {} }
-      updateTelegramUserBadge();
       applyRoleAccessUI();
-      verifyTelegramUserWithServer();
-      syncHistoryFromCloudflareD1();
-      if (isCurrentUserAdmin()) {
-        ensureCloudflareAdminDataLoaded().then(() => {
-          if (activeTab === 'map') initMapDashboardTab();
-          if (activeTab === 'report') initReportTab();
-        });
-      }
       if (!_previewAsAdmin && (activeTab === "report" || activeTab === "map")) {
         switchTab("new");
       }
@@ -7564,6 +7545,17 @@
     }
 
     window.addEventListener("DOMContentLoaded", () => {
+      if (window.Telegram && window.Telegram.WebApp) { try { window.Telegram.WebApp.ready(); window.Telegram.WebApp.expand(); } catch (_) {} }
+      updateTelegramUserBadge();
+      applyRoleAccessUI();
+      verifyTelegramUserWithServer();
+      syncHistoryFromCloudflareD1();
+      if (isCurrentUserAdmin()) {
+        ensureCloudflareAdminDataLoaded().then(() => {
+          if (activeTab === 'map') initMapDashboardTab();
+          if (activeTab === 'report') initReportTab();
+        });
+      }
       state = createEmptyState();
       document.getElementById("report_date").value = state.report_date;
       loadHistory(); // auto-prune older weeks immediately on boot
