@@ -886,10 +886,11 @@ def build() -> None:
           </section>
 
 """
-    html = html.replace(
-        '<section class="tma-card rounded-2xl p-4 sm:p-5 spring-in stagger-2">',
-        NCP_SECTION_HTML + '            <section class="tma-card rounded-2xl p-4 sm:p-5 spring-in stagger-2">',
-        1,
+    html = re.sub(
+        r'(<section[^>]*stagger-2">\s*<div class="flex items-start justify-between gap-3 pb-3\.5 mb-3 border-b")',
+        lambda m: NCP_SECTION_HTML + "          " + m.group(1),
+        html,
+        count=1,
     )
 
     # Hook renderNcpStockCards, validateNcpStockCards, payload merge, and resetForm
