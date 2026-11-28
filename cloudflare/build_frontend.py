@@ -232,18 +232,28 @@ REDESIGNED_UI_CSS = """    /* ==================== EXECUTIVE REDESIGNED UI (CLEA
       padding-bottom: env(safe-area-inset-bottom, 20px);
       font-feature-settings: "cv02", "cv03", "cv04", "cv11";
     }
-    /* Crisp Executive Light Theme (Default — cohesive with White Report & Map!) */
+    /* Instant zero-lag theme swap (disables 600-node CSS transition storm on Android/iOS!) */
+    html.cmfb-no-trans, html.cmfb-no-trans *, html.cmfb-no-trans *::before, html.cmfb-no-trans *::after {
+      transition: none !important;
+      animation: none !important;
+    }
     [data-theme="light"] {
+      color-scheme: light;
       --tma-bg: #f1f5f9;
-      --tma-header: rgba(255, 255, 255, 0.92);
+      --tma-header: rgba(255, 255, 255, 0.94);
       --tma-card: #ffffff;
       --tma-card-alt: #f8fafc;
+      --tma-input: #f8fafc;
+      --tma-input-hover: #f1f5f9;
       --tma-border: #e2e8f0;
       --tma-border-strong: #cbd5e1;
       --tma-text: #0f172a;
       --tma-muted: #64748b;
       --tma-accent: #006837;
       --tma-accent-soft: #ecfdf5;
+    }
+    [data-theme="dark"] {
+      color-scheme: dark;
     }
     header {
       backdrop-filter: blur(18px) saturate(160%);
@@ -315,8 +325,44 @@ REDESIGNED_UI_CSS = """    /* ==================== EXECUTIVE REDESIGNED UI (CLEA
 def build() -> None:
     html = SRC_HTML.read_text(encoding="utf-8")
 
-    # 0. Switch default theme to clean Executive Light Theme (user can still toggle Dark Mode anytime!)
+    # 0. Switch default theme to clean Executive Light Theme + sync theme icon + instant zero-lag toggleTheme + single Submit Survey button
     html = html.replace('<html lang="km" data-theme="dark">', '<html lang="km" data-theme="light">', 1)
+    html = html.replace('<span id="theme-icon">🌙</span>', '<span id="theme-icon">☀️</span>', 1)
+    html = html.replace(
+        """    function toggleTheme() {
+      const root = document.documentElement;
+      const current = root.getAttribute("data-theme") || "dark";
+      const next = current === "dark" ? "light" : "dark";
+      root.setAttribute("data-theme", next);
+      document.getElementById("theme-icon").textContent = next === "dark" ? "🌙" : "☀️";
+      haptic("light");
+    }""",
+        """    function toggleTheme() {
+      const root = document.documentElement;
+      const current = root.getAttribute("data-theme") || "light";
+      const next = current === "dark" ? "light" : "dark";
+      root.classList.add("cmfb-no-trans");
+      root.setAttribute("data-theme", next);
+      const ic = document.getElementById("theme-icon");
+      if (ic) ic.textContent = next === "dark" ? "🌙" : "☀️";
+      if (window.Telegram && window.Telegram.WebApp) {
+        try {
+          window.Telegram.WebApp.setHeaderColor(next === "dark" ? "#0f1219" : "#ffffff");
+          window.Telegram.WebApp.setBackgroundColor(next === "dark" ? "#090b10" : "#f1f5f9");
+        } catch (_) {}
+      }
+      requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove("cmfb-no-trans")));
+      haptic("light");
+    }""",
+        1,
+    )
+    # Remove duplicate native Telegram blue MainButton so ONLY ONE green Submit Survey button is shown!
+    html = html.replace("tg.MainButton.show()", "tg.MainButton.hide()")
+    html = html.replace("window.Telegram.WebApp.MainButton.show()", "window.Telegram.WebApp.MainButton.hide()")
+    html = html.replace(
+        "if (tg.MainButton) {",
+        "if (tg.MainButton) { try { tg.MainButton.hide(); } catch (_) {} ",
+    )
 
     # 1. Replace huge inlined JSON blobs with mutable empty placeholders (lazy-loaded via Cloudflare API for Admin)
     html = re.sub(

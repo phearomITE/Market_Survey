@@ -175,18 +175,28 @@
       padding-bottom: env(safe-area-inset-bottom, 20px);
       font-feature-settings: "cv02", "cv03", "cv04", "cv11";
     }
-    /* Crisp Executive Light Theme (Default — cohesive with White Report & Map!) */
+    /* Instant zero-lag theme swap (disables 600-node CSS transition storm on Android/iOS!) */
+    html.cmfb-no-trans, html.cmfb-no-trans *, html.cmfb-no-trans *::before, html.cmfb-no-trans *::after {
+      transition: none !important;
+      animation: none !important;
+    }
     [data-theme="light"] {
+      color-scheme: light;
       --tma-bg: #f1f5f9;
-      --tma-header: rgba(255, 255, 255, 0.92);
+      --tma-header: rgba(255, 255, 255, 0.94);
       --tma-card: #ffffff;
       --tma-card-alt: #f8fafc;
+      --tma-input: #f8fafc;
+      --tma-input-hover: #f1f5f9;
       --tma-border: #e2e8f0;
       --tma-border-strong: #cbd5e1;
       --tma-text: #0f172a;
       --tma-muted: #64748b;
       --tma-accent: #006837;
       --tma-accent-soft: #ecfdf5;
+    }
+    [data-theme="dark"] {
+      color-scheme: dark;
     }
     header {
       backdrop-filter: blur(18px) saturate(160%);
@@ -287,7 +297,7 @@
         <button type="button" id="btn-theme" onclick="toggleTheme()" title="Switch Dark / Light Theme"
           class="tap-spring p-1.5 sm:px-2.5 sm:py-1.5 rounded-full text-xs font-semibold border flex items-center gap-1 cursor-pointer"
           style="background-color: var(--tma-card); border-color: var(--tma-border); color: var(--tma-muted);">
-          <span id="theme-icon">🌙</span>
+          <span id="theme-icon">☀️</span>
         </button>
       </div>
     </div>
@@ -2318,10 +2328,19 @@
 
     function toggleTheme() {
       const root = document.documentElement;
-      const current = root.getAttribute("data-theme") || "dark";
+      const current = root.getAttribute("data-theme") || "light";
       const next = current === "dark" ? "light" : "dark";
+      root.classList.add("cmfb-no-trans");
       root.setAttribute("data-theme", next);
-      document.getElementById("theme-icon").textContent = next === "dark" ? "🌙" : "☀️";
+      const ic = document.getElementById("theme-icon");
+      if (ic) ic.textContent = next === "dark" ? "🌙" : "☀️";
+      if (window.Telegram && window.Telegram.WebApp) {
+        try {
+          window.Telegram.WebApp.setHeaderColor(next === "dark" ? "#0f1219" : "#ffffff");
+          window.Telegram.WebApp.setBackgroundColor(next === "dark" ? "#090b10" : "#f1f5f9");
+        } catch (_) {}
+      }
+      requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove("cmfb-no-trans")));
       haptic("light");
     }
 
@@ -2424,7 +2443,7 @@
           tg.expand();
           const u = tg.initDataUnsafe && tg.initDataUnsafe.user;
           if (typeof updateTelegramUserBadge === "function") updateTelegramUserBadge(u);
-          if (tg.MainButton) {
+          if (tg.MainButton) { try { tg.MainButton.hide(); } catch (_) {} 
             tg.MainButton.onClick(() => {
               if (activeTab === "new") submitSurvey();
             });
