@@ -586,6 +586,25 @@
       <!-- SECTION CARD [2]: PRODUCT CHECK BY TYPE -->
       <div id="section-2-wrap" class="accordion-wrap">
         <div class="accordion-inner">
+          <!-- 5 Required NCP Outlet Stock Cards (Above 2. PRODUCT CHECK BY TYPE) -->
+          <section id="ncp-stock-section" class="tma-card rounded-2xl p-4 sm:p-5 spring-in stagger-2 mb-4">
+            <div class="pb-3 mb-3 border-b" style="border-color: var(--tma-border);">
+              <h2 class="text-sm sm:text-base font-bold leading-snug" style="color: var(--tma-danger-text);">
+                PRODUCT CHECK BY TYPE / ផលិតផលតាមប្រភេទ
+              </h2>
+              <p class="text-[11px] mt-1 font-medium" style="color: var(--tma-text);">
+                Complete every product for the selected report type.
+              </p>
+              <p class="text-[11px] mt-0.5 italic" style="color: var(--tma-muted);">
+                GT keeps the existing product flow. For CB LITE NCP, WURKZ NCP, DAZZ NCP, EXPREZ Can NCP and IZE COLA 500ml NCP: select sale status first; Volume appears only for មានលក់ / លក់ដាច់.
+              </p>
+              <p class="text-xs font-bold mt-2" style="color: #0d6832;">
+                សូមបំពេញចំនួនស្តុកផលិតផលខាងក្រោមនេះដែលមានតាមម៉ូយ
+              </p>
+            </div>
+            <div id="ncp-stock-list" class="space-y-2.5"></div>
+          </section>
+
           <section class="tma-card rounded-2xl p-4 sm:p-5 spring-in stagger-2">
             <div class="flex items-start justify-between gap-3 pb-3.5 mb-3 border-b" style="border-color: var(--tma-border);">
               <div class="flex items-start gap-3">
@@ -1270,7 +1289,7 @@
       { cat: "BEVERAGE", scope: "GT", prefix: "comp", stem: "v_cola_350", label: "V Cola 350ml", profile: "move_only" },
       { cat: "BEVERAGE", scope: "GT", prefix: "fresh", stem: "ize_cola_pet_1500", label: "IZE COLA PET 1.5L All SKUs", profile: "move_only" },
       { cat: "BEVERAGE", scope: "GT", prefix: "fresh", stem: "ize_cola_500_ord", label: "IZE COLA 500ml", profile: "move_only" },
-      { cat: "BEVERAGE", scope: "GT", prefix: "comp", stem: "coca_650", label: "Coca 650ml", profile: "move_only", required: true },
+      { cat: "BEVERAGE", scope: "GT", prefix: "comp", stem: "coca_650", label: "Coca 650ml", profile: "move_only", required: false },
       { cat: "BEVERAGE", scope: "GT", prefix: "comp", stem: "coca_1500", label: "Coca 1.5L", profile: "move_only" },
       { cat: "BEVERAGE", scope: "GT", prefix: "comp", stem: "big_cola_3l", label: "Big Cola 3L", profile: "move_only" },
       { cat: "BEVERAGE", scope: "BOTH", prefix: "fresh", stem: "exprez_melon", label: "EXPREZ Melon", profile: "move_only" },
@@ -1622,6 +1641,7 @@
     function setCategoryFilter(cat) {
       catFilter = cat;
       updateCategoryButtons();
+      if (typeof renderNcpStockCards === 'function') renderNcpStockCards();
       renderProductList();
     }
 
@@ -1666,6 +1686,7 @@
       const container = document.getElementById("products-list");
       const visible = getVisibleProducts();
       updateCategoryButtons();
+      if (typeof renderNcpStockCards === 'function') renderNcpStockCards();
       updateSkuProgress();
 
       if (!visible.length) {
@@ -2046,9 +2067,10 @@
     }
 
     function submitSurvey() {
+      if (typeof validateNcpStockCards === 'function' && !validateNcpStockCards()) return;
       if (!validateSurvey()) return;
       const mode = isOnline ? "synced" : "queued_offline";
-      const payload = buildKoboPayload(mode);
+      const payload = { ...buildKoboPayload(mode), ...Object.fromEntries(Object.entries(ncpStockState || {}).filter(([k]) => !k.startsWith("_err"))) };
       const wasEdit = upsertSubmission(payload, "sub");
 
       try {
@@ -2436,6 +2458,7 @@
     function resetForm(notify) {
       editingId = null;
       state = createEmptyState();
+      if (typeof ncpStockState !== 'undefined') { ncpStockState = {}; if (typeof renderNcpStockCards === 'function') renderNcpStockCards(); }
       document.getElementById("region").value = "";
       document.getElementById("dealer").innerHTML = `<option value="">-- Select Region First --</option>`;
       document.getElementById("report_date").value = state.report_date;
@@ -3024,6 +3047,18 @@
           if (c.ownMove > c.compMove) { ownClr = "#0b8043"; compClr = "#e53935"; }
           else if (c.ownMove < c.compMove) { ownClr = "#e53935"; compClr = "#0b8043"; }
         }
+        const isEditingWin = (_editingCompWinIdx === cIdx);
+        const winCell = isEditingWin
+          ? `<span class="inline-flex items-center gap-1">
+               <input id="comp-win-inp-${cIdx}" type="number" min="0" value="${c.win}" placeholder="Auto"
+                 class="w-14 px-1.5 py-0.5 text-[11px] font-bold border border-emerald-400 rounded text-center bg-white text-slate-900" />
+               <button type="button" onclick="saveInlineEditCompWin(${cIdx})" class="px-1.5 py-0.5 rounded bg-[#006837] text-white text-[10px] font-bold cursor-pointer">✓</button>
+             </span>`
+          : `<span>${c.win}</span>
+             <span class="inline-flex items-center gap-1 ml-1.5 align-middle">
+               <button type="button" onclick="startInlineEditCompWin(${cIdx})" title="Edit Count (leave blank for Auto)" class="px-1 py-0.5 rounded bg-slate-100 hover:bg-emerald-100 text-[10px] cursor-pointer">✏️</button>
+               <button type="button" onclick="deleteCustomCompRow(${cIdx})" title="Delete Row" class="px-1 py-0.5 rounded bg-slate-100 hover:bg-rose-100 text-[10px] cursor-pointer">🗑️</button>
+             </span>`;
         return `
           <tr class="border-b border-slate-100 text-[11px] hover:bg-emerald-50/40">
             <td class="py-1.5 px-2 font-semibold text-slate-800">${escapeAttr(c.own)}</td>
@@ -3031,13 +3066,7 @@
               <span style="color:${ownClr}">${om}</span> <span class="text-slate-500">:</span> <span style="color:${compClr}">${cm}</span>
             </td>
             <td class="py-1.5 px-2 text-center font-medium text-slate-700">${escapeAttr(c.comp)}</td>
-            <td class="py-1.5 px-2 text-center font-bold text-slate-800">
-              <span>${c.win}</span>
-              <span class="inline-flex items-center gap-1 ml-2 align-middle">
-                <button type="button" onclick="editCustomCompRow(${cIdx})" title="Edit Own Product / Count" class="px-1 py-0.5 rounded bg-slate-100 hover:bg-emerald-100 text-[10px] cursor-pointer">✏️</button>
-                <button type="button" onclick="deleteCustomCompRow(${cIdx})" title="Delete Row" class="px-1 py-0.5 rounded bg-slate-100 hover:bg-rose-100 text-[10px] cursor-pointer">🗑️</button>
-              </span>
-            </td>
+            <td class="py-1.5 px-2 text-center font-bold text-slate-800">${winCell}</td>
           </tr>
         `;
       }).join("");
@@ -7521,45 +7550,84 @@
       return { ...data, comparisons };
     }
 
-    function addCustomCompRow() {
-      if (typeof ALL_CMFB_PRODUCTS === "undefined") return;
-      const cfg = loadCustomCompConfig();
-      const existing = new Set(cfg.map(c => c.own.toLowerCase()));
-      const nextProd = ALL_CMFB_PRODUCTS.find(p => !existing.has(p.cmfb.toLowerCase()));
-      const pick = prompt(
-        "Enter CMFB Own Product name to add:\n" + ALL_CMFB_PRODUCTS.map((p, i) => `${i + 1}. ${p.cmfb}`).join("\n"),
-        nextProd ? nextProd.cmfb : "DAZZ"
-      );
-      if (!pick) return;
-      const trimmed = pick.trim();
-      const byNum = Number(trimmed);
-      let chosenName = trimmed;
-      if (Number.isInteger(byNum) && byNum >= 1 && byNum <= ALL_CMFB_PRODUCTS.length) {
-        chosenName = ALL_CMFB_PRODUCTS[byNum - 1].cmfb;
-      } else {
-        const match = ALL_CMFB_PRODUCTS.find(p => p.cmfb.toLowerCase() === trimmed.toLowerCase());
-        if (match) chosenName = match.cmfb;
+    function toggleCompPickerPopover(evt) {
+      if (evt) evt.stopPropagation();
+      const pop = document.getElementById("comp-picker-pop");
+      if (!pop) return;
+      const willOpen = pop.classList.contains("hidden");
+      if (willOpen) { renderCompPickerList(); pop.classList.remove("hidden"); }
+      else pop.classList.add("hidden");
+    }
+
+    document.addEventListener("click", (e) => {
+      if (!e.target.closest("#comp-picker-root")) {
+        const pop = document.getElementById("comp-picker-pop");
+        if (pop) pop.classList.add("hidden");
       }
-      cfg.push({ own: chosenName, customWin: null });
+    });
+
+    function renderCompPickerList() {
+      const host = document.getElementById("comp-picker-list");
+      if (!host || typeof ALL_CMFB_PRODUCTS === "undefined") return;
+      const q = (document.getElementById("comp-picker-search")?.value || "").trim().toLowerCase();
+      const cfg = loadCustomCompConfig();
+      const selected = new Set(cfg.map(c => String(c.own || "").toLowerCase()));
+      const list = ALL_CMFB_PRODUCTS.filter(p => !q || p.cmfb.toLowerCase().includes(q) || p.cat.toLowerCase().includes(q));
+      if (!list.length) {
+        host.innerHTML = `<div class="py-3 text-center text-[11px] text-slate-400">No products match</div>`;
+        return;
+      }
+      host.innerHTML = list.map(p => {
+        const checked = selected.has(p.cmfb.toLowerCase());
+        const safeName = p.cmfb.replace(/'/g, "\\'");
+        return `
+          <label class="flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg text-[11px] cursor-pointer transition-colors ${checked ? "bg-emerald-50 text-[#006837] font-bold" : "text-slate-700 hover:bg-slate-50"}">
+            <span class="flex items-center gap-2 min-w-0">
+              <input type="checkbox" ${checked ? "checked" : ""} onchange="toggleCompOwnProduct('${safeName}')"
+                class="accent-emerald-600 rounded w-3.5 h-3.5 cursor-pointer shrink-0" />
+              <span class="truncate">${p.cmfb}</span>
+            </span>
+            <span class="text-[9px] font-bold text-slate-400 shrink-0">${p.cat}</span>
+          </label>`;
+      }).join("");
+    }
+
+    function toggleCompOwnProduct(prodName) {
+      const cfg = loadCustomCompConfig();
+      const low = String(prodName || "").toLowerCase();
+      const idx = cfg.findIndex(c => String(c.own || "").toLowerCase() === low);
+      if (idx >= 0) {
+        if (cfg.length <= 1) {
+          if (typeof showToast === "function") showToast("Keep at least 1 product row", "info");
+          renderCompPickerList();
+          return;
+        }
+        cfg.splice(idx, 1);
+      } else {
+        cfg.push({ own: prodName, customWin: null });
+      }
       saveCustomCompConfig(cfg);
+      refreshReportPreview();
+      // Keep popover open smoothly after refresh
+      const pop = document.getElementById("comp-picker-pop");
+      if (pop) { renderCompPickerList(); pop.classList.remove("hidden"); }
+    }
+
+    let _editingCompWinIdx = -1;
+    function startInlineEditCompWin(idx) {
+      _editingCompWinIdx = (_editingCompWinIdx === idx) ? -1 : idx;
       refreshReportPreview();
     }
 
-    function editCustomCompRow(idx) {
+    function saveInlineEditCompWin(idx) {
+      const inp = document.getElementById("comp-win-inp-" + idx);
+      if (!inp) return;
       const cfg = loadCustomCompConfig();
       if (!cfg[idx]) return;
-      const cur = cfg[idx];
-      const newOwn = prompt("Edit Own Product name (or number 1-18):", cur.own);
-      if (newOwn === null) return;
-      let chosenName = newOwn.trim() || cur.own;
-      const byNum = Number(chosenName);
-      if (typeof ALL_CMFB_PRODUCTS !== "undefined" && Number.isInteger(byNum) && byNum >= 1 && byNum <= ALL_CMFB_PRODUCTS.length) {
-        chosenName = ALL_CMFB_PRODUCTS[byNum - 1].cmfb;
-      }
-      const newWin = prompt("Edit Outlet* Competitor Win count (leave blank for Auto from real data):", cur.customWin !== null && cur.customWin !== undefined ? String(cur.customWin) : "");
-      if (newWin === null) return;
-      cfg[idx] = { own: chosenName, customWin: newWin.trim() === "" ? null : Number(newWin.trim()) };
+      const v = inp.value.trim();
+      cfg[idx].customWin = (v === "" || isNaN(Number(v))) ? null : Number(v);
       saveCustomCompConfig(cfg);
+      _editingCompWinIdx = -1;
       refreshReportPreview();
     }
 
@@ -7571,12 +7639,109 @@
       }
       cfg.splice(idx, 1);
       saveCustomCompConfig(cfg);
+      _editingCompWinIdx = -1;
       refreshReportPreview();
     }
 
     function resetCustomCompRows() {
       localStorage.removeItem(COMP_STORAGE_KEY);
+      _editingCompWinIdx = -1;
       refreshReportPreview();
+    }
+
+    // ==================== 5 REQUIRED NCP OUTLET STOCK CARDS (ABOVE SECTION 2) ====================
+    const NCP_STOCK_ITEMS = [
+      { key: "cb_lite_ncp", label: "CB LITE NCP" },
+      { key: "wurkz_ncp", label: "WURKZ NCP" },
+      { key: "dazz_ncp", label: "DAZZ NCP" },
+      { key: "exprez_can_ncp", label: "EXPREZ Can NCP" },
+      { key: "ize_cola_500_ncp", label: "IZE COLA 500ml NCP" },
+    ];
+    let ncpStockState = {};
+
+    function renderNcpStockCards() {
+      const host = document.getElementById("ncp-stock-list");
+      if (!host) return;
+      const opts = [
+        { val: "no_sale", label: "អត់មានលក់" },
+        { val: "sale", label: "មានលក់" },
+        { val: "fast_sale", label: "លក់ដាច់" },
+      ];
+      host.innerHTML = NCP_STOCK_ITEMS.map(item => {
+        const st = ncpStockState["ncp_status_" + item.key] || "";
+        const vol = ncpStockState["ncp_volume_" + item.key] ?? "";
+        const showVol = (st === "sale" || st === "fast_sale");
+        const errStatus = ncpStockState["_err_" + item.key];
+        const errVol = ncpStockState["_err_vol_" + item.key];
+        return `
+          <div class="rounded-xl p-3.5 border transition-colors" style="background-color: var(--tma-card-alt); border-color: ${errStatus ? '#ef4444' : 'var(--tma-border)'};">
+            <div class="text-xs font-extrabold mb-1" style="color: #0d6832;">» ${item.label}</div>
+            <div class="text-xs font-bold mb-0.5" style="color: var(--tma-text);">
+              <span class="text-red-500">*</span> ${item.label} - ស្ថានភាពលក់
+            </div>
+            <div class="text-[10px] mb-2" style="color: var(--tma-muted);">អត់មានលក់ / មានលក់ / លក់ដាច់</div>
+            <div class="grid grid-cols-3 gap-2">
+              ${opts.map(o => {
+                const active = (st === o.val);
+                return `<button type="button" onclick="setNcpStatus('${item.key}', '${o.val}')"
+                  class="py-2 px-2 rounded-xl text-[11px] font-bold border transition-all cursor-pointer text-center"
+                  style="${active ? 'background-color: var(--tma-accent); color: #ffffff; border-color: var(--tma-accent); box-shadow: 0 4px 10px -4px rgba(0,104,55,0.45);' : 'background-color: var(--tma-card); color: var(--tma-text); border-color: var(--tma-border);'}">
+                  ${o.label}
+                </button>`;
+              }).join("")}
+            </div>
+            ${errStatus ? '<div class="text-[10px] font-bold text-red-500 mt-1.5">This field is required</div>' : ''}
+            ${showVol ? `
+              <div class="mt-3 pt-2.5 border-t" style="border-color: var(--tma-border);">
+                <label class="block text-xs font-bold mb-0.5" style="color: var(--tma-text);">
+                  <span class="text-red-500">*</span> ${item.label} - Volume (ctn)
+                </label>
+                <div class="text-[10px] mb-1.5" style="color: var(--tma-muted);">បំពេញ Volume នៅពេល មានលក់ / លក់ដាច់</div>
+                <input type="number" min="0" step="1" inputmode="numeric" value="${String(vol).replace(/"/g, '&quot;')}"
+                  oninput="setNcpVolume('${item.key}', this.value)"
+                  placeholder="Enter volume (ctn)..."
+                  class="tma-input w-full rounded-xl px-3 py-2 text-xs font-semibold"
+                  style="${errVol ? 'border-color: #ef4444;' : ''}" />
+                ${errVol ? '<div class="text-[10px] font-bold text-red-500 mt-1">Volume (ctn) is required</div>' : ''}
+              </div>` : ''}
+          </div>`;
+      }).join("");
+    }
+
+    function setNcpStatus(key, val) {
+      ncpStockState["ncp_status_" + key] = val;
+      delete ncpStockState["_err_" + key];
+      if (val === "no_sale") {
+        delete ncpStockState["ncp_volume_" + key];
+        delete ncpStockState["_err_vol_" + key];
+      }
+      renderNcpStockCards();
+    }
+
+    function setNcpVolume(key, val) {
+      ncpStockState["ncp_volume_" + key] = val;
+      if (String(val || "").trim() !== "") delete ncpStockState["_err_vol_" + key];
+    }
+
+    function validateNcpStockCards() {
+      let ok = true;
+      NCP_STOCK_ITEMS.forEach(item => {
+        const st = ncpStockState["ncp_status_" + item.key];
+        if (!st) { ncpStockState["_err_" + item.key] = true; ok = false; }
+        else delete ncpStockState["_err_" + item.key];
+        if (st === "sale" || st === "fast_sale") {
+          const vol = String(ncpStockState["ncp_volume_" + item.key] ?? "").trim();
+          if (vol === "" || isNaN(Number(vol))) { ncpStockState["_err_vol_" + item.key] = true; ok = false; }
+          else delete ncpStockState["_err_vol_" + item.key];
+        }
+      });
+      if (!ok) {
+        renderNcpStockCards();
+        const sec = document.getElementById("ncp-stock-section");
+        if (sec) sec.scrollIntoView({ behavior: "smooth", block: "start" });
+        if (typeof showToast === "function") showToast("Please complete all 5 NCP Stock fields", "error");
+      }
+      return ok;
     }
 
 
@@ -7854,10 +8019,12 @@
         });
       }
       state = createEmptyState();
+      if (typeof ncpStockState !== 'undefined') { ncpStockState = {}; if (typeof renderNcpStockCards === 'function') renderNcpStockCards(); }
       document.getElementById("report_date").value = state.report_date;
       loadHistory(); // auto-prune older weeks immediately on boot
       updateHistoryBadge();
       updateCategoryButtons();
+      if (typeof renderNcpStockCards === 'function') renderNcpStockCards();
       initTelegramWebApp();
       onReportTypeChange("gt");
       switchTab(isCurrentUserAdmin() ? "map" : "new");
