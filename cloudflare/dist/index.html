@@ -6200,23 +6200,39 @@
           if (getDashOutletStatus(o) === "win") w++;
           else l++;
         });
-        const [finalOwn, finalComp] = normalizeBase10Pair(sumOwn, sumComp);
-        const status = finalOwn >= finalComp ? "win" : "lose"; // STRICT WIN OR LOSE!
-        const winPct = g.outlets.length ? Math.round((w / g.outlets.length) * 100) : 0;
-        const severity = classifySeverity(finalOwn, finalComp);
+        const losingProdLines = prodLines.filter(pl => pl.own < pl.compScore).sort((a, b) => a.own - b.own);
+        let [finalOwn, finalComp] = normalizeBase10Pair(sumOwn, sumComp);
+        let severity = classifySeverity(finalOwn, finalComp);
+        let status = finalOwn >= finalComp ? "win" : "lose";
 
-        // Map highlights ONLY Emergency Lose (<5) Red & Critical Lose (5-7) Amber; Normal/Win stays subtle neutral!
-        let fillColor;
-        if (severity === "EMERGENCY") {
-          fillColor = "rgba(220, 38, 38, 0.84)";   // Emergency Lose (<5) Red
-        } else if (severity === "CRITICAL") {
-          fillColor = "rgba(245, 158, 11, 0.78)";  // Critical Lose (5-7) Amber
-        } else {
-          fillColor = "rgba(226, 232, 240, 0.34)"; // Normal / Win — subtle neutral so losing communes stand out!
+        // If any active Own product in this commune is Emergency (<5) or Critical (5-7) vs Competitor,
+        // highlight the commune polygon & show Arrow + Note matching the exact losing Own products!
+        if (losingProdLines.length > 0) {
+          const worstOwn = losingProdLines[0].own;
+          if (worstOwn < 5) {
+            severity = "EMERGENCY";
+            status = "lose";
+            finalOwn = Math.min(finalOwn, worstOwn);
+            finalComp = 10;
+          } else if (worstOwn <= 7) {
+            severity = "CRITICAL";
+            status = "lose";
+            finalOwn = Math.min(finalOwn, worstOwn);
+            finalComp = 10;
+          }
         }
 
-        // Prioritize losing Own products in callout cards & tooltips
-        const losingProdLines = prodLines.filter(pl => pl.own < pl.compScore).sort((a, b) => a.own - b.own);
+        // Bold Reference Choropleth Fill Colors: Crimson Red (<5 Emergency) | Amber-Coral (5-7 Critical) | Subtle Neutral (Normal)
+        let fillColor;
+        if (severity === "EMERGENCY") {
+          fillColor = "rgba(217, 28, 28, 0.90)";   // Bold Reference Crimson Red (<5 Emergency)
+        } else if (severity === "CRITICAL") {
+          fillColor = "rgba(245, 158, 11, 0.86)";  // Bold Amber (5-7 Critical)
+        } else {
+          fillColor = "rgba(0, 132, 69, 0.68)";    // CMFB Emerald (8-10 Normal / Win)
+        }
+
+        const winPct = g.outlets.length ? Math.round((w / g.outlets.length) * 100) : 0;
         const displayProdLines = losingProdLines.length ? losingProdLines : prodLines;
 
         result.set(key, {
