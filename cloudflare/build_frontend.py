@@ -174,11 +174,12 @@ CLOUDFLARE_API_BRIDGE_JS = r"""
       const el = document.getElementById("tg-username");
       if (!el) return;
       const u = apiUser || getCurrentTelegramUserObj();
-      if (u && u.username) {
-        el.textContent = `@${u.username}`;
-      } else if (u && (u.first_name || u.fullName)) {
-        const full = u.fullName || [u.first_name, u.last_name].filter(Boolean).join(" ");
+      const full = u ? (u.fullName || [u.first_name, u.last_name].filter(Boolean).join(" ").trim()) : "";
+      if (full) {
         el.textContent = full;
+        if (u && u.username) el.title = `@${u.username}`;
+      } else if (u && u.username) {
+        el.textContent = `@${u.username}`;
       } else if (u && (u.id || u.userId)) {
         el.textContent = `ID: ${u.id || u.userId}`;
       } else {
@@ -354,8 +355,44 @@ def build() -> None:
     }""",
         """    function isCurrentUserAdmin() {
       const uid = getCurrentTelegramUserId();
-      return ADMIN_TELEGRAM_IDS.has(uid);
+      if (ADMIN_TELEGRAM_IDS.has(uid)) return true;
+      const u = getCurrentTelegramUserObj();
+      if (u && String(u.username || "").toLowerCase() === "phearom6996") return true;
+      return false;
     }""",
+    )
+
+    # Admin (5400514256 / @Phearom6996) sees ONLY Generate Report + Map Dashboard LIVE;
+    # Regular field users see ONLY New Survey + Submission History!
+    html = html.replace(
+        """    function applyRoleAccessUI() {
+      const isAdmin = isCurrentUserAdmin();
+      const tRep = document.getElementById("tab-report");
+      const tMap = document.getElementById("tab-map");
+      if (tRep) tRep.classList.toggle("hidden", !isAdmin);
+      if (tMap) tMap.classList.toggle("hidden", !isAdmin);""",
+        """    function applyRoleAccessUI() {
+      const isAdmin = isCurrentUserAdmin();
+      const tNew = document.getElementById("tab-new");
+      const tHis = document.getElementById("tab-history");
+      const tRep = document.getElementById("tab-report");
+      const tMap = document.getElementById("tab-map");
+      if (tNew) tNew.classList.toggle("hidden", isAdmin);
+      if (tHis) tHis.classList.toggle("hidden", isAdmin);
+      if (tRep) tRep.classList.toggle("hidden", !isAdmin);
+      if (tMap) tMap.classList.toggle("hidden", !isAdmin);
+      const bb = document.getElementById("bottom-bar");
+      if (bb && isAdmin) bb.classList.add("hidden");""",
+    )
+
+    # Ensure initTelegramWebApp also displays Telegram Full Name (e.g. Ra Phearom) instead of @username
+    html = html.replace(
+        """          if (u && u.username) {
+            document.getElementById("tg-username").textContent = `@${u.username}`;
+          } else if (u && u.first_name) {
+            document.getElementById("tg-username").textContent = u.first_name;
+          }""",
+        """          if (typeof updateTelegramUserBadge === "function") updateTelegramUserBadge(u);""",
     )
 
     # Hide Report & Map tabs initially via Tailwind `hidden` class (NO duplicate style= attribute!)
@@ -418,7 +455,10 @@ def build() -> None:
     }"""
 
     new_switch_tab = """    function switchTab(tab) {
-      if ((tab === "report" || tab === "map") && !isCurrentUserAdmin()) {
+      const isAdmin = isCurrentUserAdmin();
+      if (isAdmin && (tab === "new" || tab === "history")) {
+        tab = "map";
+      } else if (!isAdmin && (tab === "report" || tab === "map")) {
         tab = "new";
       }
       activeTab = tab;

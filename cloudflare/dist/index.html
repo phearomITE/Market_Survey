@@ -2420,11 +2420,7 @@
           tg.ready();
           tg.expand();
           const u = tg.initDataUnsafe && tg.initDataUnsafe.user;
-          if (u && u.username) {
-            document.getElementById("tg-username").textContent = `@${u.username}`;
-          } else if (u && u.first_name) {
-            document.getElementById("tg-username").textContent = u.first_name;
-          }
+          if (typeof updateTelegramUserBadge === "function") updateTelegramUserBadge(u);
           if (tg.MainButton) {
             tg.MainButton.onClick(() => {
               if (activeTab === "new") submitSurvey();
@@ -7380,11 +7376,12 @@
       const el = document.getElementById("tg-username");
       if (!el) return;
       const u = apiUser || getCurrentTelegramUserObj();
-      if (u && u.username) {
-        el.textContent = `@${u.username}`;
-      } else if (u && (u.first_name || u.fullName)) {
-        const full = u.fullName || [u.first_name, u.last_name].filter(Boolean).join(" ");
+      const full = u ? (u.fullName || [u.first_name, u.last_name].filter(Boolean).join(" ").trim()) : "";
+      if (full) {
         el.textContent = full;
+        if (u && u.username) el.title = `@${u.username}`;
+      } else if (u && u.username) {
+        el.textContent = `@${u.username}`;
       } else if (u && (u.id || u.userId)) {
         el.textContent = `ID: ${u.id || u.userId}`;
       } else {
@@ -7465,10 +7462,16 @@
 
     function applyRoleAccessUI() {
       const isAdmin = isCurrentUserAdmin();
+      const tNew = document.getElementById("tab-new");
+      const tHis = document.getElementById("tab-history");
       const tRep = document.getElementById("tab-report");
       const tMap = document.getElementById("tab-map");
+      if (tNew) tNew.classList.toggle("hidden", isAdmin);
+      if (tHis) tHis.classList.toggle("hidden", isAdmin);
       if (tRep) tRep.classList.toggle("hidden", !isAdmin);
       if (tMap) tMap.classList.toggle("hidden", !isAdmin);
+      const bb = document.getElementById("bottom-bar");
+      if (bb && isAdmin) bb.classList.add("hidden");
 
       // Update header role badge for preview testing outside Telegram
       const roleBtn = document.getElementById("tma-role-toggle");
