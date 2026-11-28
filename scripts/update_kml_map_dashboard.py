@@ -3011,8 +3011,8 @@ def strip_horeca_and_clean(html: str, is_standalone_dashboard: bool = False) -> 
       } else {
         base = computeLiveReportData(reportDealerFilter) || computeSurvey20261128ReportData("ALL") || getTemplateSampleReportData();
       }
-      if (!base) base = getTemplateSampleReportData();
-      return typeof applyReportProductFilter === "function" ? applyReportProductFilter(base) : base;
+      // Product Filter applies ONLY to the Map (embedded map + Map Dashboard LIVE); Summary Report always shows ALL products!
+      return base || getTemplateSampleReportData();
     }''',
             )
             html = html.replace(
@@ -3271,8 +3271,8 @@ def strip_horeca_and_clean(html: str, is_standalone_dashboard: bool = False) -> 
       } else {
         base = computeLiveReportData(reportDealerFilter) || computeSurvey20261128ReportData("ALL") || getTemplateSampleReportData();
       }
-      if (!base) base = getTemplateSampleReportData();
-      return typeof applyReportProductFilter === "function" ? applyReportProductFilter(base) : base;
+      // Product Filter applies ONLY to the Map (embedded map + Map Dashboard LIVE); Summary Report always shows ALL products!
+      return base || getTemplateSampleReportData();
     }
 
     function _unusedLegacyGetActiveReportData() {''',
