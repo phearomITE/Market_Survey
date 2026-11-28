@@ -1,0 +1,372 @@
+// CMFB Market Survey — Full Production Cloudflare Worker (Frontend + REST API + D1 + KV)
+// Admin Telegram ID with full platform access: 5400514256
+// All other users see ONLY: New Survey + Submission History
+
+const ADMIN_TELEGRAM_IDS = new Set([5400514256]);
+
+function jsonResponse(data, status = 200, extraHeaders = {}) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: {
+      "Content-Type": "application/json; charset=utf-8",
+      "Access-Control-Allow-Origin": "*",
+      "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, OPTIONS",
+      "Access-Control-Allow-Headers": "Content-Type, X-Telegram-Init-Data, X-Telegram-User-Id",
+      ...extraHeaders,
+    },
+  });
+}
+
+async function verifyTelegramInitData(initData, botToken) {
+  if (!initData) return null;
+  try {
+    const params = new URLSearchParams(initData);
+    const userRaw = params.get("user");
+    const hash = params.get("hash");
+    const user = userRaw ? JSON.parse(userRaw) : null;
+
+    if (botToken && hash) {
+      const pairs = [];
+      for (const [k, v] of params.entries()) {
+        if (k !== "hash") pairs.push(`${k}=${v}`);
+      }
+      pairs.sort();
+      const dataCheckString = pairs.join("\n");
+      const enc = new TextEncoder();
+      const secretKey = await crypto.subtle.importKey(
+        "raw",
+        enc.encode("WebAppData"),
+        { name: "HMAC", hash: "SHA-256" },
+        false,
+        ["sign"]
+      );
+      const secretBuf = await crypto.subtle.sign("HMAC", secretKey, enc.encode(botToken));
+      const checkKey = await crypto.subtle.importKey(
+        "raw",
+        secretBuf,
+        { name: "HMAC", hash: "SHA-256" },
+        false,
+        ["sign"]
+      );
+      const sigBuf = await crypto.subtle.sign("HMAC", checkKey, enc.encode(dataCheckString));
+      const hex = [...new Uint8Array(sigBuf)].map(b => b.toString(16).padStart(2, "0")).join("");
+      if (hex !== hash) return null;
+    }
+    return user;
+  } catch (_) {
+    return null;
+  }
+}
+
+async function resolveCaller(request, env) {
+  const initData = request.headers.get("X-Telegram-Init-Data") || "";
+  if (initData) {
+    const tgUser = await verifyTelegramInitData(initData, env.TELEGRAM_BOT_TOKEN || "");
+    if (tgUser && tgUser.id) {
+      const uid = Number(tgUser.id);
+      return {
+        userId: uid,
+        username: tgUser.username || "",
+        fullName: [tgUser.first_name, tgUser.last_name].filter(Boolean).join(" "),
+        isAdmin: ADMIN_TELEGRAM_IDS.has(uid),
+        source: "telegram_webapp",
+      };
+    }
+  }
+  const hdrUid = Number(request.headers.get("X-Telegram-User-Id") || 0);
+  const urlUid = Number(new URL(request.url).searchParams.get("admin_id") || 0);
+  const uid = hdrUid || urlUid || 0;
+  return {
+    userId: uid,
+    username: "",
+    fullName: "",
+    isAdmin: ADMIN_TELEGRAM_IDS.has(uid),
+    source: uid ? "header" : "anonymous",
+  };
+}
+
+function normalizeOutletType(v) {
+  const s = String(v || "").trim().toLowerCase();
+  if (s.includes("wholesale") || s === "wholesale") return "Wholesale";
+  if (s.includes("wet") || s === "wet_market") return "Wet Market";
+  if (s.includes("trolley") || s === "trolley") return "Trolley";
+  return "Drink Shop";
+}
+
+function outletTypeIdx(label) {
+  if (label === "Wholesale") return 0;
+  if (label === "Wet Market") return 2;
+  if (label === "Trolley") return 3;
+  return 1;
+}
+
+export default {
+  async fetch(request, env, ctx) {
+    const url = new URL(request.url);
+    const path = url.pathname;
+
+    if (request.method === "OPTIONS") {
+      return jsonResponse({ ok: true }, 204);
+    }
+
+    try {
+      // 1. Health Check
+      if (path === "/api/health" && request.method === "GET") {
+        const cntRow = await env.DB.prepare("SELECT COUNT(*) AS cnt, MAX(report_date) AS latest_date FROM submissions").first();
+        return jsonResponse({
+          status: "ok",
+          platform: "Cloudflare Workers + D1",
+          totalSubmissions: Number(cntRow?.cnt || 0),
+          latestDate: cntRow?.latest_date || null,
+          timestamp: new Date().toISOString(),
+        });
+      }
+
+      const caller = await resolveCaller(request, env);
+
+      // 2. Identity & Role Check
+      if (path === "/api/me" && request.method === "GET") {
+        return jsonResponse({
+          userId: caller.userId,
+          username: caller.username,
+          fullName: caller.fullName,
+          isAdmin: caller.isAdmin,
+          allowedTabs: caller.isAdmin ? ["new", "history", "report", "map"] : ["new", "history"],
+        });
+      }
+
+      // 3. Static KML Geo Assets from KV (Admin-only, edge-cached)
+      if (path === "/api/geo/territories" && request.method === "GET") {
+        if (!caller.isAdmin) return jsonResponse({ error: "Admin access required (Telegram ID 5400514256)" }, 403);
+        const raw = await env.ASSETS_KV.get("kml_territories.json");
+        if (!raw) return jsonResponse({ error: "Territories asset not uploaded" }, 404);
+        return new Response(raw, {
+          headers: {
+            "Content-Type": "application/json; charset=utf-8",
+            "Cache-Control": "public, max-age=86400",
+            "Access-Control-Allow-Origin": "*",
+          },
+        });
+      }
+
+      if (path === "/api/geo/communes" && request.method === "GET") {
+        if (!caller.isAdmin) return jsonResponse({ error: "Admin access required (Telegram ID 5400514256)" }, 403);
+        const raw = await env.ASSETS_KV.get("kml_communes.json");
+        if (!raw) return jsonResponse({ error: "Communes asset not uploaded" }, 404);
+        return new Response(raw, {
+          headers: {
+            "Content-Type": "application/json; charset=utf-8",
+            "Cache-Control": "public, max-age=86400",
+            "Access-Control-Allow-Origin": "*",
+          },
+        });
+      }
+
+      // 4. Admin-only: Precomputed + Live Survey Data Bundle (for Map & Sheet 1 Summary Report)
+      if (path === "/api/admin/survey-bundle" && request.method === "GET") {
+        if (!caller.isAdmin) return jsonResponse({ error: "Admin access required (Telegram ID 5400514256)" }, 403);
+        const requestedDate = url.searchParams.get("date") || "";
+
+        // Fetch baseline 2026-11-28 bundle from KV if present, and merge any newer D1 submissions!
+        const baseRaw = await env.ASSETS_KV.get("survey_2026_11_28.json");
+        const baseObj = baseRaw ? JSON.parse(baseRaw) : { meta: {}, dealers: [], outlets: [], reports: {} };
+
+        // Query live submissions created via the Telegram Mini App (not seed rows)
+        const liveRes = await env.DB.prepare(
+          `SELECT id, report_date, region, dealer, group_no, member_no, outlet_name, outlet_type,
+                  location_text, lat, lon, province, district, commune, commune_key,
+                  key_issues, suggestions, payload_json, map_scores_json, created_at
+           FROM submissions
+           WHERE id NOT LIKE 'S28-%'
+           ${requestedDate ? "AND report_date = ?" : ""}
+           ORDER BY created_at DESC LIMIT 1000`
+        ).bind(...(requestedDate ? [requestedDate] : [])).all();
+
+        const liveRows = liveRes.results || [];
+        const datesRes = await env.DB.prepare(
+          "SELECT report_date, COUNT(*) AS cnt FROM submissions GROUP BY report_date ORDER BY report_date DESC LIMIT 30"
+        ).all();
+
+        return jsonResponse({
+          base: baseObj,
+          liveCount: liveRows.length,
+          liveRows,
+          dates: datesRes.results || [],
+        });
+      }
+
+      // 5. Submissions CRUD (D1 Database — Replaces KoboToolbox 100%)
+      if (path === "/api/submissions" && request.method === "GET") {
+        const limit = Math.min(200, Math.max(1, Number(url.searchParams.get("limit") || 100)));
+        const dateFilter = url.searchParams.get("date") || "";
+        const dealerFilter = url.searchParams.get("dealer") || "";
+
+        let sql = `SELECT id, report_date, region, dealer, report_type, group_no, member_no,
+                          outlet_name, outlet_type, is_new_outlet, phone, location_text,
+                          lat, lon, province, district, commune, commune_key,
+                          key_issues, suggestions, payload_json,
+                          telegram_user_id, telegram_username, telegram_full_name,
+                          created_at, updated_at
+                   FROM submissions WHERE 1=1`;
+        const binds = [];
+
+        if (!caller.isAdmin) {
+          // Regular field users see ONLY their own submitted surveys!
+          sql += " AND telegram_user_id = ?";
+          binds.push(caller.userId);
+        }
+        if (dateFilter) {
+          sql += " AND report_date = ?";
+          binds.push(dateFilter);
+        }
+        if (dealerFilter) {
+          sql += " AND dealer = ?";
+          binds.push(dealerFilter.toUpperCase());
+        }
+        sql += " ORDER BY created_at DESC LIMIT ?";
+        binds.push(limit);
+
+        const res = await env.DB.prepare(sql).bind(...binds).all();
+        const items = (res.results || []).map(row => {
+          let payload = {};
+          try { payload = JSON.parse(row.payload_json || "{}"); } catch (_) {}
+          return {
+            ...payload,
+            _id: row.id,
+            id: row.id,
+            report_date: row.report_date,
+            region: row.region,
+            dealer: row.dealer,
+            final_summary_report_type: "gt",
+            group_no: row.group_no,
+            member_no: row.member_no,
+            outlet_name: row.outlet_name,
+            outlet_type: payload.outlet_type || row.outlet_type.toLowerCase().replace(/\s+/g, "_"),
+            outlet_type_label: row.outlet_type,
+            is_new_outlet: row.is_new_outlet,
+            phone_number_outlet: row.phone,
+            location_of_visit_text: row.location_text,
+            lat: row.lat,
+            lon: row.lon,
+            province: row.province,
+            district: row.district,
+            commune: row.commune,
+            key_issues_detail: row.key_issues,
+            initiative_idea_suggestion: row.suggestions,
+            telegram_user_id: row.telegram_user_id,
+            telegram_username: row.telegram_username,
+            _submittedAt: row.created_at,
+            _synced: true,
+          };
+        });
+
+        return jsonResponse({ ok: true, isAdmin: caller.isAdmin, count: items.length, items });
+      }
+
+      if (path === "/api/submissions" && request.method === "POST") {
+        const body = await request.json();
+        const id = body._id || body.id || crypto.randomUUID();
+        const reportDate = String(body.report_date || new Date().toISOString().slice(0, 10)).slice(0, 10);
+        const region = String(body.region || "R1").trim().toUpperCase();
+        const dealer = String(body.dealer || "CA1").trim().toUpperCase();
+        const outletName = String(body.outlet_name || "").trim();
+        if (!outletName) {
+          return jsonResponse({ ok: false, error: "outlet_name is required" }, 400);
+        }
+
+        const outletType = normalizeOutletType(body.outlet_type);
+        const lat = body.lat !== undefined && body.lat !== "" && body.lat !== null ? Number(body.lat) : null;
+        const lon = body.lon !== undefined && body.lon !== "" && body.lon !== null ? Number(body.lon) : null;
+        const uid = caller.userId || Number(body.telegram_user_id || 0);
+        const uname = caller.username || String(body.telegram_username || "");
+        const ufull = caller.fullName || String(body.telegram_full_name || "");
+
+        await env.DB.prepare(
+          `INSERT INTO submissions (
+             id, report_date, region, dealer, report_type, group_no, member_no,
+             outlet_name, outlet_type, is_new_outlet, phone, location_text,
+             lat, lon, province, district, commune, commune_key,
+             key_issues, suggestions, payload_json,
+             telegram_user_id, telegram_username, telegram_full_name,
+             created_at, updated_at
+           ) VALUES (?, ?, ?, ?, 'GT', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'), datetime('now'))
+           ON CONFLICT(id) DO UPDATE SET
+             report_date = excluded.report_date,
+             region = excluded.region,
+             dealer = excluded.dealer,
+             group_no = excluded.group_no,
+             member_no = excluded.member_no,
+             outlet_name = excluded.outlet_name,
+             outlet_type = excluded.outlet_type,
+             is_new_outlet = excluded.is_new_outlet,
+             phone = excluded.phone,
+             location_text = excluded.location_text,
+             lat = excluded.lat,
+             lon = excluded.lon,
+             key_issues = excluded.key_issues,
+             suggestions = excluded.suggestions,
+             payload_json = excluded.payload_json,
+             updated_at = datetime('now')`
+        ).bind(
+          id,
+          reportDate,
+          region,
+          dealer,
+          String(body.group_no || ""),
+          String(body.member_no || ""),
+          outletName,
+          outletType,
+          String(body.is_new_outlet || ""),
+          String(body.phone_number_outlet || ""),
+          String(body.location_of_visit_text || ""),
+          Number.isFinite(lat) ? lat : null,
+          Number.isFinite(lon) ? lon : null,
+          String(body.province || ""),
+          String(body.district || ""),
+          String(body.commune || ""),
+          String(body.commune_key || ""),
+          String(body.key_issues_detail || ""),
+          String(body.initiative_idea_suggestion || ""),
+          JSON.stringify(body),
+          uid,
+          uname,
+          ufull
+        ).run();
+
+        console.log(JSON.stringify({ event: "submission_saved", id, region, dealer, outletType, uid }));
+        return jsonResponse({ ok: true, id, report_date: reportDate, synced: true }, 201);
+      }
+
+      const subMatch = path.match(/^\/api\/submissions\/([^/]+)$/);
+      if (subMatch && request.method === "DELETE") {
+        const targetId = decodeURIComponent(subMatch[1]);
+        const existing = await env.DB.prepare("SELECT telegram_user_id FROM submissions WHERE id = ?").bind(targetId).first();
+        if (!existing) return jsonResponse({ ok: false, error: "Not found" }, 404);
+        if (!caller.isAdmin && Number(existing.telegram_user_id) !== caller.userId) {
+          return jsonResponse({ ok: false, error: "Forbidden" }, 403);
+        }
+        await env.DB.prepare("DELETE FROM submissions WHERE id = ?").bind(targetId).run();
+        return jsonResponse({ ok: true, deleted: targetId });
+      }
+
+      // 6. Serve Production Responsive Frontend HTML
+      if (path === "/" || path === "/survey" || path === "/app") {
+        const html = await env.ASSETS_KV.get("index.html");
+        if (!html) {
+          return new Response("Frontend asset index.html is not uploaded yet.", { status: 503 });
+        }
+        return new Response(html, {
+          headers: {
+            "Content-Type": "text/html; charset=utf-8",
+            "Cache-Control": "public, max-age=60",
+          },
+        });
+      }
+
+      return jsonResponse({ error: "Not Found", path }, 404);
+    } catch (err) {
+      console.error(JSON.stringify({ event: "worker_error", path, message: err?.message || String(err) }));
+      return jsonResponse({ ok: false, error: err?.message || "Internal Server Error" }, 500);
+    }
+  },
+};
