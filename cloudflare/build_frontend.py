@@ -1126,6 +1126,134 @@ def build() -> None:
       _editingNote = { kind: null, idx: -1 };
       refreshReportPreview();
     }
+
+    // ==================== 2-SHEET EXPORT DATA TEMPLATE (.xlsx): PRODUCT SUMMARY (23 COLS) + OUTLET DETAILS (8 COLS) ====================
+    async function exportTemplateDataExcel() {
+      if (typeof ExcelJS === "undefined") {
+        if (typeof showToast === "function") showToast("ExcelJS not loaded yet — please retry", "error");
+        return;
+      }
+      const wb = new ExcelJS.Workbook();
+      wb.creator = "CMFB Market Survey";
+      wb.created = new Date();
+
+      const ws1 = wb.addWorksheet("Product Summary", { views: [{ state: "frozen", ySplit: 1 }] });
+      const h1 = [
+        "Region", "Dealer", "Location of Visit Text", "Member", "Total Outlets",
+        "Wholesale", "Drink Shop", "Wet Market", "Trolley",
+        "Local Eat", "Coffe,Bakery", "Canteen", "Sport Club", "Motor Shop",
+        "Product", "WS", "DS", "WM", "TL", "LE", "CB", "MS", "Movement"
+      ];
+      ws1.addRow(h1);
+
+      const ws2 = wb.addWorksheet("Outlet Details", { views: [{ state: "frozen", ySplit: 1 }] });
+      const h2 = [
+        "Date", "Region", "Dealer", "Latitude", "Longitude",
+        "Outlet Name", "Outlet Type", "Phone Number Outlet"
+      ];
+      ws2.addRow(h2);
+
+      // Style header rows cleanly in CMFB Emerald
+      [ws1, ws2].forEach(ws => {
+        const hdr = ws.getRow(1);
+        hdr.font = { bold: true, color: { argb: "FFFFFFFF" }, size: 10 };
+        hdr.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF006837" } };
+        hdr.alignment = { vertical: "middle", horizontal: "center" };
+        hdr.height = 24;
+      });
+
+      const selectedList = [...reportSelectedDealers];
+      const useSelected = selectedList.length > 0;
+      const otLabels = ["Wholesale", "Drink Shop", "Wet Market", "Trolley"];
+
+      if (reportSource === "s20261128" && typeof SURVEY_2026_11_28 !== "undefined" && SURVEY_2026_11_28 && SURVEY_2026_11_28.reports) {
+        const allDealerKeys = Object.keys(SURVEY_2026_11_28.reports).filter(k => k !== "ALL").sort();
+        const targetKeys = useSelected ? selectedList.filter(k => SURVEY_2026_11_28.reports[k]) : allDealerKeys;
+        const prevFilter = reportDealerFilter;
+
+        for (const rd of targetKeys) {
+          reportDealerFilter = rd;
+          const rep = getActiveReportData();
+          const [reg, dlr] = rd.includes("-") ? rd.split("-", 2) : ["R1", rd];
+          const b = rep.breakdown || [0, 0, 0, 0];
+          const skus = [...(rep.leftRows || []), ...(rep.rightRows || [])].filter(r => r.type === "sku");
+          for (const r of skus) {
+            ws1.addRow([
+              reg, dlr, rep.location || "", rep.members || "", rep.totalOutlets || 0,
+              b[0] || 0, b[1] || 0, b[2] || 0, b[3] || 0,
+              0, 0, 0, 0, 0,
+              r.label, r.c1 || 0, r.c2 || 0, r.c3 || 0, r.c4 || 0,
+              0, 0, 0, (r.move !== null && r.move !== undefined) ? r.move : ""
+            ]);
+          }
+        }
+        reportDealerFilter = prevFilter;
+
+        const targetSet = new Set(targetKeys.map(k => k.toUpperCase()));
+        const outlets = (SURVEY_2026_11_28.outlets || []).filter(o => {
+          if (!useSelected) return true;
+          const rd = `${String(o.r || "").toUpperCase()}-${String(o.d || "").toUpperCase()}`;
+          return targetSet.has(rd);
+        });
+        for (const o of outlets) {
+          ws2.addRow([
+            o.dt || "2026-11-28",
+            String(o.r || "").toUpperCase(),
+            String(o.d || "").toUpperCase(),
+            o.la ?? "",
+            o.lo ?? "",
+            o.n || "",
+            otLabels[o.t] || "Drink Shop",
+            o.ph || ""
+          ]);
+        }
+      } else {
+        // Live Current Week Submissions or Template Sample
+        const rep = getActiveReportData();
+        const rd = rep.regionDealer || "ALL";
+        const [reg, dlr] = rd.includes("-") ? rd.split("-", 2) : ["R1", rd];
+        const b = rep.breakdown || [0, 0, 0, 0];
+        const skus = [...(rep.leftRows || []), ...(rep.rightRows || [])].filter(r => r.type === "sku");
+        for (const r of skus) {
+          ws1.addRow([
+            reg, dlr, rep.location || "", rep.members || "", rep.totalOutlets || 0,
+            b[0] || 0, b[1] || 0, b[2] || 0, b[3] || 0,
+            0, 0, 0, 0, 0,
+            r.label, r.c1 || 0, r.c2 || 0, r.c3 || 0, r.c4 || 0,
+            0, 0, 0, (r.move !== null && r.move !== undefined) ? r.move : ""
+          ]);
+        }
+        const liveItems = loadHistory();
+        for (const it of liveItems) {
+          ws2.addRow([
+            it.report_date || "",
+            String(it.region || "").toUpperCase(),
+            String(it.dealer || "").toUpperCase(),
+            it.lat ?? "",
+            it.lon ?? "",
+            it.outlet_name || "",
+            it.outlet_type_label || it.outlet_type || "Drink Shop",
+            it.phone_number_outlet || it.phone_number || ""
+          ]);
+        }
+      }
+
+      ws1.columns = h1.map((h, i) => ({ width: i === 2 ? 30 : (i === 14 ? 26 : Math.max(11, h.length + 2)) }));
+      ws2.columns = h2.map((h, i) => ({ width: i === 5 ? 28 : Math.max(13, h.length + 3) }));
+      ws1.autoFilter = { from: "A1", to: "W1" };
+      ws2.autoFilter = { from: "A1", to: "H1" };
+
+      const buf = await wb.xlsx.writeBuffer();
+      const blob = new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      const tag = useSelected ? selectedList.slice(0, 2).join("_") : "ALL";
+      a.download = `CMFB_Data_Template_${tag}_${new Date().toISOString().slice(0, 10)}.xlsx`;
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+      if (typeof showToast === "function") showToast("Exported 2-Sheet Data Template (.xlsx)!", "success");
+    }
 """
 
     # Replace single-select dealer filter with Multi-Select Dealer Filter UI
@@ -1568,6 +1696,21 @@ def build() -> None:
               </div>
             </div>''',
     )
+
+    # Add "Export Data Template (.xlsx)" button right next to "Download PNG (.png)" in Generate Report toolbar
+    EXPORT_TPL_BTN = f'''            <button type="button" onclick="exportTemplateDataExcel()"
+              class="tap-spring px-3.5 py-2 rounded-xl text-xs font-bold border cursor-pointer flex items-center gap-1.5"
+              style="background-color: var(--tma-card); border-color: var(--tma-border); color: var(--tma-text);">
+              {SVG_FILE_TEXT}
+              <span>Export Data Template (.xlsx)</span>
+            </button>'''
+    html = re.sub(
+        r'(<button[^>]*onclick="downloadReportPNG\(\)"[\s\S]*?</button>)',
+        lambda m: m.group(1) + "\n" + EXPORT_TPL_BTN,
+        html,
+        count=1,
+    )
+    assert "exportTemplateDataExcel()" in html, "Failed to inject Export Data Template button!"
 
     # Multi-Dealer Batch Export for BOTH Excel (.xlsx) and PNG (.png) when 2+ dealers are selected!
     html = html.replace(
