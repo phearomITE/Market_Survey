@@ -1392,6 +1392,16 @@ def build() -> None:
                 <textarea id="initiative_idea_suggestion"''',
     )
 
+    # Fix Reset button in Field Form so GT stays auto-selected and Section 2/3 never get locked!
+    html = html.replace(
+        '      document.getElementById("group-1b").classList.remove("open");\n      document.getElementById("section-3-wrap").classList.remove("open");\n      document.getElementById("preselect-prompt").classList.remove("hidden");\n      document.getElementById("action-footer").classList.add("hidden");',
+        '      selectReportType("gt");',
+    )
+    html = html.replace(
+        '      document.getElementById("group-1b").classList.remove("open");\r\n      document.getElementById("section-3-wrap").classList.remove("open");\r\n      document.getElementById("preselect-prompt").classList.remove("hidden");\r\n      document.getElementById("action-footer").classList.add("hidden");',
+        '      selectReportType("gt");',
+    )
+
     # Make Coca 650ml optional (required = No)
     html = html.replace(
         'stem: "coca_650", label: "Coca 650ml", profile: "move_only", required: true',
