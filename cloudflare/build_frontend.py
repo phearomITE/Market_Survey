@@ -1636,6 +1636,10 @@ def build() -> None:
     html = html.replace("⚡ Autofill", f'<span class="inline-flex items-center gap-1">{SVG_SPARKLES}<span>Autofill</span></span>')
     html = html.replace("↺ Reset", f'<span class="inline-flex items-center gap-1">{SVG_ROTATE}<span>Reset</span></span>')
     html = html.replace("<span>✏️</span>", SVG_PENCIL)
+    html = html.replace(
+        'document.getElementById("week-range-pill").textContent = `📅 Current Week: ${label}`;',
+        f'document.getElementById("week-range-pill").innerHTML = `<span class="inline-flex items-center gap-1">{SVG_CALENDAR}<span>Current Week: ${{label}}</span></span>`;',
+    )
     html = html.replace("📅 Current Week", f'<span class="inline-flex items-center gap-1">{SVG_CALENDAR}<span>Current Week</span></span>')
     html = html.replace("🚀 Sync Queued", f'<span class="inline-flex items-center gap-1">{SVG_UPLOAD}<span>Sync Queued</span></span>')
     html = html.replace(
