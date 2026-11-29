@@ -1128,57 +1128,93 @@ def build() -> None:
     }
 
     // ==================== 2-SHEET EXPORT DATA TEMPLATE (.xlsx): PRODUCT SUMMARY (23 COLS) + OUTLET DETAILS (8 COLS) ====================
-    async function exportTemplateDataExcel() {
-      if (typeof ExcelJS === "undefined") {
-        if (typeof showToast === "function") showToast("ExcelJS not loaded yet — please retry", "error");
-        return;
-      }
-      const wb = new ExcelJS.Workbook();
-      wb.creator = "CMFB Market Survey";
-      wb.created = new Date();
-
-      const ws1 = wb.addWorksheet("Product Summary", { views: [{ state: "frozen", ySplit: 1 }] });
-      const h1 = [
-        "Region", "Dealer", "Location of Visit Text", "Member", "Total Outlets",
-        "Wholesale", "Drink Shop", "Wet Market", "Trolley",
-        "Local Eat", "Coffe,Bakery", "Canteen", "Sport Club", "Motor Shop",
-        "Product", "WS", "DS", "WM", "TL", "LE", "CB", "MS", "Movement"
-      ];
-      ws1.addRow(h1);
-
-      const ws2 = wb.addWorksheet("Outlet Details", { views: [{ state: "frozen", ySplit: 1 }] });
-      const h2 = [
-        "Date", "Region", "Dealer", "Latitude", "Longitude",
-        "Outlet Name", "Outlet Type", "Phone Number Outlet"
-      ];
-      ws2.addRow(h2);
-
-      // Style header rows cleanly in CMFB Emerald
-      [ws1, ws2].forEach(ws => {
-        const hdr = ws.getRow(1);
-        hdr.font = { bold: true, color: { argb: "FFFFFFFF" }, size: 10 };
-        hdr.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF006837" } };
-        hdr.alignment = { vertical: "middle", horizontal: "center" };
-        hdr.height = 24;
+    function _ensureSheetJSLoaded() {
+      if (typeof window.XLSX !== "undefined") return Promise.resolve(window.XLSX);
+      return new Promise((resolve, reject) => {
+        const sc = document.createElement("script");
+        sc.src = "https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js";
+        sc.onload = () => (typeof window.XLSX !== "undefined" ? resolve(window.XLSX) : reject(new Error("XLSX load failed")));
+        sc.onerror = () => reject(new Error("Failed to load SheetJS CDN"));
+        document.head.appendChild(sc);
       });
+    }
 
-      const selectedList = [...reportSelectedDealers];
-      const useSelected = selectedList.length > 0;
-      const otLabels = ["Wholesale", "Drink Shop", "Wet Market", "Trolley"];
+    async function exportTemplateDataExcel() {
+      try {
+        if (typeof showToast === "function") showToast("Generating 2-sheet Market Survey Excel...", "info");
+        const XLSX = await _ensureSheetJSLoaded();
+        if (typeof ensureCloudflareAdminDataLoaded === "function") await ensureCloudflareAdminDataLoaded();
 
-      if (reportSource === "s20261128" && typeof SURVEY_2026_11_28 !== "undefined" && SURVEY_2026_11_28 && SURVEY_2026_11_28.reports) {
-        const allDealerKeys = Object.keys(SURVEY_2026_11_28.reports).filter(k => k !== "ALL").sort();
-        const targetKeys = useSelected ? selectedList.filter(k => SURVEY_2026_11_28.reports[k]) : allDealerKeys;
-        const prevFilter = reportDealerFilter;
+        const h1 = [
+          "Region", "Dealer", "Location of Visit Text", "Member", "Total Outlets",
+          "Wholesale", "Drink Shop", "Wet Market", "Trolley",
+          "Local Eat", "Coffe,Bakery", "Canteen", "Sport Club", "Motor Shop",
+          "Product", "WS", "DS", "WM", "TL", "LE", "CB", "MS", "Movement"
+        ];
+        const rows1 = [h1];
 
-        for (const rd of targetKeys) {
-          reportDealerFilter = rd;
+        const h2 = [
+          "Date", "Region", "Dealer", "Latitude", "Longitude",
+          "Outlet Name", "Outlet Type", "Phone Number Outlet"
+        ];
+        const rows2 = [h2];
+
+        const selectedList = [...reportSelectedDealers];
+        const useSelected = selectedList.length > 0;
+        const otLabels = ["Wholesale", "Drink Shop", "Wet Market", "Trolley"];
+        let exportDate = new Date().toISOString().slice(0, 10);
+
+        if (reportSource === "s20261128" && typeof SURVEY_2026_11_28 !== "undefined" && SURVEY_2026_11_28 && SURVEY_2026_11_28.reports) {
+          exportDate = (SURVEY_2026_11_28.meta && SURVEY_2026_11_28.meta.date) || "2026-11-28";
+          const allDealerKeys = Object.keys(SURVEY_2026_11_28.reports).filter(k => k !== "ALL").sort();
+          const targetKeys = useSelected ? selectedList.filter(k => SURVEY_2026_11_28.reports[k]) : allDealerKeys;
+          const prevFilter = reportDealerFilter;
+
+          for (const rd of targetKeys) {
+            reportDealerFilter = rd;
+            const rep = getActiveReportData();
+            const [reg, dlr] = rd.includes("-") ? rd.split("-", 2) : ["R1", rd];
+            const b = rep.breakdown || [0, 0, 0, 0];
+            const skus = [...(rep.leftRows || []), ...(rep.rightRows || [])].filter(r => r.type === "sku");
+            for (const r of skus) {
+              rows1.push([
+                reg, dlr, rep.location || "", rep.members || "", rep.totalOutlets || 0,
+                b[0] || 0, b[1] || 0, b[2] || 0, b[3] || 0,
+                0, 0, 0, 0, 0,
+                r.label, r.c1 || 0, r.c2 || 0, r.c3 || 0, r.c4 || 0,
+                0, 0, 0, (r.move !== null && r.move !== undefined) ? r.move : ""
+              ]);
+            }
+          }
+          reportDealerFilter = prevFilter;
+
+          const targetSet = new Set(targetKeys.map(k => k.toUpperCase()));
+          const outlets = (SURVEY_2026_11_28.outlets || []).filter(o => {
+            if (!useSelected) return true;
+            const rd = `${String(o.r || "").toUpperCase()}-${String(o.d || "").toUpperCase()}`;
+            return targetSet.has(rd);
+          });
+          for (const o of outlets) {
+            rows2.push([
+              o.dt || exportDate,
+              String(o.r || "").toUpperCase(),
+              String(o.d || "").toUpperCase(),
+              o.la ?? "",
+              o.lo ?? "",
+              o.n || "",
+              otLabels[o.t] || "Drink Shop",
+              o.ph || ""
+            ]);
+          }
+        } else {
           const rep = getActiveReportData();
+          exportDate = rep.reportDate || exportDate;
+          const rd = rep.regionDealer || "ALL";
           const [reg, dlr] = rd.includes("-") ? rd.split("-", 2) : ["R1", rd];
           const b = rep.breakdown || [0, 0, 0, 0];
           const skus = [...(rep.leftRows || []), ...(rep.rightRows || [])].filter(r => r.type === "sku");
           for (const r of skus) {
-            ws1.addRow([
+            rows1.push([
               reg, dlr, rep.location || "", rep.members || "", rep.totalOutlets || 0,
               b[0] || 0, b[1] || 0, b[2] || 0, b[3] || 0,
               0, 0, 0, 0, 0,
@@ -1186,73 +1222,39 @@ def build() -> None:
               0, 0, 0, (r.move !== null && r.move !== undefined) ? r.move : ""
             ]);
           }
+          const liveItems = loadHistory();
+          for (const it of liveItems) {
+            rows2.push([
+              it.report_date || exportDate,
+              String(it.region || "").toUpperCase(),
+              String(it.dealer || "").toUpperCase(),
+              it.lat ?? "",
+              it.lon ?? "",
+              it.outlet_name || "",
+              it.outlet_type_label || it.outlet_type || "Drink Shop",
+              it.phone_number_outlet || it.phone_number || ""
+            ]);
+          }
         }
-        reportDealerFilter = prevFilter;
 
-        const targetSet = new Set(targetKeys.map(k => k.toUpperCase()));
-        const outlets = (SURVEY_2026_11_28.outlets || []).filter(o => {
-          if (!useSelected) return true;
-          const rd = `${String(o.r || "").toUpperCase()}-${String(o.d || "").toUpperCase()}`;
-          return targetSet.has(rd);
-        });
-        for (const o of outlets) {
-          ws2.addRow([
-            o.dt || "2026-11-28",
-            String(o.r || "").toUpperCase(),
-            String(o.d || "").toUpperCase(),
-            o.la ?? "",
-            o.lo ?? "",
-            o.n || "",
-            otLabels[o.t] || "Drink Shop",
-            o.ph || ""
-          ]);
-        }
-      } else {
-        // Live Current Week Submissions or Template Sample
-        const rep = getActiveReportData();
-        const rd = rep.regionDealer || "ALL";
-        const [reg, dlr] = rd.includes("-") ? rd.split("-", 2) : ["R1", rd];
-        const b = rep.breakdown || [0, 0, 0, 0];
-        const skus = [...(rep.leftRows || []), ...(rep.rightRows || [])].filter(r => r.type === "sku");
-        for (const r of skus) {
-          ws1.addRow([
-            reg, dlr, rep.location || "", rep.members || "", rep.totalOutlets || 0,
-            b[0] || 0, b[1] || 0, b[2] || 0, b[3] || 0,
-            0, 0, 0, 0, 0,
-            r.label, r.c1 || 0, r.c2 || 0, r.c3 || 0, r.c4 || 0,
-            0, 0, 0, (r.move !== null && r.move !== undefined) ? r.move : ""
-          ]);
-        }
-        const liveItems = loadHistory();
-        for (const it of liveItems) {
-          ws2.addRow([
-            it.report_date || "",
-            String(it.region || "").toUpperCase(),
-            String(it.dealer || "").toUpperCase(),
-            it.lat ?? "",
-            it.lon ?? "",
-            it.outlet_name || "",
-            it.outlet_type_label || it.outlet_type || "Drink Shop",
-            it.phone_number_outlet || it.phone_number || ""
-          ]);
-        }
+        const wb = XLSX.utils.book_new();
+        const ws1 = XLSX.utils.aoa_to_sheet(rows1);
+        ws1["!cols"] = h1.map((h, i) => ({ wch: i === 2 ? 30 : (i === 14 ? 26 : Math.max(11, h.length + 2)) }));
+        XLSX.utils.book_append_sheet(wb, ws1, "Product Summary");
+
+        const ws2 = XLSX.utils.aoa_to_sheet(rows2);
+        ws2["!cols"] = h2.map((h, i) => ({ wch: i === 5 ? 28 : Math.max(13, h.length + 3) }));
+        XLSX.utils.book_append_sheet(wb, ws2, "Outlet Details");
+
+        const fname = useSelected
+          ? `Market_Survey_Data_${selectedList.slice(0, 2).join("_")}_${exportDate}.xlsx`
+          : `Market_Survey_Data_${exportDate}.xlsx`;
+        XLSX.writeFile(wb, fname);
+        if (typeof showToast === "function") showToast(`Exported ${fname} (${rows2.length - 1} outlets)!`, "success");
+      } catch (err) {
+        console.error("Export Data Template failed:", err);
+        if (typeof showToast === "function") showToast("Export failed: " + (err?.message || err), "error");
       }
-
-      ws1.columns = h1.map((h, i) => ({ width: i === 2 ? 30 : (i === 14 ? 26 : Math.max(11, h.length + 2)) }));
-      ws2.columns = h2.map((h, i) => ({ width: i === 5 ? 28 : Math.max(13, h.length + 3) }));
-      ws1.autoFilter = { from: "A1", to: "W1" };
-      ws2.autoFilter = { from: "A1", to: "H1" };
-
-      const buf = await wb.xlsx.writeBuffer();
-      const blob = new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
-      const tag = useSelected ? selectedList.slice(0, 2).join("_") : "ALL";
-      a.download = `CMFB_Data_Template_${tag}_${new Date().toISOString().slice(0, 10)}.xlsx`;
-      document.body.appendChild(a);
-      a.click();
-      setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
-      if (typeof showToast === "function") showToast("Exported 2-Sheet Data Template (.xlsx)!", "success");
     }
 """
 
@@ -1899,7 +1901,17 @@ def build() -> None:
     html = html.replace("<span>📥</span>", SVG_DOWNLOAD)
     html = html.replace("<span>🖼️</span>", SVG_IMAGE)
     html = html.replace("<span>📄</span>", SVG_FILE_TEXT)
-    html = html.replace("📍 CA1 (22 Outlets)", f'<span class="inline-flex items-center gap-1.5">{SVG_MAP_PIN}<span>CA1 (22 Outlets)</span></span>')
+    # Remove hardcoded "CA1 (22 Outlets)" quick-focus button on Map Dashboard & add "Export Data (.xlsx)" button there too
+    html = re.sub(
+        r'<button type="button" onclick="quickFocusCA1\(\)"[\s\S]*?</button>',
+        f'''<button type="button" onclick="exportTemplateDataExcel()"
+              class="tap-spring px-3.5 py-2 rounded-xl text-xs font-semibold bg-white text-slate-700 border border-slate-200 hover:border-emerald-300 hover:text-emerald-700 shadow-2xs cursor-pointer flex items-center gap-1.5">
+              {SVG_FILE_TEXT}
+              <span>Export Data (.xlsx)</span>
+            </button>''',
+        html,
+        count=1,
+    )
     html = html.replace("🗺️ Territory Win / Lose Choropleth Map", "Territory Win / Lose Choropleth Map")
 
     # 4. Inject Cloudflare API Bridge right before ADMIN_ACCESS_JS
