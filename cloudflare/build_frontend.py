@@ -1493,51 +1493,14 @@ def build() -> None:
         'stem: "coca_650", label: "Coca 650ml", profile: "move_only", required: false',
     )
 
-    # Inject 5 Required NCP Outlet Stock Cards ABOVE Section 2 (2. PRODUCT CHECK BY TYPE / ផលិតផលតាមប្រភេទ)
-    NCP_SECTION_HTML = """          <!-- 5 Required NCP Outlet Stock Cards (Above 2. PRODUCT CHECK BY TYPE) -->
-          <section id="ncp-stock-section" class="tma-card rounded-2xl p-4 sm:p-5 spring-in stagger-2 mb-4">
-            <div class="pb-3 mb-3 border-b" style="border-color: var(--tma-border);">
-              <h2 class="text-sm sm:text-base font-bold leading-snug" style="color: var(--tma-danger-text);">
-                PRODUCT CHECK BY TYPE / ផលិតផលតាមប្រភេទ
-              </h2>
-              <p class="text-[11px] mt-1 font-medium" style="color: var(--tma-text);">
-                Complete every product for the selected report type.
-              </p>
-              <p class="text-[11px] mt-0.5 italic" style="color: var(--tma-muted);">
-                GT keeps the existing product flow. For CB LITE NCP, WURKZ NCP, DAZZ NCP, EXPREZ Can NCP and IZE COLA 500ml NCP: select sale status first; Volume appears only for មានលក់ / លក់ដាច់.
-              </p>
-              <p class="text-xs font-bold mt-2" style="color: #0d6832;">
-                សូមបំពេញចំនួនស្តុកផលិតផលខាងក្រោមនេះដែលមានតាមម៉ូយ
-              </p>
-            </div>
-            <div id="ncp-stock-list" class="space-y-2.5"></div>
-          </section>
-
-"""
+    # Remove XV · NCP — OUTLET STOCK section and its 5 NCP rows from Summary Performance By Product (Report, Excel, PNG)
     html = re.sub(
-        r'(<section[^>]*stagger-2">\s*<div class="flex items-start justify-between gap-3 pb-3\.5 mb-3 border-b")',
-        lambda m: NCP_SECTION_HTML + "          " + m.group(1),
+        r',\s*\{\s*type:\s*"section",\s*row:\s*42,\s*label:\s*"XV · NCP — OUTLET STOCK"\s*\}[\s\S]*?label:\s*"IZE COLA 500ml NCP"[^\}]*\}',
+        "",
         html,
         count=1,
     )
-
-    # Hook renderNcpStockCards, validateNcpStockCards, payload merge, and resetForm
-    html = html.replace(
-        "      updateCategoryButtons();",
-        "      updateCategoryButtons();\n      if (typeof renderNcpStockCards === 'function') renderNcpStockCards();",
-    )
-    html = html.replace(
-        "if (!validateSurvey()) return;",
-        "if (typeof validateNcpStockCards === 'function' && !validateNcpStockCards()) return;\n      if (!validateSurvey()) return;",
-    )
-    html = html.replace(
-        'const payload = buildKoboPayload(mode);',
-        'const payload = { ...buildKoboPayload(mode), ...Object.fromEntries(Object.entries(ncpStockState || {}).filter(([k]) => !k.startsWith("_err"))) };',
-    )
-    html = html.replace(
-        "      state = createEmptyState();",
-        "      state = createEmptyState();\n      if (typeof ncpStockState !== 'undefined') { ncpStockState = {}; if (typeof renderNcpStockCards === 'function') renderNcpStockCards(); }",
-    )
+    assert "XV · NCP — OUTLET STOCK" not in html, "Failed to remove XV · NCP — OUTLET STOCK!"
 
     # Add Searchable Own-Product Picker Popover + Inline Count Editor to CMFB vs Competitor Product Movement table
     html = html.replace(

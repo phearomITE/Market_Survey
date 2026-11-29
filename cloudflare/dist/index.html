@@ -651,25 +651,6 @@
       <!-- SECTION CARD [2]: PRODUCT CHECK BY TYPE -->
       <div id="section-2-wrap" class="accordion-wrap">
         <div class="accordion-inner">
-                    <!-- 5 Required NCP Outlet Stock Cards (Above 2. PRODUCT CHECK BY TYPE) -->
-          <section id="ncp-stock-section" class="tma-card rounded-2xl p-4 sm:p-5 spring-in stagger-2 mb-4">
-            <div class="pb-3 mb-3 border-b" style="border-color: var(--tma-border);">
-              <h2 class="text-sm sm:text-base font-bold leading-snug" style="color: var(--tma-danger-text);">
-                PRODUCT CHECK BY TYPE / ផលិតផលតាមប្រភេទ
-              </h2>
-              <p class="text-[11px] mt-1 font-medium" style="color: var(--tma-text);">
-                Complete every product for the selected report type.
-              </p>
-              <p class="text-[11px] mt-0.5 italic" style="color: var(--tma-muted);">
-                GT keeps the existing product flow. For CB LITE NCP, WURKZ NCP, DAZZ NCP, EXPREZ Can NCP and IZE COLA 500ml NCP: select sale status first; Volume appears only for មានលក់ / លក់ដាច់.
-              </p>
-              <p class="text-xs font-bold mt-2" style="color: #0d6832;">
-                សូមបំពេញចំនួនស្តុកផលិតផលខាងក្រោមនេះដែលមានតាមម៉ូយ
-              </p>
-            </div>
-            <div id="ncp-stock-list" class="space-y-2.5"></div>
-          </section>
-
           <section class="tma-card rounded-2xl p-4 sm:p-5 spring-in stagger-2">
             <div class="flex items-start justify-between gap-3 pb-3.5 mb-3 border-b" style="border-color: var(--tma-border);">
               <div class="flex items-start gap-3">
@@ -1543,13 +1524,7 @@
       { type: "sku", row: 38, label: "Vital 1500mL", owner: "Competitor", stem: "vital_1500" },
       { type: "sku", row: 39, label: "Provida 1500mL", owner: "Competitor", stem: "provida_1500" },
       { type: "sku", row: 40, label: "Ganzberg 1500ml", owner: "Competitor", stem: "ganzberg_1500" },
-      { type: "sku", row: 41, label: "Hitech 1500mL", owner: "Competitor", stem: "hitech_1500" },
-      { type: "section", row: 42, label: "XV · NCP — OUTLET STOCK" },
-      { type: "sku", row: 43, label: "CB LITE NCP", owner: "Own", stem: null },
-      { type: "sku", row: 44, label: "WURKZ NCP", owner: "Own", stem: null },
-      { type: "sku", row: 45, label: "DAZZ NCP", owner: "Own", stem: null },
-      { type: "sku", row: 46, label: "EXPREZ Can NCP", owner: "Own", stem: null },
-      { type: "sku", row: 47, label: "IZE COLA 500ml NCP", owner: "Own", stem: null }
+      { type: "sku", row: 41, label: "Hitech 1500mL", owner: "Competitor", stem: "hitech_1500" }
     ];
 
     const DONT_RULES = [
@@ -1801,7 +1776,6 @@
     function setCategoryFilter(cat) {
       catFilter = cat;
       updateCategoryButtons();
-      if (typeof renderNcpStockCards === 'function') renderNcpStockCards();
       renderProductList();
     }
 
@@ -1846,7 +1820,6 @@
       const container = document.getElementById("products-list");
       const visible = getVisibleProducts();
       updateCategoryButtons();
-      if (typeof renderNcpStockCards === 'function') renderNcpStockCards();
       updateSkuProgress();
 
       if (!visible.length) {
@@ -2227,10 +2200,9 @@
     }
 
     function submitSurvey() {
-      if (typeof validateNcpStockCards === 'function' && !validateNcpStockCards()) return;
       if (!validateSurvey()) return;
       const mode = isOnline ? "synced" : "queued_offline";
-      const payload = { ...buildKoboPayload(mode), ...Object.fromEntries(Object.entries(ncpStockState || {}).filter(([k]) => !k.startsWith("_err"))) };
+      const payload = buildKoboPayload(mode);
       const wasEdit = upsertSubmission(payload, "sub");
 
       try {
@@ -2632,7 +2604,6 @@
     function resetForm(notify) {
       editingId = null;
       state = createEmptyState();
-      if (typeof ncpStockState !== 'undefined') { ncpStockState = {}; if (typeof renderNcpStockCards === 'function') renderNcpStockCards(); }
       document.getElementById("region").value = "";
       document.getElementById("dealer").innerHTML = `<option value="">-- Select Region First --</option>`;
       document.getElementById("report_date").value = state.report_date;
@@ -8566,12 +8537,10 @@
         });
       }
       state = createEmptyState();
-      if (typeof ncpStockState !== 'undefined') { ncpStockState = {}; if (typeof renderNcpStockCards === 'function') renderNcpStockCards(); }
       document.getElementById("report_date").value = state.report_date;
       loadHistory(); // auto-prune older weeks immediately on boot
       updateHistoryBadge();
       updateCategoryButtons();
-      if (typeof renderNcpStockCards === 'function') renderNcpStockCards();
       initTelegramWebApp();
       onReportTypeChange("gt");
       switchTab(isCurrentUserAdmin() ? "map" : "new");
