@@ -77,9 +77,9 @@ CLOUDFLARE_API_BRIDGE_JS = r"""
         try {
           const hdrs = getCfAuthHeaders();
           const [terrRes, commRes, bundleRes] = await Promise.all([
-            fetch("/api/geo/territories", { headers: hdrs }),
-            fetch("/api/geo/communes", { headers: hdrs }),
-            fetch("/api/admin/survey-bundle", { headers: hdrs }),
+            fetch("/api/geo/territories?v=kh2", { headers: hdrs }),
+            fetch("/api/geo/communes?v=kh2", { headers: hdrs }),
+            fetch("/api/admin/survey-bundle?v=kh2", { headers: hdrs }),
           ]);
           if (terrRes.ok) {
             window.KML_TERRITORIES = await terrRes.json();
@@ -675,6 +675,14 @@ def build() -> None:
           return rl === low || (low === "ize cola pet 1.5l" && rl === "ize cola pet 1.5l all skus");
         }) || { label: lbl, move: null, avail: 0 };
       };
+      const activeRd = String((data && data.regionDealer) || reportDealerFilter || "ALL").toUpperCase();
+      const allOutlets = (typeof SURVEY_2026_11_28 !== "undefined" && SURVEY_2026_11_28 && Array.isArray(SURVEY_2026_11_28.outlets))
+        ? SURVEY_2026_11_28.outlets
+        : [];
+      const matchingOutlets = (activeRd === "ALL" || activeRd.startsWith("ALL "))
+        ? allOutlets
+        : allOutlets.filter(o => `${String(o.r || "").toUpperCase()}-${String(o.d || "").toUpperCase()}` === activeRd);
+
       const comparisons = cfg.map(item => {
         const prod = ALL_CMFB_PRODUCTS.find(p => p.cmfb.toLowerCase() === String(item.own || "").toLowerCase());
         const ownR = findSku(item.own);
@@ -686,12 +694,24 @@ def build() -> None:
             best = cr;
           }
         });
+        // Count ONLY outlets where Competitor actually beat Own product (compMove > ownMove)
+        let compWinOutlets = 0;
+        if (prod && typeof prod.idx === "number" && matchingOutlets.length > 0) {
+          const pIdx = prod.idx;
+          for (const o of matchingOutlets) {
+            const om = (o.o && o.o[pIdx] !== undefined) ? Number(o.o[pIdx]) : -1;
+            const cm = (o.cm && o.cm[pIdx] !== undefined) ? Number(o.cm[pIdx]) : -1;
+            if (cm > 0 && (om < 0 || cm > om)) compWinOutlets += 1;
+          }
+        } else {
+          compWinOutlets = best.avail || 0;
+        }
         return {
           own: item.own,
           ownMove: ownR.move,
           comp: item.customComp || best.label,
           compMove: best.move,
-          win: (item.customWin !== null && item.customWin !== undefined && item.customWin !== "") ? Number(item.customWin) : (best.avail || 0)
+          win: (item.customWin !== null && item.customWin !== undefined && item.customWin !== "") ? Number(item.customWin) : compWinOutlets
         };
       });
       return { ...data, comparisons };
