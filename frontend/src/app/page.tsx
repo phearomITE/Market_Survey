@@ -45,18 +45,21 @@ export default function HomePage() {
   };
 
   useEffect(() => {
+    const tg = (window as unknown as { Telegram?: { WebApp?: { ready?: () => void; expand?: () => void; initDataUnsafe?: { user?: { id?: number } } } } }).Telegram?.WebApp;
+    try { tg?.ready?.(); tg?.expand?.(); } catch { /* ignore */ }
+    const tgUid = tg?.initDataUnsafe?.user?.id;
     const params = new URLSearchParams(window.location.search);
     const adminParam = params.get("admin_id");
-    const uid = adminParam ? Number(adminParam) : 5400514256;
+    const uid = tgUid ? Number(tgUid) : adminParam ? Number(adminParam) : 0;
 
-    fetchSession(uid)
+    fetchSession(uid || undefined)
       .then((s) => {
         setSession(s);
         setActiveTab(s.isAdmin ? "report" : "new");
         reloadHistory(s.userId);
       })
       .catch(() => {
-        reloadHistory(uid);
+        reloadHistory(uid || undefined);
       });
 
     fetchCatalog()

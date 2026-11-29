@@ -15,6 +15,7 @@ export default function RootLayout({
   return (
     <html lang="km">
       <head>
+        <script src="https://telegram.org/js/telegram-web-app.js" async />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link

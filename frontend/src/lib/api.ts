@@ -9,7 +9,7 @@ import type {
 } from "./types";
 
 export const API_BASE =
-  process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") || "http://127.0.0.1:8000";
+  process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") || "";
 
 function getHeaders(userId?: number): HeadersInit {
   const headers: Record<string, string> = { "Content-Type": "application/json" };
