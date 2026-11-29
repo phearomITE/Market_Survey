@@ -6,197 +6,6 @@ const ADMIN_TELEGRAM_IDS = new Set([5400514256]);
 const MINI_APP_URL = "https://cmfb-market-survey.cmfb-survey.workers.dev";
 const DIRECT_MINI_APP_LINK = "https://t.me/Mini_App_Survey_Market_Bot?startapp=survey";
 
-// ==================== V2 REPORT CATALOG & WEEKLY DON'T / NO COMPROMISE ====================
-const NCP_STOCK_ITEMS = [
-  { key: "cb_lite_ncp", label: "CB LITE NCP" },
-  { key: "wurkz_ncp", label: "WURKZ NCP" },
-  { key: "dazz_ncp", label: "DAZZ NCP" },
-  { key: "exprez_can_ncp", label: "EXPREZ Can NCP" },
-  { key: "ize_cola_500_ncp", label: "IZE COLA 500ml NCP" },
-];
-
-const CMFB_OWN_PRODUCTS = [
-  { cmfb: "CBC 4.4", cat: "Beer Original", comps: ["GB Original"] },
-  { cmfb: "CB Original", cat: "Beer Original", comps: ["GB Original"] },
-  { cmfb: "CB LITE", cat: "Beer Lite", comps: ["GB SNOW", "HANUMAN LITE", "Krud LITE", "Greet LITE"] },
-  { cmfb: "CB BLACK", cat: "Beer Black", comps: ["Hanuman Black"] },
-  { cmfb: "WURKZ", cat: "Energy Drink", comps: ["Boostrong", "Super Boostrong", "King Kong", "Krud ED", "AIRA"] },
-  { cmfb: "CAMBODIA ED", cat: "Energy Drink", comps: ["Boostrong", "Super Boostrong", "King Kong", "Krud ED", "AIRA"] },
-  { cmfb: "DAZZ", cat: "Energy Drink", comps: ["BACCHUSE", "Dragon"] },
-  { cmfb: "DAZZ Zero Sugar", cat: "Sugar-Free", comps: ["BACCHUSE Sugar Free"] },
-  { cmfb: "Wurkz Ice", cat: "Menthol / Ice", comps: ["Champion", "King Kong Ice", "Krud Ice"] },
-  { cmfb: "EXPREZ Melon", cat: "Exprez / Can", comps: ["Sting Can 330ml", "Idol Can 330ml"] },
-  { cmfb: "EXPREZ Can", cat: "Exprez / Can", comps: ["Sting Can 330ml", "Idol Can 330ml"] },
-  { cmfb: "IZE PET 300ml Flavour", cat: "CSD PET 300ml", comps: ["POP Z Flavour", "V Cola 350ml"] },
-  { cmfb: "IZE COLA PET 1.5L All SKUs", cat: "CSD PET 1.5L", comps: ["Coca 1.5L", "Big Cola 3L"] },
-  { cmfb: "IZE COLA 500ml", cat: "IZE Cola 500ml", comps: ["Coca 650ml"] },
-  { cmfb: "CAMBODIA COLA", cat: "Cola Can", comps: ["Coca Cola 330ml"] },
-  { cmfb: "CAMBODIA Sport 500ml", cat: "Sport Drink", comps: ["Pocari Sweat", "V-Active Sport"] },
-  { cmfb: "CAMBODIA WATER 500ml", cat: "Water 500ml", comps: ["Vital 500mL", "Provida 500mL", "Ganzberg 500ml", "Hitech 500mL"] },
-  { cmfb: "CAMBODIA WATER 1500ml", cat: "Water 1500ml", comps: ["Vital 1500mL", "Provida 1500mL", "Ganzberg 1500ml", "Hitech 1500mL"] },
-];
-
-const DEFAULT_COMP_OWN = ["WURKZ", "CB LITE", "CAMBODIA ED", "CAMBODIA WATER 500ml"];
-
-const LEFT_TABLE_LAYOUT = [
-  ["I · BEER ORIGINAL", [["CBC 4.4", "Own"], ["CB Original", "Own"], ["GB Original", "Competitor"]]],
-  ["II · BEER LITE", [["CB LITE", "Own"], ["GB SNOW", "Competitor"], ["HANUMAN LITE", "Competitor"], ["Krud LITE", "Competitor"], ["Greet LITE", "Competitor"]]],
-  ["III · BEER BLACK", [["CB BLACK", "Own"], ["Hanuman Black", "Competitor"]]],
-  ["IV · ENERGY DRINK", [["WURKZ", "Own"], ["CAMBODIA ED", "Own"], ["Boostrong", "Competitor"], ["Super Boostrong", "Competitor"], ["King Kong", "Competitor"], ["Krud ED", "Competitor"], ["AIRA", "Competitor"], ["DAZZ", "Own"], ["BACCHUSE", "Competitor"], ["Dragon", "Competitor"]]],
-  ["V · SUGAR-FREE ENERGY", [["DAZZ Zero Sugar", "Own"], ["BACCHUSE Sugar Free", "Competitor"]]],
-  ["VI · MENTHOL / ICE", [["Wurkz Ice", "Own"], ["Champion", "Competitor"], ["King Kong Ice", "Competitor"], ["Krud Ice", "Competitor"]]],
-  ["VII · EXPREZ / CAN DRINKS", [["EXPREZ Melon", "Own"], ["EXPREZ Can", "Own"], ["Sting Can 330ml", "Competitor"], ["Idol Can 330ml", "Competitor"]]],
-];
-
-const RIGHT_TABLE_LAYOUT = [
-  ["VIII · CSD PET — 300ml", [["IZE PET 300ml Flavour", "Own"], ["POP Z Flavour", "Competitor"], ["V Cola 350ml", "Competitor"]]],
-  ["IX · CSD PET — 1.5L", [["IZE COLA PET 1.5L All SKUs", "Own"], ["Coca 1.5L", "Competitor"], ["Big Cola 3L", "Competitor"]]],
-  ["X · IZE COLA PET — 500ml", [["IZE COLA 500ml", "Own"], ["Coca 650ml", "Competitor"]]],
-  ["XI · Cambodia COLA CAN", [["CAMBODIA COLA", "Own"], ["Coca Cola 330ml", "Competitor"]]],
-  ["XII · SPORT DRINK", [["CAMBODIA Sport 500ml", "Own"], ["Pocari Sweat", "Competitor"], ["V-Active Sport", "Competitor"]]],
-  ["XIII · WATER 500ml", [["CAMBODIA WATER 500ml", "Own"], ["Vital 500mL", "Competitor"], ["Provida 500mL", "Competitor"], ["Ganzberg 500ml", "Competitor"], ["Hitech 500mL", "Competitor"]]],
-  ["XIV · WATER 1500ml", [["CAMBODIA WATER 1500ml", "Own"], ["Vital 1500mL", "Competitor"], ["Provida 1500mL", "Competitor"], ["Ganzberg 1500ml", "Competitor"], ["Hitech 1500mL", "Competitor"]]],
-  ["XV · NCP — OUTLET STOCK", [["CB LITE NCP", "Own"], ["WURKZ NCP", "Own"], ["DAZZ NCP", "Own"], ["EXPREZ Can NCP", "Own"], ["IZE COLA 500ml NCP", "Own"]]],
-];
-
-const DONT_RULES = [
-  "1. មិនត្រូវលក់ផលិតផលហួសកាលបរិច្ឆេទ (Expired / Near-Expiry)",
-  "2. មិនត្រូវទុកឲ្យម៉ូយដាច់ស្តុកផលិតផលសំខាន់ៗ (OOS)",
-  "3. មិនត្រូវលក់បង្ខូចតម្លៃទីផ្សារ ឬលក់ខុសតំបន់",
-  "4. មិនត្រូវបញ្ចូលរបាយការណ៍មិនពិត ឬមិនចុះជួបម៉ូយផ្ទាល់",
-];
-
-const NO_COMPROMISE_RULES = [
-  "1. Mass Products មិនត្រូវឲ្យខ្វះស្តុកក្នុងផ្ទះម៉ូយ (CBL/Wurkz/Exprez/Dazz/Water/Sport PET 500ml/Ize PET 500ml)",
-  "2. ផលិតផលហួសដឺឡេ",
-  "3. ការបញ្ចូលរបាយការណ៍លក់មិនត្រឹមត្រូវ",
-  "4. របាយការណ៍លក់ជូនអតិថិជនមិនពិត (ទាំងចំនួនលក់ និងតម្លៃ)។",
-];
-
-function resolveWeeklyDontBlock(isoDate) {
-  const parts = String(isoDate || "2026-11-28").slice(0, 10).split("-").map(Number);
-  const repMs = Date.UTC(parts[0] || 2026, (parts[1] || 11) - 1, parts[2] || 28);
-  const baseMs = Date.UTC(2026, 10, 28);
-  const weekIdx = Math.floor((repMs - baseMs) / (7 * 86400000));
-  const isDont = ((weekIdx % 2) + 2) % 2 === 0;
-  return {
-    dontTitle: isDont ? "Don't" : "No Compromise",
-    dontRules: isDont ? DONT_RULES : NO_COMPROMISE_RULES,
-  };
-}
-
-function cleanNoteSentence(line, idx) {
-  let s = String(line || "").replace(/\s+/g, " ").trim();
-  s = s.replace(/^(\d+\s*[.)\-]\s*)+/, "").trim();
-  if (!s || s === "—" || s.startsWith("— No ")) return s || "—";
-  return `${idx + 1}. ${s}`;
-}
-
-function buildDealerReport(baseObj, regionDealer = "ALL", override = {}) {
-  const reports = (baseObj && baseObj.reports) || {};
-  const rec = reports[regionDealer] || reports.ALL || {};
-  const totalOutlets = Number(rec.tot || 0);
-  const reportDate = String(rec.dt || "2026-11-28");
-  const location = (override && override.location) || String(rec.loc || "All Cambodia");
-  const moveOverrides = (override && override.move_overrides) || {};
-  const skuMap = rec.c || {};
-  const bArr = Array.isArray(rec.b) ? rec.b : [0, 0, 0, 0];
-
-  const buildRows = (layout) => {
-    const out = [];
-    for (const [secTitle, skus] of layout) {
-      out.push({ type: "section", title: secTitle });
-      for (const [lbl, ownership] of skus) {
-        const vals = skuMap[lbl] || [0, 0, 0, 0, null, "—", "—"];
-        const c1 = Number(vals[0] || 0);
-        const c2 = Number(vals[1] || 0);
-        const c3 = Number(vals[2] || 0);
-        const c4 = Number(vals[3] || 0);
-        const avail = c1 + c2 + c3 + c4;
-        const pct = totalOutlets > 0 ? avail / totalOutlets : 0;
-        const baseMove = vals.length > 4 ? vals[4] : null;
-        const move = Object.prototype.hasOwnProperty.call(moveOverrides, lbl) ? moveOverrides[lbl] : baseMove;
-        const bbe = vals.length > 5 && vals[5] ? String(vals[5]) : "—";
-        const ncp = vals.length > 6 && vals[6] !== null && vals[6] !== "" ? vals[6] : "—";
-        out.push({ type: "sku", label: lbl, ownership, bbe, c1, c2, c3, c4, avail, pct, move, ncp });
-      }
-    }
-    return out;
-  };
-
-  const leftRows = buildRows(LEFT_TABLE_LAYOUT);
-  const rightRows = buildRows(RIGHT_TABLE_LAYOUT);
-  const allSkus = [...leftRows, ...rightRows].filter(r => r.type === "sku");
-
-  const findSku = (lbl) => {
-    const low = String(lbl || "").toLowerCase();
-    return allSkus.find(r => {
-      const rl = r.label.toLowerCase();
-      return rl === low || (low === "ize cola pet 1.5l" && rl === "ize cola pet 1.5l all skus");
-    }) || { label: lbl, move: null, avail: 0 };
-  };
-
-  const ownList = Array.isArray(override?.comparison_own_products) && override.comparison_own_products.length
-    ? override.comparison_own_products
-    : DEFAULT_COMP_OWN;
-
-  const comparisons = ownList.map(ownName => {
-    const prod = CMFB_OWN_PRODUCTS.find(p => p.cmfb.toLowerCase() === String(ownName).toLowerCase());
-    const ownR = findSku(ownName);
-    const cands = prod ? prod.comps : ["GB SNOW"];
-    let best = { label: cands[0], move: null, avail: 0 };
-    for (const cn of cands) {
-      const cr = findSku(cn);
-      if (cr.move !== null && (best.move === null || cr.move > best.move || (cr.move === best.move && cr.avail > best.avail))) {
-        best = cr;
-      }
-    }
-    return { own: ownName, ownMove: ownR.move, comp: best.label, compMove: best.move, win: Number(best.avail || 0) };
-  });
-
-  const rawIss = Array.isArray(override?.issues) ? override.issues : (rec.iss || []);
-  const rawSug = Array.isArray(override?.suggestions) ? override.suggestions : (rec.sug || []);
-  const issues = rawIss.filter(Boolean).map((l, i) => cleanNoteSentence(l, i));
-  const suggestions = rawSug.filter(Boolean).map((l, i) => cleanNoteSentence(l, i));
-  const weekly = resolveWeeklyDontBlock(reportDate);
-
-  return {
-    regionDealer,
-    reportDate,
-    reportType: "GT",
-    group: rec.grp || 2,
-    members: rec.mem || 6,
-    location,
-    totalOutlets,
-    outletTypes: {
-      Wholesale: Number(bArr[0] || 0),
-      "Drink Shop": Number(bArr[1] || 0),
-      "Wet Market": Number(bArr[2] || 0),
-      Trolley: Number(bArr[3] || 0),
-    },
-    leftRows,
-    rightRows,
-    comparisons,
-    dontTitle: weekly.dontTitle,
-    dontRules: weekly.dontRules,
-    issues: issues.length ? issues : ["—"],
-    suggestions: suggestions.length ? suggestions : ["—"],
-  };
-}
-
-function guessContentType(key) {
-  if (key.endsWith(".js") || key.endsWith(".mjs")) return "application/javascript; charset=utf-8";
-  if (key.endsWith(".css")) return "text/css; charset=utf-8";
-  if (key.endsWith(".html")) return "text/html; charset=utf-8";
-  if (key.endsWith(".json")) return "application/json; charset=utf-8";
-  if (key.endsWith(".svg")) return "image/svg+xml";
-  if (key.endsWith(".png")) return "image/png";
-  if (key.endsWith(".ico")) return "image/x-icon";
-  if (key.endsWith(".woff2")) return "font/woff2";
-  if (key.endsWith(".txt")) return "text/plain; charset=utf-8";
-  return "application/octet-stream";
-}
-
 async function sendTelegramMessage(botToken, chatId, text, replyMarkup = null, threadId = null) {
   if (!botToken || !chatId) return null;
   const payload = {
@@ -524,161 +333,11 @@ export default {
       if (path === "/api/me" && request.method === "GET") {
         return jsonResponse({
           userId: caller.userId,
-          username: caller.username || null,
-          fullName: caller.fullName || null,
+          username: caller.username,
+          fullName: caller.fullName,
           isAdmin: caller.isAdmin,
-          role: caller.isAdmin ? "admin" : "field",
-          allowedTabs: caller.isAdmin ? ["report", "map", "summary"] : ["new", "history"],
+          allowedTabs: caller.isAdmin ? ["new", "history", "report", "map"] : ["new", "history"],
         });
-      }
-
-      // 2b. V2 Executive Report & Compliance APIs (Next.js Shadcn UI Frontend on Cloudflare Edge)
-      if (path === "/api/reports/catalog" && request.method === "GET") {
-        const baseRaw = await env.ASSETS_KV.get("survey_2026_11_28.json");
-        const baseObj = baseRaw ? JSON.parse(baseRaw) : { meta: {}, dealers: [] };
-        return jsonResponse({
-          ownProducts: CMFB_OWN_PRODUCTS,
-          ncpItems: NCP_STOCK_ITEMS,
-          dealers: baseObj.dealers || [],
-          meta: baseObj.meta || {},
-        });
-      }
-
-      if (path === "/api/reports/summary" && request.method === "GET") {
-        const dealer = url.searchParams.get("dealer") || "ALL";
-        const [baseRaw, ovRaw] = await Promise.all([
-          env.ASSETS_KV.get("survey_2026_11_28.json"),
-          env.ASSETS_KV.get(`override:${dealer}`),
-        ]);
-        const baseObj = baseRaw ? JSON.parse(baseRaw) : { reports: {} };
-        const override = ovRaw ? JSON.parse(ovRaw) : {};
-        return jsonResponse(buildDealerReport(baseObj, dealer, override));
-      }
-
-      const ovResetMatch = path.match(/^\/api\/reports\/overrides\/([^/]+)\/moves$/);
-      if (ovResetMatch && request.method === "DELETE") {
-        const dealer = decodeURIComponent(ovResetMatch[1]);
-        const [baseRaw, ovRaw] = await Promise.all([
-          env.ASSETS_KV.get("survey_2026_11_28.json"),
-          env.ASSETS_KV.get(`override:${dealer}`),
-        ]);
-        const baseObj = baseRaw ? JSON.parse(baseRaw) : { reports: {} };
-        const existing = ovRaw ? JSON.parse(ovRaw) : {};
-        delete existing.move_overrides;
-        await env.ASSETS_KV.put(`override:${dealer}`, JSON.stringify(existing));
-        return jsonResponse({ ok: true, report: buildDealerReport(baseObj, dealer, existing) });
-      }
-
-      const ovMatch = path.match(/^\/api\/reports\/overrides\/([^/]+)$/);
-      if (ovMatch && request.method === "PUT") {
-        const dealer = decodeURIComponent(ovMatch[1]);
-        const body = await request.json().catch(() => ({}));
-        const [baseRaw, ovRaw] = await Promise.all([
-          env.ASSETS_KV.get("survey_2026_11_28.json"),
-          env.ASSETS_KV.get(`override:${dealer}`),
-        ]);
-        const baseObj = baseRaw ? JSON.parse(baseRaw) : { reports: {} };
-        const existing = ovRaw ? JSON.parse(ovRaw) : {};
-        const merged = {
-          ...existing,
-          ...body,
-          move_overrides: body.move_overrides
-            ? { ...(existing.move_overrides || {}), ...body.move_overrides }
-            : existing.move_overrides,
-          updated_at: new Date().toISOString(),
-        };
-        await env.ASSETS_KV.put(`override:${dealer}`, JSON.stringify(merged));
-        return jsonResponse({ ok: true, report: buildDealerReport(baseObj, dealer, merged) });
-      }
-
-      if (path === "/api/reports/compliance" && request.method === "GET") {
-        const regFilter = url.searchParams.get("region") || "ALL";
-        const stFilter = url.searchParams.get("status") || "ALL";
-        const q = (url.searchParams.get("q") || "").trim().toLowerCase();
-        const baseRaw = await env.ASSETS_KV.get("survey_2026_11_28.json");
-        const baseObj = baseRaw ? JSON.parse(baseRaw) : { reports: {} };
-        const reports = baseObj.reports || {};
-        const allRows = [];
-        for (const [rd, rec] of Object.entries(reports)) {
-          if (rd === "ALL") continue;
-          const [region, dealer] = rd.includes("-") ? rd.split("-", 2) : ["R1", rd];
-          const iss = (rec.iss || []).filter(x => x && x !== "—" && !String(x).startsWith("— No "));
-          const sug = (rec.sug || []).filter(x => x && x !== "—" && !String(x).startsWith("— No "));
-          const hasIssues = iss.length > 0;
-          const hasSuggestions = sug.length > 0;
-          const status = (hasIssues && hasSuggestions) ? "COMPLETED" : ((hasIssues || hasSuggestions) ? "PARTIAL" : "MISSING");
-          allRows.push({
-            regionDealer: rd, region, dealer,
-            date: String(rec.dt || "2026-11-28"),
-            outlets: Number(rec.tot || 0),
-            issuesCount: iss.length,
-            suggestionsCount: sug.length,
-            hasIssues, hasSuggestions, status,
-          });
-        }
-        allRows.sort((a, b) => a.regionDealer.localeCompare(b.regionDealer));
-        const total = allRows.length;
-        const completed = allRows.filter(r => r.status === "COMPLETED").length;
-        const partial = allRows.filter(r => r.status === "PARTIAL").length;
-        const missing = allRows.filter(r => r.status === "MISSING").length;
-        const filtered = allRows.filter(r => {
-          if (regFilter !== "ALL" && r.region !== regFilter) return false;
-          if (stFilter !== "ALL" && r.status !== stFilter) return false;
-          if (q && !r.regionDealer.toLowerCase().includes(q) && !r.dealer.toLowerCase().includes(q)) return false;
-          return true;
-        });
-        return jsonResponse({
-          kpi: { total, completed, partial, missing, completionRate: total ? Math.round((completed / total) * 100) : 0 },
-          items: filtered,
-        });
-      }
-
-      if (path === "/api/reports/export/excel" && request.method === "GET") {
-        const dealer = url.searchParams.get("dealer") || "ALL";
-        const [baseRaw, ovRaw] = await Promise.all([
-          env.ASSETS_KV.get("survey_2026_11_28.json"),
-          env.ASSETS_KV.get(`override:${dealer}`),
-        ]);
-        const baseObj = baseRaw ? JSON.parse(baseRaw) : { reports: {} };
-        const override = ovRaw ? JSON.parse(ovRaw) : {};
-        const rep = buildDealerReport(baseObj, dealer, override);
-        const esc = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
-        const lines = [
-          ["CMFB Market Improvement Report", rep.regionDealer, rep.location, rep.reportDate].map(esc).join(","),
-          ["Total Outlets", rep.totalOutlets, "Report Type", rep.reportType].map(esc).join(","),
-          "",
-          ["Product", "Ownership", "BBE", "WS", "Drink", "Wet", "Trol.", "Avail", "Availability %", "Move /10", "NCP"].map(esc).join(","),
-          ...[...rep.leftRows, ...rep.rightRows].filter(r => r.type === "sku").map(r =>
-            [r.label, r.ownership, r.bbe, r.c1, r.c2, r.c3, r.c4, r.avail, `${Math.round(r.pct * 100)}%`, r.move ?? "—", r.ncp].map(esc).join(",")
-          ),
-          "",
-          [rep.dontTitle].map(esc).join(","),
-          ...rep.dontRules.map(l => esc(l)),
-          "",
-          ["បញ្ហាទីផ្សារ"].map(esc).join(","),
-          ...rep.issues.map(l => esc(l)),
-          "",
-          ["បញ្ហាត្រូវដោះស្រាយ"].map(esc).join(","),
-          ...rep.suggestions.map(l => esc(l)),
-        ];
-        return new Response("\uFEFF" + lines.join("\r\n"), {
-          headers: {
-            "Content-Type": "text/csv; charset=utf-8",
-            "Content-Disposition": `attachment; filename="CMFB_Market_Report_${dealer}_${rep.reportDate}.csv"`,
-            "Access-Control-Allow-Origin": "*",
-          },
-        });
-      }
-
-      if (path === "/api/map/outlets" && request.method === "GET") {
-        const dealer = (url.searchParams.get("dealer") || "ALL").toUpperCase();
-        const baseRaw = await env.ASSETS_KV.get("survey_2026_11_28.json");
-        const baseObj = baseRaw ? JSON.parse(baseRaw) : { meta: {}, outlets: [] };
-        let outlets = baseObj.outlets || [];
-        if (dealer && dealer !== "ALL") {
-          outlets = outlets.filter(o => String(o.rd || "").toUpperCase() === dealer || String(o.d || "").toUpperCase() === dealer);
-        }
-        return jsonResponse({ meta: baseObj.meta || {}, total: outlets.length, outlets });
       }
 
       // 3. Static KML Geo Assets from KV (Admin-only, edge-cached)
@@ -741,18 +400,17 @@ export default {
         });
       }
 
-      // 4b. Admin-only (5400514256): Upload static KV asset (supports nested Next.js _next/* paths!)
-      const kvPutMatch = path.match(/^\/api\/admin\/kv\/(.+)$/);
+      // 4b. Admin-only (5400514256): Upload static KV asset & batch seed D1
+      const kvPutMatch = path.match(/^\/api\/admin\/kv\/([^/]+)$/);
       if (kvPutMatch && request.method === "PUT") {
         if (!caller.isAdmin) return jsonResponse({ error: "Admin access required (Telegram ID 5400514256)" }, 403);
         const key = decodeURIComponent(kvPutMatch[1]);
-        const allowedSingle = new Set(["index.html", "kml_territories.json", "kml_communes.json", "survey_2026_11_28.json"]);
-        if (!allowedSingle.has(key) && !key.startsWith("_next/")) {
-          return jsonResponse({ error: "Invalid asset key" }, 400);
-        }
-        const buf = await request.arrayBuffer();
-        await env.ASSETS_KV.put(key, buf);
-        return jsonResponse({ ok: true, key, bytes: buf.byteLength });
+        const allowedKeys = new Set(["index.html", "kml_territories.json", "kml_communes.json", "survey_2026_11_28.json"]);
+        if (!allowedKeys.has(key)) return jsonResponse({ error: "Invalid asset key" }, 400);
+        const text = await request.text();
+        await env.ASSETS_KV.put(key, text);
+        console.log(JSON.stringify({ event: "kv_asset_updated", key, bytes: text.length }));
+        return jsonResponse({ ok: true, key, bytes: text.length });
       }
 
       if (path === "/api/admin/seed-batch" && request.method === "POST") {
@@ -954,19 +612,7 @@ export default {
         return jsonResponse({ ok: true, deleted: targetId });
       }
 
-      // 6. Serve Next.js Static Chunks (/_next/*) & Production Frontend HTML from KV
-      if (path.startsWith("/_next/")) {
-        const key = path.slice(1);
-        const asset = await env.ASSETS_KV.get(key, { type: "arrayBuffer" });
-        if (!asset) return new Response("Asset not found", { status: 404 });
-        return new Response(asset, {
-          headers: {
-            "Content-Type": guessContentType(key),
-            "Cache-Control": "public, max-age=31536000, immutable",
-          },
-        });
-      }
-
+      // 6. Serve Production Responsive Frontend HTML
       if (path === "/" || path === "/survey" || path === "/app") {
         const html = await env.ASSETS_KV.get("index.html");
         if (!html) {
