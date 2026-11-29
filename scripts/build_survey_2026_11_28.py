@@ -347,9 +347,14 @@ def main() -> None:
                 comp_mv_arr.append(best_cmv)
 
         prov = (cobj["province"] if cobj and cobj.get("province") else dealer_prov_map.get(dcode, "Phnom Penh"))
+        raw_ph = r[15] if len(r) > 15 else ""
+        ph_str = "" if raw_ph is None else (str(int(raw_ph)) if isinstance(raw_ph, float) and raw_ph.is_integer() else str(raw_ph).strip())
+        if ph_str.endswith(".0"):
+            ph_str = ph_str[:-2]
         outlets_out.append({
             "id": f"S28-{idx + 1:03d}",
             "n": outlet_name[:42],
+            "ph": ph_str,
             "r": reg,
             "d": dcode,
             "p": prov,

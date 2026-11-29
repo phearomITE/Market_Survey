@@ -1163,6 +1163,17 @@ def build() -> None:
         const useSelected = selectedList.length > 0;
         const otLabels = ["Wholesale", "Drink Shop", "Wet Market", "Trolley"];
         let exportDate = new Date().toISOString().slice(0, 10);
+        const isSummaryOnlyOutlet = (name) => {
+          const s = String(name || "").trim().toLowerCase();
+          if (!s) return true;
+          return /^(final\s*)?summary(\s*report)?$/.test(s) ||
+            s.includes("summary report") ||
+            s.includes("final summary") ||
+            s.includes("សង្ខេប") ||
+            s.includes("របាយការណ៍សង្ខេប") ||
+            s.includes("បញ្ហាទីផ្សារ") ||
+            s.includes("បញ្ហាត្រូវដោះស្រាយ");
+        };
 
         if (reportSource === "s20261128" && typeof SURVEY_2026_11_28 !== "undefined" && SURVEY_2026_11_28 && SURVEY_2026_11_28.reports) {
           exportDate = (SURVEY_2026_11_28.meta && SURVEY_2026_11_28.meta.date) || "2026-11-28";
@@ -1190,6 +1201,7 @@ def build() -> None:
 
           const targetSet = new Set(targetKeys.map(k => k.toUpperCase()));
           const outlets = (SURVEY_2026_11_28.outlets || []).filter(o => {
+            if (isSummaryOnlyOutlet(o.n)) return false;
             if (!useSelected) return true;
             const rd = `${String(o.r || "").toUpperCase()}-${String(o.d || "").toUpperCase()}`;
             return targetSet.has(rd);
@@ -1222,7 +1234,7 @@ def build() -> None:
               0, 0, 0, (r.move !== null && r.move !== undefined) ? r.move : ""
             ]);
           }
-          const liveItems = loadHistory();
+          const liveItems = loadHistory().filter(it => !isSummaryOnlyOutlet(it.outlet_name));
           for (const it of liveItems) {
             rows2.push([
               it.report_date || exportDate,
