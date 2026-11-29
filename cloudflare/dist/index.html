@@ -2177,24 +2177,42 @@
 
     function upsertSubmission(payload, fallbackIdPrefix) {
       const items = loadHistory();
+      let wasEdit = false;
+      payload._synced = false;
+      payload._submittedAt = payload._submittedAt || payload._submitted_at || new Date().toISOString();
       if (editingId) {
         const idx = items.findIndex(i => i._id === editingId);
         payload._id = editingId;
         payload._updated_at = new Date().toISOString();
         if (idx >= 0) {
           payload._submitted_at = items[idx]._submitted_at || payload._submitted_at;
+          payload._submittedAt = items[idx]._submittedAt || payload._submittedAt;
           items[idx] = payload;
         } else {
           items.unshift(payload);
         }
-        saveHistory(items);
         editingId = null;
-        return true;
+        wasEdit = true;
+      } else {
+        payload._id = fallbackIdPrefix + "_" + Date.now() + "_" + Math.floor(Math.random() * 1000);
+        items.unshift(payload);
       }
-      payload._id = fallbackIdPrefix + "_" + Date.now() + "_" + Math.floor(Math.random() * 1000);
-      items.unshift(payload);
       saveHistory(items);
-      return false;
+      if (fallbackIdPrefix !== "draft") {
+        pushSubmissionToCloudflareD1(payload).then(res => {
+          if (res && res.ok) {
+            const cur = loadHistory();
+            const found = cur.find(x => x._id === payload._id);
+            if (found) {
+              found._synced = true;
+              found._status = "Synced";
+              saveHistory(cur);
+              if (activeTab === "history") renderHistory();
+            }
+          }
+        });
+      }
+      return wasEdit;
     }
 
     function saveDraft() {
@@ -2419,6 +2437,7 @@
     function deleteHistoryItem(id) {
       const items = loadHistory().filter(i => i._id !== id);
       saveHistory(items);
+      deleteSubmissionFromCloudflareD1(id);
       renderHistory();
       showToast("Removed entry");
     }

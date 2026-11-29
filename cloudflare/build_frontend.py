@@ -445,7 +445,7 @@ SVG_ARROW_UP_RIGHT = '<svg class="w-3 h-3 shrink-0" fill="none" stroke="currentC
 
 
 def build() -> None:
-    html = SRC_HTML.read_text(encoding="utf-8")
+    html = SRC_HTML.read_text(encoding="utf-8").replace("\r\n", "\n")
 
     # 0. Switch default theme to clean Executive Light Theme + crisp SVG theme icon + instant zero-lag toggleTheme + single Submit Survey button
     html = html.replace('<html lang="km" data-theme="dark">', '<html lang="km" data-theme="light">', 1)
@@ -1842,17 +1842,72 @@ def build() -> None:
         "        requestAnimationFrame(() => ensureCloudflareAdminDataLoaded().then(() => initMapDashboardTab()));",
     )
 
-    # 6. Wire form submission directly to Cloudflare D1 API (POST /api/submissions with 3x retry + offline sync)
-    html = html.replace(
-        "      saveHistory(items);\n      updateHistoryBadge();",
-        "      record._synced = false;\n      saveHistory(items);\n      updateHistoryBadge();\n      pushSubmissionToCloudflareD1(record).then(res => {\n        if (res.ok) {\n          const cur = loadHistory();\n          const found = cur.find(x => x._id === record._id);\n          if (found) { found._synced = true; saveHistory(cur); if (activeTab === 'history') renderHistory(); }\n          showToast('Saved to Cloudflare D1 Database!', 'success');\n        } else {\n          showToast('Saved offline — will auto-sync when online', 'info');\n        }\n      });",
+    # 6. Wire form submission & edit directly to Cloudflare D1 API (POST /api/submissions with 3x retry + offline sync)
+    UPSERT_D1_JS = """    function upsertSubmission(payload, fallbackIdPrefix) {
+      const items = loadHistory();
+      let wasEdit = false;
+      payload._synced = false;
+      payload._submittedAt = payload._submittedAt || payload._submitted_at || new Date().toISOString();
+      if (editingId) {
+        const idx = items.findIndex(i => i._id === editingId);
+        payload._id = editingId;
+        payload._updated_at = new Date().toISOString();
+        if (idx >= 0) {
+          payload._submitted_at = items[idx]._submitted_at || payload._submitted_at;
+          payload._submittedAt = items[idx]._submittedAt || payload._submittedAt;
+          items[idx] = payload;
+        } else {
+          items.unshift(payload);
+        }
+        editingId = null;
+        wasEdit = true;
+      } else {
+        payload._id = fallbackIdPrefix + "_" + Date.now() + "_" + Math.floor(Math.random() * 1000);
+        items.unshift(payload);
+      }
+      saveHistory(items);
+      if (fallbackIdPrefix !== "draft") {
+        pushSubmissionToCloudflareD1(payload).then(res => {
+          if (res && res.ok) {
+            const cur = loadHistory();
+            const found = cur.find(x => x._id === payload._id);
+            if (found) {
+              found._synced = true;
+              found._status = "Synced";
+              saveHistory(cur);
+              if (activeTab === "history") renderHistory();
+            }
+          }
+        });
+      }
+      return wasEdit;
+    }"""
+    html = re.sub(
+        r"    function upsertSubmission\(payload, fallbackIdPrefix\) \{[\s\S]*?\n    \}",
+        UPSERT_D1_JS,
+        html,
+        count=1,
     )
+    assert html.count("pushSubmissionToCloudflareD1") >= 3, "Failed to wire pushSubmissionToCloudflareD1 into upsertSubmission!"
 
     # 7. Wire delete in Submission History to DELETE /api/submissions/:id
     html = html.replace(
-        "      items = items.filter(i => i._id !== id);\n      saveHistory(items);",
-        "      items = items.filter(i => i._id !== id);\n      saveHistory(items);\n      deleteSubmissionFromCloudflareD1(id);",
+        """    function deleteHistoryItem(id) {
+      const items = loadHistory().filter(i => i._id !== id);
+      saveHistory(items);
+      renderHistory();
+      showToast("Removed entry");
+    }""",
+        """    function deleteHistoryItem(id) {
+      const items = loadHistory().filter(i => i._id !== id);
+      saveHistory(items);
+      deleteSubmissionFromCloudflareD1(id);
+      renderHistory();
+      showToast("Removed entry");
+    }""",
+        1,
     )
+    assert html.count("deleteSubmissionFromCloudflareD1") >= 2, "Failed to wire deleteSubmissionFromCloudflareD1 into deleteHistoryItem!"
 
     # 8. Replace hardcoded @surveyor placeholder & boot cleanly with real Telegram user badge + /api/me check
     html = html.replace(">@surveyor<", ">Telegram<")
