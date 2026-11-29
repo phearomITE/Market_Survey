@@ -30,14 +30,14 @@ OUT_JSON = ROOT / "app" / "web" / "survey_2026_11_28.json"
 
 # 18 GT CMFB Own Products (idx 0..17 matching ALL_CMFB_PRODUCTS in update_kml_map_dashboard.py)
 MAP_PRODUCTS: list[tuple[str, str, list[tuple[str, str]]]] = [
-    ("CB LITE",               "CB LITE ORD",                [("GB SNOW", "GB SNOW ORD"), ("HANUMAN LITE", "HANUMAN LITE ORD"), ("Krud LITE", "Krud LITE ORD")]),
+    ("CB LITE",               "CB LITE ORD",                [("GB SNOW", "GB SNOW ORD"), ("HANUMAN LITE", "HANUMAN LITE ORD"), ("Krud LITE", "Krud LITE ORD"), ("Greet LITE", "Greet LITE ORD")]),
     ("CBC 4.4",               "CBC 4.4 ORD",                [("GB Original", "GB Original ORD")]),
     ("CB Original",           "CB Original ORD",            [("GB Original", "GB Original ORD")]),
     ("CB BLACK",              "CB BLACK ORD",               [("Hanuman Black", "Hanuman Black ORD")]),
-    ("WURKZ",                 "WURKZ ORD",                  [("Boostrong", "Boostrong ORD"), ("Super Boostrong", "Super Boostrong ORD"), ("King Kong", "King Kong ORD"), ("Krud ED", "Krud ED ORD"), ("AIRA", "AIRA")]),
+    ("WURKZ",                 "WURKZ ORD",                  [("Boostrong", "Boostrong ORD"), ("King Kong", "King Kong ORD"), ("Krud ED", "Krud ED ORD")]),
     ("EXPREZ Can",            "EXPREZ Can ORD",             [("Idol Can 330ml", "Idol Can 330ml ORD"), ("Sting Can 330ml", "Sting Can 330ml")]),
     ("EXPREZ Melon",          "EXPREZ Melon ORD",           [("Sting Can 330ml", "Sting Can 330ml"), ("Idol Can 330ml", "Idol Can 330ml ORD")]),
-    ("CAMBODIA ED",           "CAMBODIA ED ORD",            [("Boostrong", "Boostrong ORD"), ("Super Boostrong", "Super Boostrong ORD"), ("King Kong", "King Kong ORD"), ("Krud ED", "Krud ED ORD"), ("AIRA", "AIRA")]),
+    ("CAMBODIA ED",           "CAMBODIA ED ORD",            [("Super Boostrong", "Super Boostrong ORD"), ("AIRA", "AIRA")]),
     ("DAZZ",                  "DAZZ ORD",                   [("BACCHUSE", "BACCHUSE"), ("Dragon", "Dragon ORD")]),
     ("DAZZ Zero Sugar",       "DAZZ Zero Sugar ORD",        [("BACCHUSE Sugar Free", "BACCHUSE Sugar Free")]),
     ("Wurkz Ice",             "Wurkz Ice ORD",              [("Champion", "Champion ORD"), ("King Kong Ice", "King Kong Ice ORD"), ("Krud Ice", "Krud Ice ORD")]),

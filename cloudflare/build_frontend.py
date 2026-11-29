@@ -1657,6 +1657,21 @@ def build() -> None:
         '      onReportTypeChange("gt");',
     )
 
+    # Enforce exact official CMFB vs Competitor matchup mapping across ALL_CMFB_PRODUCTS (CB LITE, WURKZ, CAMBODIA ED)
+    html = html.replace(
+        'comps: ["GB SNOW", "HANUMAN LITE", "Krud LITE"]',
+        'comps: ["GB SNOW", "HANUMAN LITE", "Krud LITE", "Greet LITE"]',
+    )
+    html = html.replace(
+        'cmfb: "WURKZ",                 comps: ["Boostrong", "Super Boostrong", "King Kong", "Krud ED", "AIRA"]',
+        'cmfb: "WURKZ",                 comps: ["Boostrong", "King Kong", "Krud ED"]',
+    )
+    html = html.replace(
+        'cmfb: "CAMBODIA ED",           comps: ["Boostrong", "Super Boostrong", "King Kong", "Krud ED", "AIRA"]',
+        'cmfb: "CAMBODIA ED",           comps: ["Super Boostrong", "AIRA"]',
+    )
+    assert 'cmfb: "CAMBODIA ED",           comps: ["Super Boostrong", "AIRA"]' in html, "Failed to update CAMBODIA ED competitor mapping!"
+
     # Make Coca 650ml optional (required = No)
     html = html.replace(
         'stem: "coca_650", label: "Coca 650ml", profile: "move_only", required: true',
