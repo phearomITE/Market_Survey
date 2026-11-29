@@ -2685,7 +2685,7 @@ NEW_MAP_DASHBOARD_JS_TEMPLATE = r"""    // ==================== VIEW 4: EXECUTIV
           ctx.textAlign = "left";
           ctx.fillStyle = "#cbd5e1";
           ctx.font = `600 ${Math.round(9.5 * sf)}px 'Kantumruy Pro', 'Noto Sans Khmer', Inter, system-ui, sans-serif`;
-          const metaTxt = `${provKh} • ${s.district} • ${s.count} ម៉ូយ`;
+          const metaTxt = `${provKh} • ${s.district} • ${s.count} ${s.count === 1 ? "Outlet" : "Outlets"}`;
           ctx.fillText(metaTxt.length > 44 ? metaTxt.slice(0, 43) + "…" : metaTxt, cardX + 12 * sf, cardY + 38 * sf);
 
           const prods = s.prodLines.slice(0, 3);

@@ -283,7 +283,7 @@ REDESIGNED_UI_CSS = """    /* ==================== EXECUTIVE WEB ADMIN & FIELD U
       padding-top: 8px;
       padding-bottom: 10px;
     }
-    #tab-new, #tab-history, #tab-report, #tab-map {
+    #tab-new, #tab-history, #tab-report, #tab-map, #tab-summary {
       position: relative;
       border-bottom: none !important;
       border-radius: 12px;
@@ -293,19 +293,49 @@ REDESIGNED_UI_CSS = """    /* ==================== EXECUTIVE WEB ADMIN & FIELD U
       font-weight: 600;
       background-color: var(--tma-card-alt);
       border: 1px solid var(--tma-border);
-      transition: background-color 0.18s cubic-bezier(0.22, 1, 0.36, 1),
-                  color 0.18s cubic-bezier(0.22, 1, 0.36, 1),
-                  border-color 0.18s ease,
-                  transform 0.14s cubic-bezier(0.22, 1, 0.36, 1),
-                  box-shadow 0.18s ease;
+      transition: background-color 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+                  color 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+                  border-color 0.2s ease,
+                  transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1),
+                  box-shadow 0.2s ease;
     }
-    #tab-new:hover, #tab-history:hover, #tab-report:hover, #tab-map:hover {
+    #tab-new:hover, #tab-history:hover, #tab-report:hover, #tab-map:hover, #tab-summary:hover {
       border-color: var(--tma-accent);
       color: var(--tma-accent);
+      transform: translateY(-1px);
     }
-    #tab-new:active, #tab-history:active, #tab-report:active, #tab-map:active {
+    #tab-new:active, #tab-history:active, #tab-report:active, #tab-map:active, #tab-summary:active {
       transform: scale(0.96);
     }
+    /* Framer-Motion style staggered card reveal & KPI hover lift */
+    @keyframes cmfbSpringCard {
+      0% { opacity: 0; transform: translateY(14px) scale(0.985); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .cmfb-motion-card {
+      animation: cmfbSpringCard 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease, border-color 0.2s ease;
+    }
+    .cmfb-motion-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 32px -14px rgba(15, 23, 42, 0.14);
+    }
+    .cmfb-stagger-1 { animation-delay: 0.03s; }
+    .cmfb-stagger-2 { animation-delay: 0.07s; }
+    .cmfb-stagger-3 { animation-delay: 0.11s; }
+    .cmfb-stagger-4 { animation-delay: 0.15s; }
+    .cmfb-edit-cell {
+      width: 44px;
+      padding: 2px 4px;
+      font-size: 10px;
+      font-weight: 700;
+      text-align: center;
+      border: 1px solid #86efac;
+      border-radius: 6px;
+      background: #ffffff;
+      color: #0f172a;
+    }
+    .cmfb-edit-cell:focus { outline: none; border-color: #006837; box-shadow: 0 0 0 2px rgba(0, 104, 55, 0.16); }
     .cmfb-tab-active {
       background: linear-gradient(135deg, #006837 0%, #059669 100%) !important;
       border-color: #006837 !important;
@@ -739,21 +769,254 @@ def build() -> None:
       return String((data && data.regionDealer) || reportDealerFilter || "ALL");
     }
 
+    // ==================== EDITABLE LOCATION OF VISIT & SUMMARY PERFORMANCE BY PRODUCT TABLE ====================
+    const SKU_EDITS_STORAGE_KEY = "cmfb_custom_sku_edits_v1";
+    let _isEditingSkuTable = false;
+    let _isEditingLocation = false;
+
+    function _loadAllSkuEdits() {
+      try { return JSON.parse(localStorage.getItem(SKU_EDITS_STORAGE_KEY) || "{}"); } catch (_) { return {}; }
+    }
+    function _saveAllSkuEdits(obj) {
+      try { localStorage.setItem(SKU_EDITS_STORAGE_KEY, JSON.stringify(obj)); } catch (_) {}
+    }
+
+    function toggleEditSkuTable() {
+      _isEditingSkuTable = !_isEditingSkuTable;
+      refreshReportPreview();
+    }
+
+    function resetDealerSkuEdits() {
+      const data = getActiveReportData();
+      const key = _getActiveNoteDealerKey(data);
+      const all = _loadAllSkuEdits();
+      delete all[key];
+      _saveAllSkuEdits(all);
+      _isEditingSkuTable = false;
+      refreshReportPreview();
+      if (typeof showToast === "function") showToast("Reset table edits for " + key, "info");
+    }
+
+    function updateSkuCellEdit(skuLabel, field, rawVal) {
+      const data = getActiveReportData();
+      const key = _getActiveNoteDealerKey(data);
+      const all = _loadAllSkuEdits();
+      if (!all[key]) all[key] = {};
+      if (!all[key].skus) all[key].skus = {};
+      if (!all[key].skus[skuLabel]) all[key].skus[skuLabel] = {};
+      const v = String(rawVal ?? "").trim();
+      if (field === "bbe") {
+        all[key].skus[skuLabel].bbe = v || "—";
+      } else if (field === "move") {
+        all[key].skus[skuLabel].move = (v === "" || v === "—") ? null : Math.max(0, Math.min(10, Number(v)));
+      } else if (field === "ncp") {
+        all[key].skus[skuLabel].ncp = (v === "" || v === "—") ? "—" : (isNaN(Number(v)) ? v : Number(v));
+      } else {
+        all[key].skus[skuLabel][field] = Math.max(0, Number(v) || 0);
+      }
+      _saveAllSkuEdits(all);
+      // Update computed Avail/Visited & % live without losing input focus!
+      refreshReportPreview();
+    }
+
+    function toggleEditLocation() {
+      _isEditingLocation = !_isEditingLocation;
+      refreshReportPreview();
+      if (_isEditingLocation) {
+        setTimeout(() => {
+          const inp = document.getElementById("report-loc-edit-inp");
+          if (inp) inp.focus();
+        }, 20);
+      }
+    }
+
+    function saveEditLocation() {
+      const inp = document.getElementById("report-loc-edit-inp");
+      if (!inp) return;
+      const data = getActiveReportData();
+      const key = _getActiveNoteDealerKey(data);
+      const all = _loadAllSkuEdits();
+      if (!all[key]) all[key] = {};
+      all[key].location = inp.value.trim();
+      _saveAllSkuEdits(all);
+      _isEditingLocation = false;
+      refreshReportPreview();
+    }
+
+    function cleanNoteSentence(line, idx) {
+      let s = String(line || "").replace(/\s+/g, " ").trim();
+      // Strip duplicate leading numbers like "1. 1. "
+      s = s.replace(/^(\d+\s*[.)\-]\s*)+/, "").trim();
+      if (!s || s === "—" || s.startsWith("— No ")) return s || "—";
+      return `${idx + 1}. ${s}`;
+    }
+
     function applyCustomNotesAndDont(data) {
       if (!data) return data;
       const weekly = resolveWeeklyDontBlock(data.reportDate);
-      const all = _loadAllCustomNotes();
+      const allNotes = _loadAllCustomNotes();
+      const allEdits = _loadAllSkuEdits();
       const key = _getActiveNoteDealerKey(data);
-      const saved = all[key] || {};
-      const issues = Array.isArray(saved.issues) ? saved.issues : data.issues;
-      const suggestions = Array.isArray(saved.suggestions) ? saved.suggestions : data.suggestions;
+      const savedNotes = allNotes[key] || {};
+      const savedEdits = allEdits[key] || {};
+      const skuEdits = savedEdits.skus || {};
+      const total = data.totalOutlets || 0;
+
+      const patchRow = r => {
+        if (r.type !== "sku") return r;
+        const ed = skuEdits[r.label];
+        if (!ed) return r;
+        const c1 = ed.c1 !== undefined ? ed.c1 : r.c1;
+        const c2 = ed.c2 !== undefined ? ed.c2 : r.c2;
+        const c3 = ed.c3 !== undefined ? ed.c3 : r.c3;
+        const c4 = ed.c4 !== undefined ? ed.c4 : r.c4;
+        const avail = c1 + c2 + c3 + c4;
+        return {
+          ...r,
+          bbe: ed.bbe !== undefined ? ed.bbe : r.bbe,
+          c1, c2, c3, c4, avail,
+          pct: total > 0 ? avail / total : 0,
+          move: ed.move !== undefined ? ed.move : r.move,
+          ncp: ed.ncp !== undefined ? ed.ncp : r.ncp,
+        };
+      };
+
+      const rawIss = Array.isArray(savedNotes.issues) ? savedNotes.issues : data.issues;
+      const rawSug = Array.isArray(savedNotes.suggestions) ? savedNotes.suggestions : data.suggestions;
+      const cleanIss = rawIss.filter(Boolean).map((l, i) => cleanNoteSentence(l, i));
+      const cleanSug = rawSug.filter(Boolean).map((l, i) => cleanNoteSentence(l, i));
+
       return {
         ...data,
+        location: (savedEdits.location !== undefined && savedEdits.location !== "") ? savedEdits.location : data.location,
+        leftRows: (data.leftRows || []).map(patchRow),
+        rightRows: (data.rightRows || []).map(patchRow),
         dontTitle: weekly.dontTitle,
         dontRules: weekly.dontRules,
-        issues: issues.length ? issues : ["—"],
-        suggestions: suggestions.length ? suggestions : ["—"],
+        issues: cleanIss.length ? cleanIss : ["—"],
+        suggestions: cleanSug.length ? cleanSug : ["—"],
       };
+    }
+
+    // ==================== NEW 3RD ADMIN PAGE: DEALER SUMMARY STATUS TRACKER ====================
+    let _summaryRegionFilter = "ALL";
+    let _summaryStatusFilter = "ALL";
+
+    function computeDealerSummaryStatuses() {
+      const reps = (typeof SURVEY_2026_11_28 !== "undefined" && SURVEY_2026_11_28 && SURVEY_2026_11_28.reports) ? SURVEY_2026_11_28.reports : {};
+      const customNotes = _loadAllCustomNotes();
+      const rows = [];
+      Object.entries(reps).forEach(([rd, rec]) => {
+        if (rd === "ALL") return;
+        const [region, dealer] = rd.includes("-") ? rd.split("-", 2) : ["R1", rd];
+        const saved = customNotes[rd] || {};
+        const issList = (Array.isArray(saved.issues) ? saved.issues : (rec.iss || [])).filter(x => x && x !== "—" && !String(x).startsWith("— No "));
+        const sugList = (Array.isArray(saved.suggestions) ? saved.suggestions : (rec.sug || [])).filter(x => x && x !== "—" && !String(x).startsWith("— No "));
+        const hasIss = issList.length > 0;
+        const hasSug = sugList.length > 0;
+        const status = (hasIss && hasSug) ? "COMPLETED" : ((hasIss || hasSug) ? "PARTIAL" : "MISSING");
+        rows.push({
+          rd, region, dealer,
+          date: rec.dt || "2026-11-28",
+          outlets: rec.tot || 0,
+          issCount: issList.length,
+          sugCount: sugList.length,
+          hasIss, hasSug, status,
+          previewIss: issList[0] || "—",
+        });
+      });
+      return rows.sort((a, b) => a.rd.localeCompare(b.rd));
+    }
+
+    function renderSummaryStatusPage() {
+      const rows = computeDealerSummaryStatuses();
+      const q = (document.getElementById("sum-search-inp")?.value || "").trim().toLowerCase();
+      const tot = rows.length;
+      const doneCnt = rows.filter(r => r.status === "COMPLETED").length;
+      const partCnt = rows.filter(r => r.status === "PARTIAL").length;
+      const missCnt = rows.filter(r => r.status === "MISSING").length;
+      const pct = tot ? Math.round((doneCnt / tot) * 100) : 0;
+
+      const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+      setTxt("sum-kpi-total", tot);
+      setTxt("sum-kpi-done", doneCnt);
+      setTxt("sum-kpi-partial", partCnt);
+      setTxt("sum-kpi-missing", missCnt);
+      setTxt("sum-kpi-pct", pct + "%");
+      const bar = document.getElementById("sum-kpi-bar");
+      if (bar) bar.style.width = pct + "%";
+
+      const filtered = rows.filter(r => {
+        if (_summaryRegionFilter !== "ALL" && r.region !== _summaryRegionFilter) return false;
+        if (_summaryStatusFilter !== "ALL" && r.status !== _summaryStatusFilter) return false;
+        if (q && !r.rd.toLowerCase().includes(q) && !r.dealer.toLowerCase().includes(q)) return false;
+        return true;
+      });
+
+      const tbody = document.getElementById("sum-status-tbody");
+      if (!tbody) return;
+      if (!filtered.length) {
+        tbody.innerHTML = `<tr><td colspan="8" class="py-8 text-center text-xs text-slate-400">No dealers match your filter</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = filtered.map(r => {
+        const badge = r.status === "COMPLETED"
+          ? `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-[#006837] border border-emerald-200">✅ Completed</span>`
+          : (r.status === "PARTIAL"
+            ? `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">⚠️ Partial</span>`
+            : `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200">🔴 Missing Summary</span>`);
+        return `
+          <tr class="border-b border-slate-100 hover:bg-emerald-50/40 transition-colors text-xs">
+            <td class="py-2.5 px-3 font-mono text-[11px] text-slate-500">${r.date}</td>
+            <td class="py-2.5 px-3 font-bold text-slate-700">${r.region}</td>
+            <td class="py-2.5 px-3 font-extrabold text-slate-900">${r.dealer}</td>
+            <td class="py-2.5 px-3 text-center font-bold text-slate-700 tabular-nums">${r.outlets}</td>
+            <td class="py-2.5 px-3 text-center">${r.hasIss ? `<span class="px-2 py-0.5 rounded-md bg-emerald-50 text-[#006837] font-bold text-[11px]">✓ ${r.issCount}</span>` : `<span class="px-2 py-0.5 rounded-md bg-rose-50 text-rose-600 font-bold text-[11px]">✗ 0</span>`}</td>
+            <td class="py-2.5 px-3 text-center">${r.hasSug ? `<span class="px-2 py-0.5 rounded-md bg-emerald-50 text-[#006837] font-bold text-[11px]">✓ ${r.sugCount}</span>` : `<span class="px-2 py-0.5 rounded-md bg-rose-50 text-rose-600 font-bold text-[11px]">✗ 0</span>`}</td>
+            <td class="py-2.5 px-3 text-center">${badge}</td>
+            <td class="py-2.5 px-3 text-right">
+              <button type="button" onclick="openReportForSummaryDealer('${r.rd}')"
+                class="px-2.5 py-1 rounded-lg bg-white hover:bg-emerald-50 text-[#006837] border border-emerald-200 text-[11px] font-bold cursor-pointer transition-colors">
+                Open Report ↗
+              </button>
+            </td>
+          </tr>`;
+      }).join("");
+    }
+
+    function openReportForSummaryDealer(rd) {
+      reportSelectedDealers.clear();
+      reportSelectedDealers.add(rd);
+      _multiDealerPreviewKey = rd;
+      reportDealerFilter = rd;
+      if (typeof syncReportDealersMultiToMap === "function") syncReportDealersMultiToMap();
+      switchTab("report");
+    }
+
+    function exportSummaryStatusCSV() {
+      const rows = computeDealerSummaryStatuses();
+      const lines = [["Date", "Region", "Dealer", "Outlets", "Key Issues Count", "Suggestions Count", "Status"].join(",")];
+      rows.forEach(r => {
+        const stLabel = r.status === "COMPLETED" ? "Completed" : (r.status === "PARTIAL" ? "Partial Summary" : "Missing Summary");
+        lines.push([r.date, r.region, r.dealer, r.outlets, r.issCount, r.sugCount, stLabel].join(","));
+      });
+      const blob = new Blob(["\uFEFF" + lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `CMFB_Dealer_Summary_Status_${rows[0]?.date || "2026-11-28"}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+    }
+
+    function insertGuidedTemplate(fieldId, tpl) {
+      const el = document.getElementById(fieldId);
+      if (!el) return;
+      const cur = el.value.trim();
+      el.value = cur ? (cur + "\n" + tpl) : tpl;
+      if (fieldId === "key_issues_detail") state.key_issues_detail = el.value;
+      if (fieldId === "initiative_idea_suggestion") state.initiative_idea_suggestion = el.value;
+      el.focus();
     }
 
     function _ensureDealerNotesArray(kind) {
@@ -1016,6 +1279,171 @@ def build() -> None:
         "populateReportDealerSelect();\n      if (typeof updateReportDealerMsUI === 'function') updateReportDealerMsUI();",
     )
 
+    # Inject 3rd Admin Tab (📋 Summary Status) next to tab-map + View 5 Section
+    SUMMARY_TAB_BTN = '''        <button type="button" id="tab-summary" onclick="switchTab('summary')"
+          class="hidden tap-spring py-2.5 font-medium flex items-center gap-1.5 border-b-2 border-transparent transition-colors cursor-pointer whitespace-nowrap"
+          style="color: var(--tma-muted);">
+          <span>📋</span>
+          <span>Summary Status</span>
+        </button>'''
+    html = html.replace(
+        '          <span>Map Dashboard</span>\n          <span class="px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-emerald-500/20 text-emerald-400">LIVE</span>\n        </button>',
+        '          <span>Map Dashboard</span>\n          <span class="px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-emerald-500/20 text-emerald-400">LIVE</span>\n        </button>\n' + SUMMARY_TAB_BTN,
+        1,
+    )
+
+    VIEW_SUMMARY_HTML = '''
+    <!-- ==================== VIEW 5: ADMIN DEALER SUMMARY STATUS TRACKER ==================== -->
+    <section id="view-summary" class="hidden space-y-5">
+      <div class="bg-[#f8fafc] text-slate-900 rounded-[28px] p-4 sm:p-6 border border-slate-200/80 shadow-[0_24px_60px_-28px_rgba(15,23,42,0.14)] space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-slate-200/75">
+          <div class="flex items-center gap-3.5">
+            <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-emerald-600 to-[#005a2b] text-white flex items-center justify-center shrink-0 shadow-[0_8px_20px_-6px_rgba(0,104,55,0.45)] text-lg">📋</div>
+            <div>
+              <h2 class="text-base sm:text-lg font-extrabold text-slate-900 tracking-tight">Dealer Summary Report Compliance</h2>
+              <p class="text-xs text-slate-500 mt-0.5">Live tracking of <strong>បញ្ហាទីផ្សារ (Key Issues)</strong> &amp; <strong>បញ្ហាត្រូវដោះស្រាយ (Suggestions)</strong> across all dealers</p>
+            </div>
+          </div>
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="renderSummaryStatusPage()" class="px-3 py-2 rounded-xl text-xs font-bold bg-white text-slate-700 border border-slate-200 hover:border-emerald-300 cursor-pointer">🔄 Refresh</button>
+            <button type="button" onclick="exportSummaryStatusCSV()" class="px-3.5 py-2 rounded-xl text-xs font-bold text-white shadow-sm hover:opacity-95 cursor-pointer" style="background-color:#006837;">📥 Export CSV</button>
+          </div>
+        </div>
+
+        <!-- 4 Executive KPI Cards -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <div class="cmfb-motion-card cmfb-stagger-1 bg-white rounded-2xl p-4 border border-slate-200/80">
+            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Total Dealers</div>
+            <div id="sum-kpi-total" class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1.5 tabular-nums">64</div>
+            <div class="mt-2.5 h-1.5 w-full rounded-full bg-slate-100 overflow-hidden"><div id="sum-kpi-bar" class="h-full rounded-full bg-[#006837] transition-all duration-500" style="width:0%"></div></div>
+            <div class="text-[10px] text-slate-400 mt-1.5 flex justify-between"><span>Completion Rate</span><strong id="sum-kpi-pct" class="text-emerald-700">0%</strong></div>
+          </div>
+          <div class="cmfb-motion-card cmfb-stagger-2 bg-white rounded-2xl p-4 border border-emerald-200/80">
+            <div class="text-[10px] font-bold uppercase tracking-wider text-[#006837]">✅ Completed Summary</div>
+            <div id="sum-kpi-done" class="text-2xl sm:text-3xl font-extrabold text-[#006837] mt-1.5 tabular-nums">0</div>
+            <div class="text-[10px] text-slate-400 mt-2">Has both បញ្ហាទីផ្សារ &amp; បញ្ហាត្រូវដោះស្រាយ</div>
+          </div>
+          <div class="cmfb-motion-card cmfb-stagger-3 bg-white rounded-2xl p-4 border border-amber-200/80">
+            <div class="text-[10px] font-bold uppercase tracking-wider text-amber-600">⚠️ Partial Summary</div>
+            <div id="sum-kpi-partial" class="text-2xl sm:text-3xl font-extrabold text-amber-600 mt-1.5 tabular-nums">0</div>
+            <div class="text-[10px] text-slate-400 mt-2">Missing either Issues or Suggestions</div>
+          </div>
+          <div class="cmfb-motion-card cmfb-stagger-4 bg-white rounded-2xl p-4 border border-rose-200/80">
+            <div class="text-[10px] font-bold uppercase tracking-wider text-rose-600">🔴 Missing Summary</div>
+            <div id="sum-kpi-missing" class="text-2xl sm:text-3xl font-extrabold text-rose-600 mt-1.5 tabular-nums">0</div>
+            <div class="text-[10px] text-slate-400 mt-2">No Key Issues &amp; no Suggestions yet</div>
+          </div>
+        </div>
+
+        <!-- Filters -->
+        <div class="bg-white rounded-2xl p-3.5 border border-slate-200/80 flex flex-wrap items-center gap-2.5">
+          <input type="text" id="sum-search-inp" oninput="renderSummaryStatusPage()" placeholder="Search dealer (e.g. CA8, PKB4, RTK4)..."
+            class="flex-1 min-w-[180px] rounded-xl bg-slate-50 border border-slate-200 px-3 py-2 text-xs font-semibold focus:outline-none focus:border-emerald-600" />
+          <select onchange="_summaryRegionFilter=this.value;renderSummaryStatusPage();" class="rounded-xl bg-slate-50 border border-slate-200 px-3 py-2 text-xs font-semibold cursor-pointer">
+            <option value="ALL">All Regions (R1–R8)</option>
+            <option value="R1">R1</option><option value="R2">R2</option><option value="R3">R3</option><option value="R4">R4</option>
+            <option value="R5">R5</option><option value="R6">R6</option><option value="R7">R7</option><option value="R8">R8</option>
+          </select>
+          <select onchange="_summaryStatusFilter=this.value;renderSummaryStatusPage();" class="rounded-xl bg-slate-50 border border-slate-200 px-3 py-2 text-xs font-semibold cursor-pointer">
+            <option value="ALL">All Statuses</option>
+            <option value="MISSING">🔴 Missing Summary</option>
+            <option value="PARTIAL">⚠️ Partial Summary</option>
+            <option value="COMPLETED">✅ Completed</option>
+          </select>
+        </div>
+
+        <!-- Dealer Summary Table -->
+        <div class="bg-white rounded-2xl border border-slate-200/80 overflow-hidden shadow-2xs">
+          <div class="overflow-x-auto">
+            <table class="w-full border-collapse text-left">
+              <thead>
+                <tr class="bg-[#0d6832] text-white text-[11px] font-bold">
+                  <th class="py-2.5 px-3">Date</th>
+                  <th class="py-2.5 px-3">Region</th>
+                  <th class="py-2.5 px-3">Dealer</th>
+                  <th class="py-2.5 px-3 text-center">Outlets</th>
+                  <th class="py-2.5 px-3 text-center">បញ្ហាទីផ្សារ</th>
+                  <th class="py-2.5 px-3 text-center">បញ្ហាត្រូវដោះស្រាយ</th>
+                  <th class="py-2.5 px-3 text-center">Status</th>
+                  <th class="py-2.5 px-3 text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody id="sum-status-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+'''
+    html = html.replace(
+        '    <!-- ==================== VIEW 4: INTERACTIVE WIN / LOSE MAP DASHBOARD ==================== -->',
+        VIEW_SUMMARY_HTML + '\n    <!-- ==================== VIEW 4: INTERACTIVE WIN / LOSE MAP DASHBOARD ==================== -->',
+        1,
+    )
+
+    # Inline Editable Location of Visit inside Sheet 1 green header banner
+    html = html.replace(
+        '<div class="text-sm font-bold tracking-tight">Market Improvement Report: ${escapeAttr(data.regionDealer)} &nbsp;|&nbsp; Location of Visit: ${escapeAttr(data.location)}</div>',
+        '''<div class="text-sm font-bold tracking-tight flex flex-wrap items-center gap-1.5">
+              <span>Market Improvement Report: ${escapeAttr(data.regionDealer)} &nbsp;|&nbsp; Location of Visit:</span>
+              ${_isEditingLocation
+                ? `<input id="report-loc-edit-inp" type="text" value="${escapeAttr(data.location)}" onkeydown="if(event.key==='Enter')saveEditLocation()" class="px-2 py-0.5 rounded bg-white text-slate-900 text-xs font-semibold min-w-[200px]" /><button type="button" onclick="saveEditLocation()" class="px-2 py-0.5 rounded bg-emerald-400 text-slate-950 text-xs font-extrabold cursor-pointer">✓</button>`
+                : `<span>${escapeAttr(data.location)}</span><button type="button" onclick="toggleEditLocation()" title="Edit Location of Visit" class="px-1.5 py-0.5 rounded bg-white/15 hover:bg-white/25 text-white text-[10px] cursor-pointer">✏️</button>`}
+            </div>''',
+    )
+
+    # Inline Editable Summary Performance By Product table (toggle button + editable cells for BBE, WS, Drink, Wet, Trol., Move/10, NCP)
+    html = html.replace(
+        '<div class="bg-[#0d6832] text-white text-[11px] font-bold px-2.5 py-1.5">Summary Performance By Product</div>',
+        '''<div class="bg-[#0d6832] text-white text-[11px] font-bold px-2.5 py-1.5 flex items-center justify-between gap-2">
+              <span>Summary Performance By Product</span>
+              <span class="inline-flex items-center gap-1">
+                <button type="button" onclick="toggleEditSkuTable()" class="px-2 py-0.5 rounded bg-white/15 hover:bg-white/25 text-white text-[10px] font-bold cursor-pointer">${_isEditingSkuTable ? "✓ Done Editing" : "✏️ Edit Table"}</button>
+                ${_isEditingSkuTable ? `<button type="button" onclick="resetDealerSkuEdits()" title="Reset edits" class="px-1.5 py-0.5 rounded bg-white/15 hover:bg-rose-500/80 text-white text-[10px] cursor-pointer">↺</button>` : ""}
+              </span>
+            </div>''',
+    )
+    html = html.replace(
+        """              <td class="py-1 px-1 text-center text-slate-600">${escapeAttr(row.bbe)}</td>
+              <td class="py-1 px-1 text-center text-slate-700">${row.c1}</td>
+              <td class="py-1 px-1 text-center text-slate-700">${row.c2}</td>
+              <td class="py-1 px-1 text-center text-slate-700">${row.c3}</td>
+              <td class="py-1 px-1 text-center text-slate-700">${row.c4}</td>""",
+        """              <td class="py-1 px-1 text-center text-slate-600">${_isEditingSkuTable ? `<input class="cmfb-edit-cell" style="width:52px" value="${escapeAttr(row.bbe)}" onchange="updateSkuCellEdit('${row.label.replace(/'/g, "\\\\'")}', 'bbe', this.value)" />` : escapeAttr(row.bbe)}</td>
+              <td class="py-1 px-1 text-center text-slate-700">${_isEditingSkuTable ? `<input type="number" min="0" class="cmfb-edit-cell" value="${row.c1}" onchange="updateSkuCellEdit('${row.label.replace(/'/g, "\\\\'")}', 'c1', this.value)" />` : row.c1}</td>
+              <td class="py-1 px-1 text-center text-slate-700">${_isEditingSkuTable ? `<input type="number" min="0" class="cmfb-edit-cell" value="${row.c2}" onchange="updateSkuCellEdit('${row.label.replace(/'/g, "\\\\'")}', 'c2', this.value)" />` : row.c2}</td>
+              <td class="py-1 px-1 text-center text-slate-700">${_isEditingSkuTable ? `<input type="number" min="0" class="cmfb-edit-cell" value="${row.c3}" onchange="updateSkuCellEdit('${row.label.replace(/'/g, "\\\\'")}', 'c3', this.value)" />` : row.c3}</td>
+              <td class="py-1 px-1 text-center text-slate-700">${_isEditingSkuTable ? `<input type="number" min="0" class="cmfb-edit-cell" value="${row.c4}" onchange="updateSkuCellEdit('${row.label.replace(/'/g, "\\\\'")}', 'c4', this.value)" />` : row.c4}</td>""",
+    )
+    html = html.replace(
+        """              <td class="py-1 px-1 text-center">${moveHtml}</td>
+              <td class="py-1 px-1 text-center font-medium text-slate-600">${escapeAttr(row.ncp)}</td>""",
+        """              <td class="py-1 px-1 text-center">${_isEditingSkuTable ? `<input type="number" min="0" max="10" class="cmfb-edit-cell" value="${row.move ?? ''}" placeholder="—" onchange="updateSkuCellEdit('${row.label.replace(/'/g, "\\\\'")}', 'move', this.value)" />` : moveHtml}</td>
+              <td class="py-1 px-1 text-center font-medium text-slate-600">${_isEditingSkuTable ? `<input class="cmfb-edit-cell" value="${escapeAttr(row.ncp)}" onchange="updateSkuCellEdit('${row.label.replace(/'/g, "\\\\'")}', 'ncp', this.value)" />` : escapeAttr(row.ncp)}</td>""",
+    )
+
+    # Guided Clean 1-Sentence Format Guide + Template Helper Chips on Field Form Section 3 (Key Issues & Suggestions)
+    html = html.replace(
+        '<textarea id="key_issues_detail"',
+        '''<div class="mb-2 rounded-xl p-2.5 border text-[11px]" style="background-color: var(--tma-accent-soft); border-color: var(--tma-border);">
+                  <div class="font-bold text-[#006837]">📝 ទម្រង់សរសេរ បញ្ហាទីផ្សារ (១ ប្រយោគមានន័យពេញលេញ):</div>
+                  <div class="text-[10px] mt-0.5" style="color: var(--tma-muted);">[ទីតាំង/ឈ្មោះម៉ូយ] + [ឈ្មោះផលិតផល] + [បញ្ហាជាក់ស្តែង]</div>
+                  <button type="button" onclick="insertGuidedTemplate('key_issues_detail', 'នៅ [ឈ្មោះផ្សារ/ភូមិ] ម៉ូយ [ឈ្មោះម៉ូយ] ខ្វះស្តុក/លក់យឺត [ឈ្មោះផលិតផល] (ពិន្ទុ ...:10)។')"
+                    class="mt-1.5 px-2.5 py-1 rounded-lg bg-white border border-emerald-300 text-[#006837] text-[10px] font-bold cursor-pointer hover:bg-emerald-50">+ ប្រើគំរូប្រយោគស្អាត</button>
+                </div>
+                <textarea id="key_issues_detail"''',
+    )
+    html = html.replace(
+        '<textarea id="initiative_idea_suggestion"',
+        '''<div class="mb-2 rounded-xl p-2.5 border text-[11px]" style="background-color: var(--tma-accent-soft); border-color: var(--tma-border);">
+                  <div class="font-bold text-[#006837]">💡 ទម្រង់សរសេរ បញ្ហាត្រូវដោះស្រាយ (១ ប្រយោគមានន័យពេញលេញ):</div>
+                  <div class="text-[10px] mt-0.5" style="color: var(--tma-muted);">[អ្នកទទួលខុសត្រូវ] + [សកម្មភាពត្រូវធ្វើ] + [ពេលវេលា/គោលដៅ]</div>
+                  <button type="button" onclick="insertGuidedTemplate('initiative_idea_suggestion', 'ស្នើសុំ [សែលប្រចាំតំបន់/ក្រុមការងារ] ចុះជំរុញ [ផលិតផល/ប្រូម៉ូសិន] ជូនម៉ូយ [ឈ្មោះម៉ូយ] ត្រឹម [ថ្ងៃទី/សប្តាហ៍ក្រោយ]។')"
+                    class="mt-1.5 px-2.5 py-1 rounded-lg bg-white border border-emerald-300 text-[#006837] text-[10px] font-bold cursor-pointer hover:bg-emerald-50">+ ប្រើគំរូប្រយោគស្អាត</button>
+                </div>
+                <textarea id="initiative_idea_suggestion"''',
+    )
+
     # Make Coca 650ml optional (required = No)
     html = html.replace(
         'stem: "coca_650", label: "Coca 650ml", profile: "move_only", required: true',
@@ -1245,6 +1673,7 @@ def build() -> None:
       setVis(document.getElementById("tab-history"), !isAdmin);
       setVis(document.getElementById("tab-report"), isAdmin);
       setVis(document.getElementById("tab-map"), isAdmin);
+      setVis(document.getElementById("tab-summary"), isAdmin);
       if (isAdmin) {
         setVis(document.getElementById("utility-actions"), false, "flex");
         setVis(document.getElementById("action-footer"), false, "block");
@@ -1298,14 +1727,16 @@ def build() -> None:
         + "    // ==================== ADMIN ROLE-BASED ACCESS (Telegram ID: 5400514256) ====================",
     )
 
-    # 5. Instant zero-lag pill tab switching with smooth animation + strict 2-tab Admin vs User enforcement!
+    # 5. Instant zero-lag pill tab switching with smooth animation + strict Admin (Report/Map/Summary) vs User (New/History) enforcement!
     html = html.replace(
         "    function switchTab(tab) {\n      activeTab = tab;",
         """    function switchTab(tab) {
       const _isAdm = isCurrentUserAdmin();
       if (_isAdm && (tab === "new" || tab === "history")) tab = "map";
-      else if (!_isAdm && (tab === "report" || tab === "map")) tab = "new";
-      activeTab = tab;""",
+      else if (!_isAdm && (tab === "report" || tab === "map" || tab === "summary")) tab = "new";
+      activeTab = tab;
+      const tSum = document.getElementById("tab-summary");
+      const vSum = document.getElementById("view-summary");""",
         1,
     )
     html = html.replace(
@@ -1323,13 +1754,13 @@ def build() -> None:
         activeBtn.classList.remove("font-medium");
         activeBtn.classList.add("font-semibold");
       }""",
-        """      [tNew, tHist, tRep, tMap].filter(Boolean).forEach(el => {
+        """      [tNew, tHist, tRep, tMap, tSum].filter(Boolean).forEach(el => {
         el.classList.remove("cmfb-tab-active", "font-semibold");
         el.classList.add("font-medium");
         el.style.color = "var(--tma-muted)";
       });
 
-      const activeBtn = tab === "new" ? tNew : tab === "history" ? tHist : tab === "report" ? tRep : tMap;
+      const activeBtn = tab === "new" ? tNew : tab === "history" ? tHist : tab === "report" ? tRep : tab === "summary" ? tSum : tMap;
       if (activeBtn) {
         activeBtn.classList.remove("font-medium");
         activeBtn.classList.add("cmfb-tab-active", "font-semibold");
@@ -1339,9 +1770,21 @@ def build() -> None:
     )
     html = html.replace(
         "      [vNew, vHist, vRep, vMap].filter(Boolean).forEach(v => v.classList.add(\"hidden\"));",
-        """      [vNew, vHist, vRep, vMap].filter(Boolean).forEach(v => { v.classList.add("hidden"); v.classList.remove("cmfb-view-anim"); });
-      const _activeView = tab === "new" ? vNew : tab === "history" ? vHist : tab === "report" ? vRep : vMap;
-      if (_activeView) { void _activeView.offsetWidth; _activeView.classList.add("cmfb-view-anim"); }""",
+        """      [vNew, vHist, vRep, vMap, vSum].filter(Boolean).forEach(v => { v.classList.add("hidden"); v.classList.remove("cmfb-view-anim"); });
+      const _activeView = tab === "new" ? vNew : tab === "history" ? vHist : tab === "report" ? vRep : tab === "summary" ? vSum : vMap;
+      if (_activeView) {
+        _activeView.classList.remove("hidden");
+        void _activeView.offsetWidth;
+        _activeView.classList.add("cmfb-view-anim");
+      }
+      if (tab === "summary") {
+        if (hInner) hInner.style.maxWidth = "84rem";
+        if (nInner) nInner.style.maxWidth = "84rem";
+        if (mainEl) mainEl.style.maxWidth = "84rem";
+        if (footer) footer.classList.add("hidden");
+        if (util) util.classList.add("hidden");
+        requestAnimationFrame(() => ensureCloudflareAdminDataLoaded().then(() => renderSummaryStatusPage()));
+      }""",
         1,
     )
     html = html.replace(
