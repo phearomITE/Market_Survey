@@ -1,0 +1,23 @@
+@import "tailwindcss";
+
+:root {
+  --cmfb-bg: #f6f8fa;
+  --cmfb-card: #ffffff;
+  --cmfb-border: #e5e7eb;
+  --cmfb-text: #0f172a;
+  --cmfb-muted: #64748b;
+  --cmfb-emerald: #006837;
+}
+
+html,
+body {
+  background-color: var(--cmfb-bg);
+  color: var(--cmfb-text);
+  font-family: "Inter", "Noto Sans Khmer", system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}

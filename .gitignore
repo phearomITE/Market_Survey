@@ -1,18 +1,19 @@
-.env
-.env.*
-!.env.example
-__pycache__/
-*.py[cod]
-.pytest_cache/
+# Python
 .venv/
-venv/
-exports/*
-!exports/.gitkeep
-*.log
-*.bak
-.~
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Environment & Secrets
+.env
+backend/.env
+frontend/.env.local
+
+# Node / Next.js
+frontend/node_modules/
+frontend/.next/
+frontend/out/
+
+# OS / IDE
 .DS_Store
-.idea/
-.vscode/
-Market_Survey_Git/
-Market_Survey_Ready/
+Thumbs.db

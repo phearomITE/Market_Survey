@@ -1,48 +1,35 @@
-# CMFB Market Survey — Telegram Mini App & Executive Map Platform
+# CMFB Market Survey — Full-Stack v2 Platform
 
-Production General Trade (GT) field survey platform, **Sheet 1: Market Improvement Report** generator, and **Commune Choropleth Win/Lose Map** powered 100% by **Cloudflare Workers + Cloudflare D1 + Cloudflare KV** (replacing KoboToolbox & Railway).
-
-## Live Production
-
-- **Telegram Mini App Bot:** [`@Mini_App_Survey_Market_Bot`](https://t.me/Mini_App_Survey_Market_Bot)
-- **Cloudflare Workers URL:** https://cmfb-market-survey.cmfb-survey.workers.dev
-- **Health Check API:** https://cmfb-market-survey.cmfb-survey.workers.dev/api/health
-
-## Role-Based Access
-
-| Role | Telegram Account | Pages Available |
-| :--- | :--- | :--- |
-| **Field Users** | All Telegram field reps | **⊕ New Survey** · **🕒 Submission History** (own submissions only) |
-| **Admin** | `Ra Phearom` (`5400514256`) | **📊 Generate Report** (Sheet 1 + Multi-Select Product Filter + Excel/PNG + Auto-Fit Map) · **🗺️ Map Dashboard LIVE** |
+Clean, production-ready architecture for **Chip Mong FoodBev (CMFB)** General Trade (GT) Market Survey, Executive Market Improvement Reports, Commune Win/Lose Map Dashboard, and Dealer Summary Compliance Tracker.
 
 ## Architecture
 
-- **Frontend (`cloudflare/dist/index.html`)**: Responsive Light/Dark Telegram Mini App built for mobile, tablet, and desktop; includes 3× exponential-backoff retry and offline `localStorage` auto-sync queue.
-- **Backend & API (`cloudflare/worker.js`)**: Cloudflare Worker serving Edge-cached HTML (`caches.default`), REST API (`/api/health`, `/api/me`, `/api/submissions`, `/api/geo/*`, `/api/admin/survey-bundle`), Telegram Bot Webhook (`/api/telegram/webhook`), and real-time submission alerts.
-- **Database (`cloudflare/schema.sql`)**: Cloudflare D1 (`cmfb-market-survey-db`, APAC region) — load-tested to **300 concurrent Saturday users** and **200+ writes/sec** with 100% success rate.
-- **Geospatial Assets (`app/web/`)**: Topology-preserving shared-arc KML commune boundaries (`kml_communes.json`, 1,716 communes across 65 dealers) and dissolved territories (`kml_territories.json`).
-
-## Repository Structure
-
-```text
-├── cloudflare/          # Production Cloudflare Worker, D1 schema, config, frontend builder & deployer
-├── app/                 # Core app modules, web dashboards, KML geo JSON, survey datasets
-├── scripts/             # KML shared-arc extractor, survey Excel parser, dashboard generator
-├── templates/           # Official Excel report templates
-├── tests/               # Automated verification suite
-└── docs/                # Reference documentation
+```
+Market_Survey_Git/
+├── frontend/        # Next.js (App Router) + TypeScript + TailwindCSS + Shadcn UI + Framer Motion + Lucide Icons
+├── backend/         # FastAPI (Python REST API) + MongoDB Atlas (Motor) + openpyxl Excel Export + Telegram Bot Webhook
+├── cloudflare/      # Active Cloudflare Workers + D1 + KV production deployment (https://cmfb-market-survey.cmfb-survey.workers.dev)
+├── app/             # Source survey datasets (survey_2026_11_28.json, KML territories/communes, CMFB Logo)
+├── templates/       # Official Excel report template (template_general.xlsx)
+└── scripts/         # Data & KML extraction scripts
 ```
 
-## Quick Rebuild & Deploy
+## Quick Start (Local Development)
 
+### 1. Backend (FastAPI + MongoDB Atlas)
 ```powershell
-# 1. Rebuild survey data JSON (when updating Excel survey exports)
-.\.venv\Scripts\python.exe scripts/build_survey_2026_11_28.py
-
-# 2. Regenerate preview HTMLs
-.\.venv\Scripts\python.exe scripts/update_kml_map_dashboard.py
-
-# 3. Build lean Cloudflare production frontend & upload to Cloudflare KV
-.\.venv\Scripts\python.exe cloudflare/build_frontend.py
-.\.venv\Scripts\python.exe cloudflare/deploy_assets.py
+copy backend\.env.example backend\.env
+# Paste your MongoDB Atlas URI in backend\.env (optional — falls back to local JSON/memory if unset)
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --app-dir backend --reload --port 8000
 ```
+Open interactive Swagger API docs: `http://127.0.0.1:8000/docs`
+
+### 2. Frontend (Next.js + Shadcn UI + Framer Motion)
+```powershell
+cd frontend
+copy .env.local.example .env.local
+npm install
+npm run dev
+```
+- **Admin Dashboard (`5400514256`)**: `http://localhost:3000/?admin_id=5400514256` (Generate Report, Map Dashboard LIVE, Summary Status)
+- **Field Rep View**: `http://localhost:3000/?admin_id=100001` (New Survey, Submission History)
