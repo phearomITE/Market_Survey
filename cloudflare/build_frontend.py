@@ -1392,6 +1392,81 @@ def build() -> None:
                 <textarea id="initiative_idea_suggestion"''',
     )
 
+    # Remove Submission History subtitle note and test/Autofill empty-state note
+    html = html.replace(
+        '<p class="text-[11px]" style="color: var(--tma-muted);">Shows current week submissions only (older weeks are automatically removed). Click <strong>Edit</strong> to update any submission.</p>',
+        "",
+    )
+    html = html.replace(
+        'No submissions recorded in the current week (<strong>${label}</strong>). Fill out a survey or click <strong>⚡ Autofill</strong> to test.',
+        "No submissions yet.",
+    )
+
+    # Enforce Saturday 15:00 PM (Cambodia UTC+7) auto-clear cutoff on Submission History
+    SAT_CUTOFF_JS = """    function getLastSaturday1500UtcMs(nowMs = Date.now()) {
+      const KH_OFFSET = 7 * 3600 * 1000;
+      const kh = new Date(nowMs + KH_OFFSET);
+      const dow = kh.getUTCDay(); // 0=Sun..6=Sat
+      let daysBack = (dow + 1) % 7; // Sat->0, Sun->1..Fri->6
+      if (daysBack === 0 && kh.getUTCHours() < 15) daysBack = 7;
+      const cutoffKhMs = Date.UTC(kh.getUTCFullYear(), kh.getUTCMonth(), kh.getUTCDate() - daysBack, 15, 0, 0);
+      return cutoffKhMs - KH_OFFSET;
+    }
+
+    function isSubmissionInActiveSatWindow(item) {
+      if (!item) return false;
+      const cutoffMs = getLastSaturday1500UtcMs();
+      const rawTs = item._submittedAt || item._submitted_at || item.created_at || "";
+      if (rawTs) {
+        const s = String(rawTs).trim();
+        const iso = s.includes("T") ? s : s.replace(" ", "T") + "Z";
+        const ms = Date.parse(iso);
+        if (!Number.isNaN(ms)) return ms >= cutoffMs;
+      }
+      const d = String(item.report_date || "").slice(0, 10);
+      if (d) {
+        // Treat date-only records as 12:00 PM Cambodia time (05:00 UTC) on that date
+        const ms = Date.parse(d + "T05:00:00Z");
+        if (!Number.isNaN(ms)) return ms >= cutoffMs;
+      }
+      return false;
+    }
+
+    function loadHistory() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+        const filtered = raw.filter(isSubmissionInActiveSatWindow);
+        if (filtered.length !== raw.length) {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(filtered));
+        }
+        return filtered;
+      } catch (_) {
+        return [];
+      }
+    }
+
+    function saveHistory(items) {
+      const filtered = (items || []).filter(isSubmissionInActiveSatWindow);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(filtered));
+      updateHistoryBadge();
+    }
+
+    // Auto-clear Submission History live if user keeps app open past Saturday 15:00 PM (UTC+7)
+    setInterval(() => {
+      updateHistoryBadge();
+      if (typeof activeTab !== "undefined" && activeTab === "history" && typeof renderHistory === "function") {
+        renderHistory();
+      }
+    }, 60000);"""
+
+    html = re.sub(
+        r"    function loadHistory\(\) \{[\s\S]*?function saveHistory\(items\) \{[\s\S]*?updateHistoryBadge\(\);\s*\}",
+        SAT_CUTOFF_JS,
+        html,
+        count=1,
+    )
+    assert "getLastSaturday1500UtcMs" in html, "Failed to inject Saturday 15:00 PM history cutoff!"
+
     # Fix Reset button in Field Form so GT stays auto-selected and Section 2/3 never get locked!
     html = html.replace(
         '      document.getElementById("group-1b").classList.remove("open");\n      document.getElementById("section-3-wrap").classList.remove("open");\n      document.getElementById("preselect-prompt").classList.remove("hidden");\n      document.getElementById("action-footer").classList.add("hidden");',

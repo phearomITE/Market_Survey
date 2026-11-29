@@ -141,6 +141,16 @@ async function resolveCaller(request, env) {
   };
 }
 
+function getLastSaturday1500SqliteUtc(nowMs = Date.now()) {
+  const KH_OFFSET = 7 * 3600 * 1000;
+  const kh = new Date(nowMs + KH_OFFSET);
+  const dow = kh.getUTCDay();
+  let daysBack = (dow + 1) % 7;
+  if (daysBack === 0 && kh.getUTCHours() < 15) daysBack = 7;
+  const cutoffUtc = new Date(Date.UTC(kh.getUTCFullYear(), kh.getUTCMonth(), kh.getUTCDate() - daysBack, 15, 0, 0) - KH_OFFSET);
+  return cutoffUtc.toISOString().replace("T", " ").slice(0, 19);
+}
+
 function normalizeOutletType(v) {
   const s = String(v || "").trim().toLowerCase();
   if (s.includes("wholesale") || s === "wholesale") return "Wholesale";
@@ -465,9 +475,9 @@ export default {
         const binds = [];
 
         if (!caller.isAdmin) {
-          // Regular field users see ONLY their own submitted surveys!
-          sql += " AND telegram_user_id = ?";
-          binds.push(caller.userId);
+          // Regular field users see ONLY their own submissions since the last Saturday 15:00 PM (Cambodia UTC+7) cutoff!
+          sql += " AND telegram_user_id = ? AND created_at >= ?";
+          binds.push(caller.userId, getLastSaturday1500SqliteUtc());
         }
         if (dateFilter) {
           sql += " AND report_date = ?";
