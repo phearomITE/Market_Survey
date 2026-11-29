@@ -1641,6 +1641,10 @@ def build() -> None:
         f'document.getElementById("week-range-pill").innerHTML = `<span class="inline-flex items-center gap-1">{SVG_CALENDAR}<span>Current Week: ${{label}}</span></span>`;',
     )
     html = html.replace("📅 Current Week", f'<span class="inline-flex items-center gap-1">{SVG_CALENDAR}<span>Current Week</span></span>')
+    html = html.replace(
+        "syncBtn.textContent = `🚀 Sync Queued",
+        "syncBtn.innerHTML = `🚀 Sync Queued",
+    )
     html = html.replace("🚀 Sync Queued", f'<span class="inline-flex items-center gap-1">{SVG_UPLOAD}<span>Sync Queued</span></span>')
     html = html.replace(
         'style="background-color: var(--tma-accent);">📊</div>',

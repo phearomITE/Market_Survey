@@ -2341,7 +2341,7 @@
 
       if (isOnline && queuedCount > 0) {
         syncBtn.classList.remove("hidden");
-        syncBtn.textContent = `<span class="inline-flex items-center gap-1"><svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"/><path d="M12 12v9"/><path d="m16 16-4-4-4 4"/></svg><span>Sync Queued</span></span> (${queuedCount})`;
+        syncBtn.innerHTML = `<span class="inline-flex items-center gap-1"><svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"/><path d="M12 12v9"/><path d="m16 16-4-4-4 4"/></svg><span>Sync Queued</span></span> (${queuedCount})`;
       } else {
         syncBtn.classList.add("hidden");
       }
