@@ -713,36 +713,20 @@
                 <label for="key_issues_detail" class="block text-xs font-semibold mb-1.5">
                   Key Issues Detail <span id="req-key-issues" class="hidden" style="color: var(--tma-danger-text);">*</span>
                 </label>
-                <div class="mb-2 rounded-xl p-2.5 border text-[11px]" style="background-color: var(--tma-accent-soft); border-color: var(--tma-border);">
-                  <div class="font-bold text-[#006837] flex items-center gap-1.5"><svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg><span>ទម្រង់សរសេរ បញ្ហាទីផ្សារ (១ ប្រយោគមានន័យពេញលេញ)</span></div>
-                  <div class="text-[10px] mt-0.5" style="color: var(--tma-muted);">[ទីតាំង/ឈ្មោះម៉ូយ] + [ឈ្មោះផលិតផល] + [បញ្ហាជាក់ស្តែង]</div>
-                  <button type="button" onclick="insertGuidedTemplate('key_issues_detail', 'នៅ [ឈ្មោះផ្សារ/ភូមិ] ម៉ូយ [ឈ្មោះម៉ូយ] ខ្វះស្តុក/លក់យឺត [ឈ្មោះផលិតផល] (ពិន្ទុ ...:10)។')"
-                    class="mt-1.5 px-2.5 py-1 rounded-lg bg-white border border-emerald-300 text-[#006837] text-[10px] font-bold cursor-pointer hover:bg-emerald-50">+ ប្រើគំរូប្រយោគស្អាត</button>
-                </div>
                 <textarea id="key_issues_detail" rows="3" oninput="state.key_issues_detail = this.value"
                   placeholder="Write outlet Key Issue or leave blank (for final summary outlet name, write up to 4 combined Key Issues)..."
                   class="tma-input w-full rounded-xl p-3 text-xs font-medium"></textarea>
-                <p class="text-[10px] mt-1" style="color: var(--tma-subtle);">
-                  For a normal outlet, write its Key Issue or leave blank. For the final summary outlet name, write up to 4 combined Key Issues.
-                </p>
+                
               </div>
 
               <div>
                 <label for="initiative_idea_suggestion" class="block text-xs font-semibold mb-1.5">
                   Initiative Idea / Suggestion <span id="req-initiative" class="hidden" style="color: var(--tma-danger-text);">*</span>
                 </label>
-                <div class="mb-2 rounded-xl p-2.5 border text-[11px]" style="background-color: var(--tma-accent-soft); border-color: var(--tma-border);">
-                  <div class="font-bold text-[#006837] flex items-center gap-1.5"><svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></svg><span>ទម្រង់សរសេរ បញ្ហាត្រូវដោះស្រាយ (១ ប្រយោគមានន័យពេញលេញ)</span></div>
-                  <div class="text-[10px] mt-0.5" style="color: var(--tma-muted);">[អ្នកទទួលខុសត្រូវ] + [សកម្មភាពត្រូវធ្វើ] + [ពេលវេលា/គោលដៅ]</div>
-                  <button type="button" onclick="insertGuidedTemplate('initiative_idea_suggestion', 'ស្នើសុំ [សែលប្រចាំតំបន់/ក្រុមការងារ] ចុះជំរុញ [ផលិតផល/ប្រូម៉ូសិន] ជូនម៉ូយ [ឈ្មោះម៉ូយ] ត្រឹម [ថ្ងៃទី/សប្តាហ៍ក្រោយ]។')"
-                    class="mt-1.5 px-2.5 py-1 rounded-lg bg-white border border-emerald-300 text-[#006837] text-[10px] font-bold cursor-pointer hover:bg-emerald-50">+ ប្រើគំរូប្រយោគស្អាត</button>
-                </div>
                 <textarea id="initiative_idea_suggestion" rows="3" oninput="state.initiative_idea_suggestion = this.value"
                   placeholder="Write outlet Initiative/Suggestion or leave blank (for final summary outlet name, write up to 4 combined actions)..."
                   class="tma-input w-full rounded-xl p-3 text-xs font-medium"></textarea>
-                <p class="text-[10px] mt-1" style="color: var(--tma-subtle);">
-                  For a normal outlet, write its Initiative/Suggestion or leave blank. For the final summary outlet name, write up to 4 combined actions.
-                </p>
+                
               </div>
             </div>
           </section>
@@ -2263,12 +2247,14 @@
 
       // Populate Section 1 fields
       if (item.region) {
-        document.getElementById("region").value = item.region;
-        onRegionChange(item.region);
+        const regVal = String(item.region).toLowerCase();
+        document.getElementById("region").value = regVal;
+        onRegionChange(regVal);
       }
       if (item.dealer) {
-        document.getElementById("dealer").value = item.dealer;
-        state.dealer = item.dealer;
+        const dlrVal = String(item.dealer).toLowerCase();
+        document.getElementById("dealer").value = dlrVal;
+        state.dealer = dlrVal;
       }
       if (item.final_summary_report_type) {
         onReportTypeChange(item.final_summary_report_type);
@@ -2408,13 +2394,9 @@
               <button type="button" onclick="editHistoryItem('${item._id}')"
                 class="tap-spring px-2.5 py-1 rounded-lg border font-semibold cursor-pointer"
                 style="background-color: var(--tma-info-soft); border-color: var(--tma-info-border); color: var(--tma-info-text);">
-                ✏️ Edit
+                <span class="inline-flex items-center gap-1"><svg class="w-3 h-3 shrink-0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg><span>Edit</span></span>
               </button>
-              <button type="button" onclick="togglePayload(${idx})"
-                class="tap-spring px-2.5 py-1 rounded-lg border font-medium cursor-pointer"
-                style="background-color: var(--tma-input); border-color: var(--tma-border); color: var(--tma-text);">
-                { } Inspect Kobo JSON
-              </button>
+              
               <button type="button" onclick="deleteHistoryItem('${item._id}')"
                 class="tap-spring px-2.5 py-1 rounded-lg border font-medium cursor-pointer"
                 style="background-color: var(--tma-input); border-color: var(--tma-border); color: var(--tma-danger-text);">
@@ -2651,7 +2633,7 @@
       });
 
       document.getElementById("edit-mode-banner").classList.add("hidden");
-      selectReportType("gt");
+      onReportTypeChange("gt");
       document.getElementById("validation-banner").classList.add("hidden");
       updateGpsPreview();
       syncSummaryVisibility();

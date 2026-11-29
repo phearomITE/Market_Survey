@@ -1370,26 +1370,44 @@ def build() -> None:
         """              <td class="py-1 px-1 text-center">${_isEditingSkuTable ? `<input type="number" min="0" max="10" class="cmfb-move-edit-inp" value="${row.move ?? ''}" placeholder="—" onchange="updateSkuCellEdit('${row.label.replace(/'/g, "\\\\'")}', 'move', this.value)" />` : moveHtml}</td>""",
     )
 
-    # Guided Clean 1-Sentence Format Guide + Template Helper Chips on Field Form Section 3 (crisp SVGs)
-    html = html.replace(
-        '<textarea id="key_issues_detail"',
-        f'''<div class="mb-2 rounded-xl p-2.5 border text-[11px]" style="background-color: var(--tma-accent-soft); border-color: var(--tma-border);">
-                  <div class="font-bold text-[#006837] flex items-center gap-1.5">{SVG_FILE_EDIT}<span>ទម្រង់សរសេរ បញ្ហាទីផ្សារ (១ ប្រយោគមានន័យពេញលេញ)</span></div>
-                  <div class="text-[10px] mt-0.5" style="color: var(--tma-muted);">[ទីតាំង/ឈ្មោះម៉ូយ] + [ឈ្មោះផលិតផល] + [បញ្ហាជាក់ស្តែង]</div>
-                  <button type="button" onclick="insertGuidedTemplate('key_issues_detail', 'នៅ [ឈ្មោះផ្សារ/ភូមិ] ម៉ូយ [ឈ្មោះម៉ូយ] ខ្វះស្តុក/លក់យឺត [ឈ្មោះផលិតផល] (ពិន្ទុ ...:10)។')"
-                    class="mt-1.5 px-2.5 py-1 rounded-lg bg-white border border-emerald-300 text-[#006837] text-[10px] font-bold cursor-pointer hover:bg-emerald-50">+ ប្រើគំរូប្រយោគស្អាត</button>
-                </div>
-                <textarea id="key_issues_detail"''',
+    # Remove the 2 helper notes below Key Issues & Initiative Idea / Suggestion
+    html = re.sub(
+        r'<p class="text-\[10px\] mt-1" style="color: var\(--tma-subtle\);">\s*For a normal outlet, write its Key Issue[\s\S]*?</p>',
+        "",
+        html,
+    )
+    html = re.sub(
+        r'<p class="text-\[10px\] mt-1" style="color: var\(--tma-subtle\);">\s*For a normal outlet, write its Initiative/Suggestion[\s\S]*?</p>',
+        "",
+        html,
+    )
+
+    # Remove "{ } Inspect Kobo JSON" button from Submission History cards & use crisp Lucide Pencil icon on Edit
+    html = re.sub(
+        r'<button type="button" onclick="togglePayload\(\$\{idx\}\)"[\s\S]*?</button>',
+        "",
+        html,
     )
     html = html.replace(
-        '<textarea id="initiative_idea_suggestion"',
-        f'''<div class="mb-2 rounded-xl p-2.5 border text-[11px]" style="background-color: var(--tma-accent-soft); border-color: var(--tma-border);">
-                  <div class="font-bold text-[#006837] flex items-center gap-1.5">{SVG_LIGHTBULB}<span>ទម្រង់សរសេរ បញ្ហាត្រូវដោះស្រាយ (១ ប្រយោគមានន័យពេញលេញ)</span></div>
-                  <div class="text-[10px] mt-0.5" style="color: var(--tma-muted);">[អ្នកទទួលខុសត្រូវ] + [សកម្មភាពត្រូវធ្វើ] + [ពេលវេលា/គោលដៅ]</div>
-                  <button type="button" onclick="insertGuidedTemplate('initiative_idea_suggestion', 'ស្នើសុំ [សែលប្រចាំតំបន់/ក្រុមការងារ] ចុះជំរុញ [ផលិតផល/ប្រូម៉ូសិន] ជូនម៉ូយ [ឈ្មោះម៉ូយ] ត្រឹម [ថ្ងៃទី/សប្តាហ៍ក្រោយ]។')"
-                    class="mt-1.5 px-2.5 py-1 rounded-lg bg-white border border-emerald-300 text-[#006837] text-[10px] font-bold cursor-pointer hover:bg-emerald-50">+ ប្រើគំរូប្រយោគស្អាត</button>
-                </div>
-                <textarea id="initiative_idea_suggestion"''',
+        "✏️ Edit",
+        f'<span class="inline-flex items-center gap-1">{SVG_PENCIL}<span>Edit</span></span>',
+    )
+
+    # Normalize region & dealer case when editing a D1-synced submission in editHistoryItem() (CRLF-safe)
+    html = re.sub(
+        r'if \(item\.region\) \{\s*document\.getElementById\("region"\)\.value = item\.region;\s*onRegionChange\(item\.region\);\s*\}\s*if \(item\.dealer\) \{\s*document\.getElementById\("dealer"\)\.value = item\.dealer;\s*state\.dealer = item\.dealer;\s*\}',
+        '''if (item.region) {
+        const regVal = String(item.region).toLowerCase();
+        document.getElementById("region").value = regVal;
+        onRegionChange(regVal);
+      }
+      if (item.dealer) {
+        const dlrVal = String(item.dealer).toLowerCase();
+        document.getElementById("dealer").value = dlrVal;
+        state.dealer = dlrVal;
+      }''',
+        html,
+        count=1,
     )
 
     # Remove Submission History subtitle note and test/Autofill empty-state note
@@ -1467,14 +1485,14 @@ def build() -> None:
     )
     assert "getLastSaturday1500UtcMs" in html, "Failed to inject Saturday 15:00 PM history cutoff!"
 
-    # Fix Reset button in Field Form so GT stays auto-selected and Section 2/3 never get locked!
+    # Fix Reset button & Edit button in Field Form so GT stays auto-selected (onReportTypeChange("gt"))!
     html = html.replace(
         '      document.getElementById("group-1b").classList.remove("open");\n      document.getElementById("section-3-wrap").classList.remove("open");\n      document.getElementById("preselect-prompt").classList.remove("hidden");\n      document.getElementById("action-footer").classList.add("hidden");',
-        '      selectReportType("gt");',
+        '      onReportTypeChange("gt");',
     )
     html = html.replace(
         '      document.getElementById("group-1b").classList.remove("open");\r\n      document.getElementById("section-3-wrap").classList.remove("open");\r\n      document.getElementById("preselect-prompt").classList.remove("hidden");\r\n      document.getElementById("action-footer").classList.add("hidden");',
-        '      selectReportType("gt");',
+        '      onReportTypeChange("gt");',
     )
 
     # Make Coca 650ml optional (required = No)
