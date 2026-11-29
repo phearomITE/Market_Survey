@@ -4,9 +4,10 @@
 
 const ADMIN_TELEGRAM_IDS = new Set([5400514256]);
 const MINI_APP_URL = "https://cmfb-market-survey.cmfb-survey.workers.dev";
+const DIRECT_MINI_APP_LINK = "https://t.me/Mini_App_Survey_Market_Bot?startapp=survey";
 
-async function sendTelegramMessage(botToken, chatId, text, replyMarkup = null) {
-  if (!botToken || !chatId) return;
+async function sendTelegramMessage(botToken, chatId, text, replyMarkup = null, threadId = null) {
+  if (!botToken || !chatId) return null;
   const payload = {
     chat_id: chatId,
     text,
@@ -14,14 +15,30 @@ async function sendTelegramMessage(botToken, chatId, text, replyMarkup = null) {
     disable_web_page_preview: true,
   };
   if (replyMarkup) payload.reply_markup = replyMarkup;
+  if (threadId) payload.message_thread_id = threadId;
   try {
-    await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
+    const r = await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
     });
+    return await r.json();
   } catch (err) {
     console.error(JSON.stringify({ event: "tg_send_error", message: err?.message || String(err) }));
+    return null;
+  }
+}
+
+async function pinTelegramMessage(botToken, chatId, messageId) {
+  if (!botToken || !chatId || !messageId) return;
+  try {
+    await fetch(`https://api.telegram.org/bot${botToken}/pinChatMessage`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ chat_id: chatId, message_id: messageId, disable_notification: false }),
+    });
+  } catch (err) {
+    console.error(JSON.stringify({ event: "tg_pin_error", message: err?.message || String(err) }));
   }
 }
 
@@ -259,6 +276,16 @@ export default {
               `⏰ Automatic Missing-Summary Alert is armed for <b>11:00 AM</b> (checking បញ្ហាទីផ្សារ & បញ្ហាត្រូវដោះស្រាយ).\n` +
               `Send /check_summary anytime to run a check immediately.`;
             ctx.waitUntil(sendTelegramMessage(env.TELEGRAM_BOT_TOKEN, chatId, confirmMsg));
+          } else if (cmd === "/pin" || cmd === "/share") {
+            const threadId = msg.message_thread_id || null;
+            const cardText = `📋 <b>CMFB Market Survey</b>\nTap the button below to open the survey form.`;
+            const kb = { inline_keyboard: [[{ text: "📋 Open Market Survey", url: DIRECT_MINI_APP_LINK }]] };
+            ctx.waitUntil((async () => {
+              const sent = await sendTelegramMessage(env.TELEGRAM_BOT_TOKEN, chatId, cardText, kb, threadId);
+              if (cmd === "/pin" && sent && sent.ok && sent.result && sent.result.message_id) {
+                await pinTelegramMessage(env.TELEGRAM_BOT_TOKEN, chatId, sent.result.message_id);
+              }
+            })());
           } else if (cmd === "/check_summary" && isAdmin) {
             ctx.waitUntil(runMissingSummaryAlerts(env));
           } else if (cmd === "/stats" && isAdmin) {
