@@ -223,45 +223,49 @@ CLOUDFLARE_API_BRIDGE_JS = r"""
     window.addEventListener("online", () => { syncHistoryFromCloudflareD1(); });
 """
 
-REDESIGNED_UI_CSS = """    /* ==================== EXECUTIVE WEB ADMIN & FIELD UI REDESIGN (CLEAN, FAST, ANIMATED) ==================== */
+REDESIGNED_UI_CSS = """    /* ==================== SENIOR FRONTEND UI/UX DESIGN SYSTEM (CLEAN, PRECISION, ZERO EMOJI CLUTTER) ==================== */
     html, body {
       max-width: 100vw;
       overflow-x: hidden;
       -webkit-tap-highlight-color: transparent;
       scroll-behavior: smooth;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
     }
     body {
       padding-bottom: env(safe-area-inset-bottom, 20px);
       font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+      letter-spacing: -0.006em;
     }
     body.cmfb-admin-mode::before {
       content: "";
       position: fixed;
       top: 0; left: 0; right: 0;
-      height: 3px;
-      background: linear-gradient(90deg, #006837 0%, #10b981 50%, #059669 100%);
+      height: 2.5px;
+      background: linear-gradient(90deg, #006837 0%, #10b981 55%, #047857 100%);
       z-index: 100;
       pointer-events: none;
     }
-    /* Instant zero-lag theme swap (disables 600-node CSS transition storm on Android/iOS!) */
+    /* Instant zero-lag theme swap */
     html.cmfb-no-trans, html.cmfb-no-trans *, html.cmfb-no-trans *::before, html.cmfb-no-trans *::after {
       transition: none !important;
       animation: none !important;
     }
     [data-theme="light"] {
       color-scheme: light;
-      --tma-bg: #f4f7f9;
-      --tma-header: rgba(255, 255, 255, 0.94);
+      --tma-bg: #f6f8fa;
+      --tma-header: rgba(255, 255, 255, 0.92);
       --tma-card: #ffffff;
       --tma-card-alt: #f8fafc;
-      --tma-input: #f8fafc;
-      --tma-input-hover: #f1f5f9;
-      --tma-border: #e2e8f0;
+      --tma-input: #ffffff;
+      --tma-input-hover: #f8fafc;
+      --tma-border: #e5e7eb;
       --tma-border-strong: #cbd5e1;
       --tma-text: #0f172a;
       --tma-muted: #64748b;
       --tma-accent: #006837;
       --tma-accent-soft: #ecfdf5;
+      --tma-accent-border: #a7f3d0;
     }
     [data-theme="dark"] {
       color-scheme: dark;
@@ -269,133 +273,183 @@ REDESIGNED_UI_CSS = """    /* ==================== EXECUTIVE WEB ADMIN & FIELD U
     header {
       backdrop-filter: blur(20px) saturate(180%);
       -webkit-backdrop-filter: blur(20px) saturate(180%);
-      box-shadow: 0 1px 0 var(--tma-border), 0 10px 28px -20px rgba(15, 23, 42, 0.16);
+      box-shadow: 0 1px 0 var(--tma-border), 0 8px 24px -18px rgba(15, 23, 42, 0.08);
     }
     .tma-card {
-      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 12px 28px -20px rgba(15, 23, 42, 0.12);
-      transition: box-shadow 0.2s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease, transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03), 0 6px 20px -14px rgba(15, 23, 42, 0.08);
+      transition: box-shadow 0.22s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
     }
-    /* Segmented Executive Pill Navigation Bar */
+    .tma-input {
+      transition: border-color 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease;
+    }
+    .tma-input:focus {
+      outline: none;
+      border-color: var(--tma-accent) !important;
+      box-shadow: 0 0 0 3px rgba(0, 104, 55, 0.12);
+    }
+    /* Precision Segmented Navigation Bar */
     #nav-inner {
       display: flex !important;
       align-items: center;
-      gap: 6px;
+      gap: 8px;
       padding-top: 8px;
       padding-bottom: 10px;
+    }
+    #nav-inner > div:first-child {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px;
+      border-radius: 14px;
+      background-color: var(--tma-card-alt);
+      border: 1px solid var(--tma-border);
     }
     #tab-new, #tab-history, #tab-report, #tab-map, #tab-summary {
       position: relative;
       border-bottom: none !important;
-      border-radius: 12px;
-      padding: 8px 15px !important;
+      border-radius: 10px;
+      padding: 7px 14px !important;
       margin: 0;
       font-size: 12.5px;
       font-weight: 600;
-      background-color: var(--tma-card-alt);
-      border: 1px solid var(--tma-border);
-      transition: background-color 0.2s cubic-bezier(0.22, 1, 0.36, 1),
-                  color 0.2s cubic-bezier(0.22, 1, 0.36, 1),
-                  border-color 0.2s ease,
-                  transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1),
-                  box-shadow 0.2s ease;
+      background-color: transparent;
+      border: 1px solid transparent;
+      transition: background-color 0.18s cubic-bezier(0.22, 1, 0.36, 1),
+                  color 0.18s cubic-bezier(0.22, 1, 0.36, 1),
+                  border-color 0.18s ease,
+                  transform 0.14s cubic-bezier(0.34, 1.56, 0.64, 1),
+                  box-shadow 0.18s ease;
     }
     #tab-new:hover, #tab-history:hover, #tab-report:hover, #tab-map:hover, #tab-summary:hover {
-      border-color: var(--tma-accent);
-      color: var(--tma-accent);
-      transform: translateY(-1px);
+      background-color: var(--tma-card);
+      color: var(--tma-text);
     }
     #tab-new:active, #tab-history:active, #tab-report:active, #tab-map:active, #tab-summary:active {
-      transform: scale(0.96);
+      transform: scale(0.97);
     }
-    /* Framer-Motion style staggered card reveal & KPI hover lift */
-    @keyframes cmfbSpringCard {
-      0% { opacity: 0; transform: translateY(14px) scale(0.985); }
-      100% { opacity: 1; transform: translateY(0) scale(1); }
-    }
-    .cmfb-motion-card {
-      animation: cmfbSpringCard 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
-      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease, border-color 0.2s ease;
-    }
-    .cmfb-motion-card:hover {
-      transform: translateY(-2px);
-      box-shadow: 0 12px 32px -14px rgba(15, 23, 42, 0.14);
-    }
-    .cmfb-stagger-1 { animation-delay: 0.03s; }
-    .cmfb-stagger-2 { animation-delay: 0.07s; }
-    .cmfb-stagger-3 { animation-delay: 0.11s; }
-    .cmfb-stagger-4 { animation-delay: 0.15s; }
-    .cmfb-edit-cell {
-      width: 44px;
-      padding: 2px 4px;
-      font-size: 10px;
-      font-weight: 700;
-      text-align: center;
-      border: 1px solid #86efac;
-      border-radius: 6px;
-      background: #ffffff;
-      color: #0f172a;
-    }
-    .cmfb-edit-cell:focus { outline: none; border-color: #006837; box-shadow: 0 0 0 2px rgba(0, 104, 55, 0.16); }
     .cmfb-tab-active {
       background: linear-gradient(135deg, #006837 0%, #059669 100%) !important;
-      border-color: #006837 !important;
+      border-color: rgba(0, 104, 55, 0.9) !important;
       color: #ffffff !important;
-      font-weight: 700 !important;
-      box-shadow: 0 8px 18px -6px rgba(0, 104, 55, 0.55);
+      font-weight: 600 !important;
+      box-shadow: 0 4px 12px -4px rgba(0, 104, 55, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.18);
     }
     .cmfb-tab-active:hover {
       color: #ffffff !important;
+      background: linear-gradient(135deg, #006837 0%, #059669 100%) !important;
     }
     .cmfb-tab-active #history-count-badge {
       background-color: rgba(255, 255, 255, 0.22) !important;
       color: #ffffff !important;
     }
-    /* Crisp LIVE pulse dot on Admin Map Dashboard tab */
-    @keyframes cmfbPulseDot {
-      0%, 100% { opacity: 1; transform: scale(1); }
-      50% { opacity: 0.65; transform: scale(0.92); }
+    .cmfb-tab-active .cmfb-live-pill {
+      background-color: rgba(255, 255, 255, 0.22) !important;
+      color: #ffffff !important;
     }
-    #tab-map span:last-child {
-      animation: cmfbPulseDot 2.2s ease-in-out infinite;
-    }
-    /* Instant Snappy Page Transition */
-    @keyframes cmfbViewEnter {
-      0% { opacity: 0; transform: translateY(10px) scale(0.994); }
+    /* Framer-Motion style staggered card reveal & KPI hover lift */
+    @keyframes cmfbSpringCard {
+      0% { opacity: 0; transform: translateY(12px) scale(0.99); }
       100% { opacity: 1; transform: translateY(0) scale(1); }
     }
+    .cmfb-motion-card {
+      animation: cmfbSpringCard 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease, border-color 0.2s ease;
+    }
+    .cmfb-motion-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 28px -14px rgba(15, 23, 42, 0.12);
+    }
+    .cmfb-stagger-1 { animation-delay: 0.02s; }
+    .cmfb-stagger-2 { animation-delay: 0.06s; }
+    .cmfb-stagger-3 { animation-delay: 0.10s; }
+    .cmfb-stagger-4 { animation-delay: 0.14s; }
+    /* Compact inline Move /10 cell input (zero table overflow) */
+    .cmfb-move-edit-inp {
+      width: 38px;
+      padding: 1.5px 3px;
+      font-size: 10.5px;
+      font-weight: 700;
+      text-align: center;
+      border: 1.5px solid #10b981;
+      border-radius: 6px;
+      background: #ffffff;
+      color: #0f172a;
+      font-variant-numeric: tabular-nums;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .cmfb-move-edit-inp:focus {
+      outline: none;
+      border-color: #006837;
+      box-shadow: 0 0 0 2.5px rgba(0, 104, 55, 0.18);
+    }
+    /* Crisp LIVE pulse dot */
+    @keyframes cmfbPulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.6; transform: scale(0.88); }
+    }
+    .cmfb-live-dot {
+      animation: cmfbPulseDot 2s ease-in-out infinite;
+    }
+    /* Snappy Page Transition */
+    @keyframes cmfbViewEnter {
+      0% { opacity: 0; transform: translateY(8px); }
+      100% { opacity: 1; transform: translateY(0); }
+    }
     .cmfb-view-anim {
-      animation: cmfbViewEnter 0.2s cubic-bezier(0.22, 1, 0.36, 1) both;
+      animation: cmfbViewEnter 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
       will-change: transform, opacity;
     }
-    /* Hide scrollbars cleanly on mobile horizontal tab bar */
     header .overflow-x-auto {
       -webkit-overflow-scrolling: touch;
       scrollbar-width: none;
     }
     header .overflow-x-auto::-webkit-scrollbar { display: none; }
-    /* Glassmorphic Floating Bottom Action Bar */
     #bottom-bar, #action-footer, .fixed.bottom-0 {
       backdrop-filter: blur(18px) saturate(160%);
       -webkit-backdrop-filter: blur(18px) saturate(160%);
     }
-    /* Mobile & Tablet Responsive Overrides */
     @media (max-width: 640px) {
-      #tab-new, #tab-history, #tab-report, #tab-map {
-        padding: 7px 12px !important;
-        font-size: 12px !important;
+      #tab-new, #tab-history, #tab-report, #tab-map, #tab-summary {
+        padding: 6px 11px !important;
+        font-size: 11.5px !important;
       }
       #dash-map-stage { height: 62vh !important; min-height: 420px !important; }
       #report-inline-map-canvas { height: 240px !important; }
     }
 """
 
+# Uniform 1.8px-stroke Lucide-style inline SVG icons (zero generic OS/AI emojis)
+SVG_SUN = '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>'
+SVG_MOON = '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>'
+SVG_PLUS_CIRCLE = '<svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M8 12h8m-4-4v8"/></svg>'
+SVG_CLOCK = '<svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>'
+SVG_BAR_CHART = '<svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>'
+SVG_MAP = '<svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" y1="3" x2="9" y2="18"/><line x1="15" y1="6" x2="15" y2="21"/></svg>'
+SVG_CLIPBOARD_CHECK = '<svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/></svg>'
+SVG_DOWNLOAD = '<svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>'
+SVG_IMAGE = '<svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>'
+SVG_REFRESH = '<svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>'
+SVG_FILE_TEXT = '<svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>'
+SVG_SLIDERS = '<svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="2" y1="14" x2="6" y2="14"/><line x1="10" y1="8" x2="14" y2="8"/><line x1="18" y1="16" x2="22" y2="16"/></svg>'
+SVG_MAP_PIN = '<svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>'
+SVG_PENCIL = '<svg class="w-3 h-3 shrink-0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>'
+SVG_TRASH = '<svg class="w-3 h-3 shrink-0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>'
+SVG_CHECK = '<svg class="w-3 h-3 shrink-0" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>'
+SVG_ROTATE = '<svg class="w-3 h-3 shrink-0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>'
+SVG_CALENDAR = '<svg class="w-3 h-3 shrink-0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>'
+SVG_UPLOAD = '<svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"/><path d="M12 12v9"/><path d="m16 16-4-4-4 4"/></svg>'
+SVG_SPARKLES = '<svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg>'
+SVG_FILE_EDIT = '<svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>'
+SVG_LIGHTBULB = '<svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></svg>'
+SVG_ARROW_UP_RIGHT = '<svg class="w-3 h-3 shrink-0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg>'
+
 
 def build() -> None:
     html = SRC_HTML.read_text(encoding="utf-8")
 
-    # 0. Switch default theme to clean Executive Light Theme + sync theme icon + instant zero-lag toggleTheme + single Submit Survey button
+    # 0. Switch default theme to clean Executive Light Theme + crisp SVG theme icon + instant zero-lag toggleTheme + single Submit Survey button
     html = html.replace('<html lang="km" data-theme="dark">', '<html lang="km" data-theme="light">', 1)
-    html = html.replace('<span id="theme-icon">🌙</span>', '<span id="theme-icon">☀️</span>', 1)
+    html = html.replace('<span id="theme-icon">🌙</span>', f'<span id="theme-icon" class="inline-flex items-center">{SVG_SUN}</span>', 1)
     html = html.replace(
         """    function toggleTheme() {
       const root = document.documentElement;
@@ -405,23 +459,23 @@ def build() -> None:
       document.getElementById("theme-icon").textContent = next === "dark" ? "🌙" : "☀️";
       haptic("light");
     }""",
-        """    function toggleTheme() {
+        f"""    function toggleTheme() {{
       const root = document.documentElement;
       const current = root.getAttribute("data-theme") || "light";
       const next = current === "dark" ? "light" : "dark";
       root.classList.add("cmfb-no-trans");
       root.setAttribute("data-theme", next);
       const ic = document.getElementById("theme-icon");
-      if (ic) ic.textContent = next === "dark" ? "🌙" : "☀️";
-      if (window.Telegram && window.Telegram.WebApp) {
-        try {
+      if (ic) ic.innerHTML = next === "dark" ? '{SVG_MOON}' : '{SVG_SUN}';
+      if (window.Telegram && window.Telegram.WebApp) {{
+        try {{
           window.Telegram.WebApp.setHeaderColor(next === "dark" ? "#0f1219" : "#ffffff");
-          window.Telegram.WebApp.setBackgroundColor(next === "dark" ? "#090b10" : "#f1f5f9");
-        } catch (_) {}
-      }
+          window.Telegram.WebApp.setBackgroundColor(next === "dark" ? "#090b10" : "#f6f8fa");
+        }} catch (_) {{}}
+      }}
       requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove("cmfb-no-trans")));
       haptic("light");
-    }""",
+    }}""",
         1,
     )
     # Remove duplicate native Telegram blue MainButton so ONLY ONE green Submit Survey button is shown!
@@ -961,23 +1015,24 @@ def build() -> None:
       }
       tbody.innerHTML = filtered.map(r => {
         const badge = r.status === "COMPLETED"
-          ? `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-[#006837] border border-emerald-200">✅ Completed</span>`
+          ? `<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10.5px] font-semibold bg-emerald-50 text-[#006837] border border-emerald-200/80"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>Completed</span>`
           : (r.status === "PARTIAL"
-            ? `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">⚠️ Partial</span>`
-            : `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200">🔴 Missing Summary</span>`);
+            ? `<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10.5px] font-semibold bg-amber-50 text-amber-700 border border-amber-200/80"><span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>Partial</span>`
+            : `<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10.5px] font-semibold bg-rose-50 text-rose-700 border border-rose-200/80"><span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>Missing</span>`);
         return `
-          <tr class="border-b border-slate-100 hover:bg-emerald-50/40 transition-colors text-xs">
+          <tr class="border-b border-slate-100 hover:bg-slate-50/90 transition-colors text-xs">
             <td class="py-2.5 px-3 font-mono text-[11px] text-slate-500">${r.date}</td>
-            <td class="py-2.5 px-3 font-bold text-slate-700">${r.region}</td>
-            <td class="py-2.5 px-3 font-extrabold text-slate-900">${r.dealer}</td>
-            <td class="py-2.5 px-3 text-center font-bold text-slate-700 tabular-nums">${r.outlets}</td>
-            <td class="py-2.5 px-3 text-center">${r.hasIss ? `<span class="px-2 py-0.5 rounded-md bg-emerald-50 text-[#006837] font-bold text-[11px]">✓ ${r.issCount}</span>` : `<span class="px-2 py-0.5 rounded-md bg-rose-50 text-rose-600 font-bold text-[11px]">✗ 0</span>`}</td>
-            <td class="py-2.5 px-3 text-center">${r.hasSug ? `<span class="px-2 py-0.5 rounded-md bg-emerald-50 text-[#006837] font-bold text-[11px]">✓ ${r.sugCount}</span>` : `<span class="px-2 py-0.5 rounded-md bg-rose-50 text-rose-600 font-bold text-[11px]">✗ 0</span>`}</td>
+            <td class="py-2.5 px-3 font-semibold text-slate-600">${r.region}</td>
+            <td class="py-2.5 px-3 font-bold text-slate-900">${r.dealer}</td>
+            <td class="py-2.5 px-3 text-center font-semibold text-slate-700 tabular-nums">${r.outlets}</td>
+            <td class="py-2.5 px-3 text-center">${r.hasIss ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-50 text-[#006837] font-semibold text-[11px] tabular-nums">${r.issCount}</span>` : `<span class="inline-flex items-center px-2 py-0.5 rounded-md bg-rose-50 text-rose-600 font-semibold text-[11px] tabular-nums">0</span>`}</td>
+            <td class="py-2.5 px-3 text-center">${r.hasSug ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-50 text-[#006837] font-semibold text-[11px] tabular-nums">${r.sugCount}</span>` : `<span class="inline-flex items-center px-2 py-0.5 rounded-md bg-rose-50 text-rose-600 font-semibold text-[11px] tabular-nums">0</span>`}</td>
             <td class="py-2.5 px-3 text-center">${badge}</td>
             <td class="py-2.5 px-3 text-right">
               <button type="button" onclick="openReportForSummaryDealer('${r.rd}')"
-                class="px-2.5 py-1 rounded-lg bg-white hover:bg-emerald-50 text-[#006837] border border-emerald-200 text-[11px] font-bold cursor-pointer transition-colors">
-                Open Report ↗
+                class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white hover:bg-emerald-50 text-[#006837] border border-slate-200 hover:border-emerald-300 text-[11px] font-semibold cursor-pointer transition-colors">
+                <span>Open Report</span>
+                <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg>
               </button>
             </td>
           </tr>`;
@@ -1254,7 +1309,7 @@ def build() -> None:
             <div class="p-2.5 space-y-1.5 text-[10px] text-slate-800 leading-snug">
               ${data.issues.map((l, idx) => (_editingNote.kind === "issues" && _editingNote.idx === idx)
                 ? `<div class="flex items-center gap-1"><input id="note-edit-inp-issues-${idx}" type="text" value="${escapeAttr(l)}" class="flex-1 px-2 py-1 text-[10px] border border-emerald-400 rounded bg-white text-slate-900" onkeydown="if(event.key==='Enter')saveEditNoteLine('issues',${idx})" /><button type="button" onclick="saveEditNoteLine('issues',${idx})" class="px-2 py-1 rounded bg-[#006837] text-white text-[10px] font-bold cursor-pointer">✓</button></div>`
-                : `<div class="group flex items-start justify-between gap-1.5"><span>${escapeAttr(l)}</span><span class="shrink-0 inline-flex items-center gap-0.5 opacity-75 hover:opacity-100"><button type="button" onclick="startEditNoteLine('issues',${idx})" title="Edit" class="px-1 py-0.5 rounded bg-slate-100 hover:bg-emerald-100 text-[9px] cursor-pointer">✏️</button><button type="button" onclick="deleteCustomNoteLine('issues',${idx})" title="Delete" class="px-1 py-0.5 rounded bg-slate-100 hover:bg-rose-100 text-[9px] cursor-pointer">🗑️</button></span></div>`
+                : `<div class="group flex items-start justify-between gap-1.5"><span>${escapeAttr(l)}</span><span class="shrink-0 inline-flex items-center gap-0.5 opacity-70 group-hover:opacity-100"><button type="button" onclick="startEditNoteLine('issues',${idx})" title="Edit" class="p-1 rounded bg-slate-100 hover:bg-emerald-100 text-slate-600 hover:text-[#006837] cursor-pointer"><svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg></button><button type="button" onclick="deleteCustomNoteLine('issues',${idx})" title="Delete" class="p-1 rounded bg-slate-100 hover:bg-rose-100 text-slate-600 hover:text-rose-600 cursor-pointer"><svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg></button></span></div>`
               ).join("")}
             </div>
           </div>
@@ -1266,7 +1321,7 @@ def build() -> None:
             <div class="p-2.5 space-y-1.5 text-[10px] text-slate-800 leading-snug">
               ${data.suggestions.map((l, idx) => (_editingNote.kind === "suggestions" && _editingNote.idx === idx)
                 ? `<div class="flex items-center gap-1"><input id="note-edit-inp-suggestions-${idx}" type="text" value="${escapeAttr(l)}" class="flex-1 px-2 py-1 text-[10px] border border-emerald-400 rounded bg-white text-slate-900" onkeydown="if(event.key==='Enter')saveEditNoteLine('suggestions',${idx})" /><button type="button" onclick="saveEditNoteLine('suggestions',${idx})" class="px-2 py-1 rounded bg-[#006837] text-white text-[10px] font-bold cursor-pointer">✓</button></div>`
-                : `<div class="group flex items-start justify-between gap-1.5"><span>${escapeAttr(l)}</span><span class="shrink-0 inline-flex items-center gap-0.5 opacity-75 hover:opacity-100"><button type="button" onclick="startEditNoteLine('suggestions',${idx})" title="Edit" class="px-1 py-0.5 rounded bg-slate-100 hover:bg-emerald-100 text-[9px] cursor-pointer">✏️</button><button type="button" onclick="deleteCustomNoteLine('suggestions',${idx})" title="Delete" class="px-1 py-0.5 rounded bg-slate-100 hover:bg-rose-100 text-[9px] cursor-pointer">🗑️</button></span></div>`
+                : `<div class="group flex items-start justify-between gap-1.5"><span>${escapeAttr(l)}</span><span class="shrink-0 inline-flex items-center gap-0.5 opacity-70 group-hover:opacity-100"><button type="button" onclick="startEditNoteLine('suggestions',${idx})" title="Edit" class="p-1 rounded bg-slate-100 hover:bg-emerald-100 text-slate-600 hover:text-[#006837] cursor-pointer"><svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg></button><button type="button" onclick="deleteCustomNoteLine('suggestions',${idx})" title="Delete" class="p-1 rounded bg-slate-100 hover:bg-rose-100 text-slate-600 hover:text-rose-600 cursor-pointer"><svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg></button></span></div>`
               ).join("")}
             </div>
           </div>
@@ -1279,76 +1334,78 @@ def build() -> None:
         "populateReportDealerSelect();\n      if (typeof updateReportDealerMsUI === 'function') updateReportDealerMsUI();",
     )
 
-    # Inject 3rd Admin Tab (📋 Summary Status) next to tab-map + View 5 Section
-    SUMMARY_TAB_BTN = '''        <button type="button" id="tab-summary" onclick="switchTab('summary')"
+    # Inject 3rd Admin Tab (Summary Status) reliably right after tab-map using regex (CRLF-safe!)
+    SUMMARY_TAB_BTN = f'''        <button type="button" id="tab-summary" onclick="switchTab('summary')"
           class="hidden tap-spring py-2.5 font-medium flex items-center gap-1.5 border-b-2 border-transparent transition-colors cursor-pointer whitespace-nowrap"
           style="color: var(--tma-muted);">
-          <span>📋</span>
+          {SVG_CLIPBOARD_CHECK}
           <span>Summary Status</span>
         </button>'''
-    html = html.replace(
-        '          <span>Map Dashboard</span>\n          <span class="px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-emerald-500/20 text-emerald-400">LIVE</span>\n        </button>',
-        '          <span>Map Dashboard</span>\n          <span class="px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-emerald-500/20 text-emerald-400">LIVE</span>\n        </button>\n' + SUMMARY_TAB_BTN,
-        1,
+    html = re.sub(
+        r'(<button[^>]*id="tab-map"[\s\S]*?</button>)',
+        lambda m: m.group(1) + "\n" + SUMMARY_TAB_BTN,
+        html,
+        count=1,
     )
+    assert 'id="tab-summary"' in html, "Failed to inject tab-summary button!"
 
-    VIEW_SUMMARY_HTML = '''
+    VIEW_SUMMARY_HTML = f'''
     <!-- ==================== VIEW 5: ADMIN DEALER SUMMARY STATUS TRACKER ==================== -->
     <section id="view-summary" class="hidden space-y-5">
-      <div class="bg-[#f8fafc] text-slate-900 rounded-[28px] p-4 sm:p-6 border border-slate-200/80 shadow-[0_24px_60px_-28px_rgba(15,23,42,0.14)] space-y-5">
+      <div class="bg-[#f8fafc] text-slate-900 rounded-[24px] p-4 sm:p-6 border border-slate-200/80 shadow-[0_20px_50px_-28px_rgba(15,23,42,0.12)] space-y-5">
         <div class="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-slate-200/75">
           <div class="flex items-center gap-3.5">
-            <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-emerald-600 to-[#005a2b] text-white flex items-center justify-center shrink-0 shadow-[0_8px_20px_-6px_rgba(0,104,55,0.45)] text-lg">📋</div>
+            <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-[#006837] to-emerald-600 text-white flex items-center justify-center shrink-0 shadow-[0_6px_16px_-6px_rgba(0,104,55,0.45)]">{SVG_CLIPBOARD_CHECK}</div>
             <div>
-              <h2 class="text-base sm:text-lg font-extrabold text-slate-900 tracking-tight">Dealer Summary Report Compliance</h2>
-              <p class="text-xs text-slate-500 mt-0.5">Live tracking of <strong>បញ្ហាទីផ្សារ (Key Issues)</strong> &amp; <strong>បញ្ហាត្រូវដោះស្រាយ (Suggestions)</strong> across all dealers</p>
+              <h2 class="text-base sm:text-lg font-bold text-slate-900 tracking-tight">Dealer Summary Report Compliance</h2>
+              <p class="text-xs text-slate-500 mt-0.5">Live tracking of <strong class="text-slate-700">បញ្ហាទីផ្សារ (Key Issues)</strong> &amp; <strong class="text-slate-700">បញ្ហាត្រូវដោះស្រាយ (Suggestions)</strong> across all dealers</p>
             </div>
           </div>
           <div class="flex items-center gap-2">
-            <button type="button" onclick="renderSummaryStatusPage()" class="px-3 py-2 rounded-xl text-xs font-bold bg-white text-slate-700 border border-slate-200 hover:border-emerald-300 cursor-pointer">🔄 Refresh</button>
-            <button type="button" onclick="exportSummaryStatusCSV()" class="px-3.5 py-2 rounded-xl text-xs font-bold text-white shadow-sm hover:opacity-95 cursor-pointer" style="background-color:#006837;">📥 Export CSV</button>
+            <button type="button" onclick="renderSummaryStatusPage()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-white text-slate-700 border border-slate-200 hover:border-emerald-300 hover:text-[#006837] cursor-pointer transition-colors">{SVG_REFRESH}<span>Refresh</span></button>
+            <button type="button" onclick="exportSummaryStatusCSV()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-white shadow-sm hover:opacity-95 cursor-pointer transition-opacity" style="background-color:#006837;">{SVG_DOWNLOAD}<span>Export CSV</span></button>
           </div>
         </div>
 
         <!-- 4 Executive KPI Cards -->
         <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
           <div class="cmfb-motion-card cmfb-stagger-1 bg-white rounded-2xl p-4 border border-slate-200/80">
-            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Total Dealers</div>
-            <div id="sum-kpi-total" class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1.5 tabular-nums">64</div>
+            <div class="flex items-center justify-between text-[10.5px] font-semibold uppercase tracking-wider text-slate-400"><span>Total Dealers</span><span class="w-2 h-2 rounded-full bg-slate-300"></span></div>
+            <div id="sum-kpi-total" class="text-2xl sm:text-3xl font-bold text-slate-900 mt-1.5 tabular-nums">64</div>
             <div class="mt-2.5 h-1.5 w-full rounded-full bg-slate-100 overflow-hidden"><div id="sum-kpi-bar" class="h-full rounded-full bg-[#006837] transition-all duration-500" style="width:0%"></div></div>
-            <div class="text-[10px] text-slate-400 mt-1.5 flex justify-between"><span>Completion Rate</span><strong id="sum-kpi-pct" class="text-emerald-700">0%</strong></div>
+            <div class="text-[10.5px] text-slate-400 mt-1.5 flex justify-between"><span>Completion Rate</span><strong id="sum-kpi-pct" class="text-[#006837] tabular-nums">0%</strong></div>
           </div>
           <div class="cmfb-motion-card cmfb-stagger-2 bg-white rounded-2xl p-4 border border-emerald-200/80">
-            <div class="text-[10px] font-bold uppercase tracking-wider text-[#006837]">✅ Completed Summary</div>
-            <div id="sum-kpi-done" class="text-2xl sm:text-3xl font-extrabold text-[#006837] mt-1.5 tabular-nums">0</div>
-            <div class="text-[10px] text-slate-400 mt-2">Has both បញ្ហាទីផ្សារ &amp; បញ្ហាត្រូវដោះស្រាយ</div>
+            <div class="flex items-center justify-between text-[10.5px] font-semibold uppercase tracking-wider text-[#006837]"><span>Completed</span><span class="w-2 h-2 rounded-full bg-emerald-500"></span></div>
+            <div id="sum-kpi-done" class="text-2xl sm:text-3xl font-bold text-[#006837] mt-1.5 tabular-nums">0</div>
+            <div class="text-[10.5px] text-slate-400 mt-2">Has both បញ្ហាទីផ្សារ &amp; បញ្ហាត្រូវដោះស្រាយ</div>
           </div>
           <div class="cmfb-motion-card cmfb-stagger-3 bg-white rounded-2xl p-4 border border-amber-200/80">
-            <div class="text-[10px] font-bold uppercase tracking-wider text-amber-600">⚠️ Partial Summary</div>
-            <div id="sum-kpi-partial" class="text-2xl sm:text-3xl font-extrabold text-amber-600 mt-1.5 tabular-nums">0</div>
-            <div class="text-[10px] text-slate-400 mt-2">Missing either Issues or Suggestions</div>
+            <div class="flex items-center justify-between text-[10.5px] font-semibold uppercase tracking-wider text-amber-600"><span>Partial</span><span class="w-2 h-2 rounded-full bg-amber-500"></span></div>
+            <div id="sum-kpi-partial" class="text-2xl sm:text-3xl font-bold text-amber-600 mt-1.5 tabular-nums">0</div>
+            <div class="text-[10.5px] text-slate-400 mt-2">Missing either Issues or Suggestions</div>
           </div>
           <div class="cmfb-motion-card cmfb-stagger-4 bg-white rounded-2xl p-4 border border-rose-200/80">
-            <div class="text-[10px] font-bold uppercase tracking-wider text-rose-600">🔴 Missing Summary</div>
-            <div id="sum-kpi-missing" class="text-2xl sm:text-3xl font-extrabold text-rose-600 mt-1.5 tabular-nums">0</div>
-            <div class="text-[10px] text-slate-400 mt-2">No Key Issues &amp; no Suggestions yet</div>
+            <div class="flex items-center justify-between text-[10.5px] font-semibold uppercase tracking-wider text-rose-600"><span>Missing</span><span class="w-2 h-2 rounded-full bg-rose-500"></span></div>
+            <div id="sum-kpi-missing" class="text-2xl sm:text-3xl font-bold text-rose-600 mt-1.5 tabular-nums">0</div>
+            <div class="text-[10.5px] text-slate-400 mt-2">No Key Issues &amp; no Suggestions yet</div>
           </div>
         </div>
 
         <!-- Filters -->
-        <div class="bg-white rounded-2xl p-3.5 border border-slate-200/80 flex flex-wrap items-center gap-2.5">
+        <div class="bg-white rounded-2xl p-3 border border-slate-200/80 flex flex-wrap items-center gap-2.5">
           <input type="text" id="sum-search-inp" oninput="renderSummaryStatusPage()" placeholder="Search dealer (e.g. CA8, PKB4, RTK4)..."
-            class="flex-1 min-w-[180px] rounded-xl bg-slate-50 border border-slate-200 px-3 py-2 text-xs font-semibold focus:outline-none focus:border-emerald-600" />
-          <select onchange="_summaryRegionFilter=this.value;renderSummaryStatusPage();" class="rounded-xl bg-slate-50 border border-slate-200 px-3 py-2 text-xs font-semibold cursor-pointer">
+            class="flex-1 min-w-[180px] rounded-xl bg-slate-50 border border-slate-200 px-3 py-2 text-xs font-medium focus:outline-none focus:bg-white focus:border-[#006837]" />
+          <select onchange="_summaryRegionFilter=this.value;renderSummaryStatusPage();" class="rounded-xl bg-slate-50 border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 cursor-pointer focus:outline-none focus:border-[#006837]">
             <option value="ALL">All Regions (R1–R8)</option>
             <option value="R1">R1</option><option value="R2">R2</option><option value="R3">R3</option><option value="R4">R4</option>
             <option value="R5">R5</option><option value="R6">R6</option><option value="R7">R7</option><option value="R8">R8</option>
           </select>
-          <select onchange="_summaryStatusFilter=this.value;renderSummaryStatusPage();" class="rounded-xl bg-slate-50 border border-slate-200 px-3 py-2 text-xs font-semibold cursor-pointer">
+          <select onchange="_summaryStatusFilter=this.value;renderSummaryStatusPage();" class="rounded-xl bg-slate-50 border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 cursor-pointer focus:outline-none focus:border-[#006837]">
             <option value="ALL">All Statuses</option>
-            <option value="MISSING">🔴 Missing Summary</option>
-            <option value="PARTIAL">⚠️ Partial Summary</option>
-            <option value="COMPLETED">✅ Completed</option>
+            <option value="MISSING">Missing Summary</option>
+            <option value="PARTIAL">Partial Summary</option>
+            <option value="COMPLETED">Completed</option>
           </select>
         </div>
 
@@ -1357,7 +1414,7 @@ def build() -> None:
           <div class="overflow-x-auto">
             <table class="w-full border-collapse text-left">
               <thead>
-                <tr class="bg-[#0d6832] text-white text-[11px] font-bold">
+                <tr class="bg-slate-900 text-white text-[11px] font-semibold tracking-wide">
                   <th class="py-2.5 px-3">Date</th>
                   <th class="py-2.5 px-3">Region</th>
                   <th class="py-2.5 px-3">Dealer</th>
@@ -1381,52 +1438,38 @@ def build() -> None:
         1,
     )
 
-    # Inline Editable Location of Visit inside Sheet 1 green header banner
+    # Inline Editable Location of Visit inside Sheet 1 green header banner (crisp SVG pencil)
     html = html.replace(
         '<div class="text-sm font-bold tracking-tight">Market Improvement Report: ${escapeAttr(data.regionDealer)} &nbsp;|&nbsp; Location of Visit: ${escapeAttr(data.location)}</div>',
-        '''<div class="text-sm font-bold tracking-tight flex flex-wrap items-center gap-1.5">
-              <span>Market Improvement Report: ${escapeAttr(data.regionDealer)} &nbsp;|&nbsp; Location of Visit:</span>
-              ${_isEditingLocation
-                ? `<input id="report-loc-edit-inp" type="text" value="${escapeAttr(data.location)}" onkeydown="if(event.key==='Enter')saveEditLocation()" class="px-2 py-0.5 rounded bg-white text-slate-900 text-xs font-semibold min-w-[200px]" /><button type="button" onclick="saveEditLocation()" class="px-2 py-0.5 rounded bg-emerald-400 text-slate-950 text-xs font-extrabold cursor-pointer">✓</button>`
-                : `<span>${escapeAttr(data.location)}</span><button type="button" onclick="toggleEditLocation()" title="Edit Location of Visit" class="px-1.5 py-0.5 rounded bg-white/15 hover:bg-white/25 text-white text-[10px] cursor-pointer">✏️</button>`}
+        f'''<div class="text-sm font-bold tracking-tight flex flex-wrap items-center gap-1.5">
+              <span>Market Improvement Report: ${{escapeAttr(data.regionDealer)}} &nbsp;|&nbsp; Location of Visit:</span>
+              ${{_isEditingLocation
+                ? `<input id="report-loc-edit-inp" type="text" value="${{escapeAttr(data.location)}}" onkeydown="if(event.key==='Enter')saveEditLocation()" class="px-2 py-0.5 rounded bg-white text-slate-900 text-xs font-semibold min-w-[200px]" /><button type="button" onclick="saveEditLocation()" class="inline-flex items-center px-2 py-1 rounded bg-emerald-400 text-slate-950 text-xs font-bold cursor-pointer">{SVG_CHECK}</button>`
+                : `<span>${{escapeAttr(data.location)}}</span><button type="button" onclick="toggleEditLocation()" title="Edit Location of Visit" class="inline-flex items-center p-1 rounded bg-white/15 hover:bg-white/25 text-white cursor-pointer">{SVG_PENCIL}</button>`}}
             </div>''',
     )
 
-    # Inline Editable Summary Performance By Product table (toggle button + editable cells for BBE, WS, Drink, Wet, Trol., Move/10, NCP)
+    # Inline Editable Summary Performance By Product table — ONLY Move /10 is editable (zero horizontal overflow!)
     html = html.replace(
         '<div class="bg-[#0d6832] text-white text-[11px] font-bold px-2.5 py-1.5">Summary Performance By Product</div>',
-        '''<div class="bg-[#0d6832] text-white text-[11px] font-bold px-2.5 py-1.5 flex items-center justify-between gap-2">
+        f'''<div class="bg-[#0d6832] text-white text-[11px] font-bold px-2.5 py-1.5 flex items-center justify-between gap-2">
               <span>Summary Performance By Product</span>
               <span class="inline-flex items-center gap-1">
-                <button type="button" onclick="toggleEditSkuTable()" class="px-2 py-0.5 rounded bg-white/15 hover:bg-white/25 text-white text-[10px] font-bold cursor-pointer">${_isEditingSkuTable ? "✓ Done Editing" : "✏️ Edit Table"}</button>
-                ${_isEditingSkuTable ? `<button type="button" onclick="resetDealerSkuEdits()" title="Reset edits" class="px-1.5 py-0.5 rounded bg-white/15 hover:bg-rose-500/80 text-white text-[10px] cursor-pointer">↺</button>` : ""}
+                <button type="button" onclick="toggleEditSkuTable()" class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-white/15 hover:bg-white/25 text-white text-[10px] font-semibold cursor-pointer">${{_isEditingSkuTable ? '{SVG_CHECK}<span>Done</span>' : '{SVG_PENCIL}<span>Edit Move /10</span>'}}</button>
+                ${{_isEditingSkuTable ? `<button type="button" onclick="resetDealerSkuEdits()" title="Reset Move /10 edits" class="inline-flex items-center p-1 rounded bg-white/15 hover:bg-rose-500/80 text-white cursor-pointer">{SVG_ROTATE}</button>` : ""}}
               </span>
             </div>''',
     )
     html = html.replace(
-        """              <td class="py-1 px-1 text-center text-slate-600">${escapeAttr(row.bbe)}</td>
-              <td class="py-1 px-1 text-center text-slate-700">${row.c1}</td>
-              <td class="py-1 px-1 text-center text-slate-700">${row.c2}</td>
-              <td class="py-1 px-1 text-center text-slate-700">${row.c3}</td>
-              <td class="py-1 px-1 text-center text-slate-700">${row.c4}</td>""",
-        """              <td class="py-1 px-1 text-center text-slate-600">${_isEditingSkuTable ? `<input class="cmfb-edit-cell" style="width:52px" value="${escapeAttr(row.bbe)}" onchange="updateSkuCellEdit('${row.label.replace(/'/g, "\\\\'")}', 'bbe', this.value)" />` : escapeAttr(row.bbe)}</td>
-              <td class="py-1 px-1 text-center text-slate-700">${_isEditingSkuTable ? `<input type="number" min="0" class="cmfb-edit-cell" value="${row.c1}" onchange="updateSkuCellEdit('${row.label.replace(/'/g, "\\\\'")}', 'c1', this.value)" />` : row.c1}</td>
-              <td class="py-1 px-1 text-center text-slate-700">${_isEditingSkuTable ? `<input type="number" min="0" class="cmfb-edit-cell" value="${row.c2}" onchange="updateSkuCellEdit('${row.label.replace(/'/g, "\\\\'")}', 'c2', this.value)" />` : row.c2}</td>
-              <td class="py-1 px-1 text-center text-slate-700">${_isEditingSkuTable ? `<input type="number" min="0" class="cmfb-edit-cell" value="${row.c3}" onchange="updateSkuCellEdit('${row.label.replace(/'/g, "\\\\'")}', 'c3', this.value)" />` : row.c3}</td>
-              <td class="py-1 px-1 text-center text-slate-700">${_isEditingSkuTable ? `<input type="number" min="0" class="cmfb-edit-cell" value="${row.c4}" onchange="updateSkuCellEdit('${row.label.replace(/'/g, "\\\\'")}', 'c4', this.value)" />` : row.c4}</td>""",
-    )
-    html = html.replace(
-        """              <td class="py-1 px-1 text-center">${moveHtml}</td>
-              <td class="py-1 px-1 text-center font-medium text-slate-600">${escapeAttr(row.ncp)}</td>""",
-        """              <td class="py-1 px-1 text-center">${_isEditingSkuTable ? `<input type="number" min="0" max="10" class="cmfb-edit-cell" value="${row.move ?? ''}" placeholder="—" onchange="updateSkuCellEdit('${row.label.replace(/'/g, "\\\\'")}', 'move', this.value)" />` : moveHtml}</td>
-              <td class="py-1 px-1 text-center font-medium text-slate-600">${_isEditingSkuTable ? `<input class="cmfb-edit-cell" value="${escapeAttr(row.ncp)}" onchange="updateSkuCellEdit('${row.label.replace(/'/g, "\\\\'")}', 'ncp', this.value)" />` : escapeAttr(row.ncp)}</td>""",
+        """              <td class="py-1 px-1 text-center">${moveHtml}</td>""",
+        """              <td class="py-1 px-1 text-center">${_isEditingSkuTable ? `<input type="number" min="0" max="10" class="cmfb-move-edit-inp" value="${row.move ?? ''}" placeholder="—" onchange="updateSkuCellEdit('${row.label.replace(/'/g, "\\\\'")}', 'move', this.value)" />` : moveHtml}</td>""",
     )
 
-    # Guided Clean 1-Sentence Format Guide + Template Helper Chips on Field Form Section 3 (Key Issues & Suggestions)
+    # Guided Clean 1-Sentence Format Guide + Template Helper Chips on Field Form Section 3 (crisp SVGs)
     html = html.replace(
         '<textarea id="key_issues_detail"',
-        '''<div class="mb-2 rounded-xl p-2.5 border text-[11px]" style="background-color: var(--tma-accent-soft); border-color: var(--tma-border);">
-                  <div class="font-bold text-[#006837]">📝 ទម្រង់សរសេរ បញ្ហាទីផ្សារ (១ ប្រយោគមានន័យពេញលេញ):</div>
+        f'''<div class="mb-2 rounded-xl p-2.5 border text-[11px]" style="background-color: var(--tma-accent-soft); border-color: var(--tma-border);">
+                  <div class="font-bold text-[#006837] flex items-center gap-1.5">{SVG_FILE_EDIT}<span>ទម្រង់សរសេរ បញ្ហាទីផ្សារ (១ ប្រយោគមានន័យពេញលេញ)</span></div>
                   <div class="text-[10px] mt-0.5" style="color: var(--tma-muted);">[ទីតាំង/ឈ្មោះម៉ូយ] + [ឈ្មោះផលិតផល] + [បញ្ហាជាក់ស្តែង]</div>
                   <button type="button" onclick="insertGuidedTemplate('key_issues_detail', 'នៅ [ឈ្មោះផ្សារ/ភូមិ] ម៉ូយ [ឈ្មោះម៉ូយ] ខ្វះស្តុក/លក់យឺត [ឈ្មោះផលិតផល] (ពិន្ទុ ...:10)។')"
                     class="mt-1.5 px-2.5 py-1 rounded-lg bg-white border border-emerald-300 text-[#006837] text-[10px] font-bold cursor-pointer hover:bg-emerald-50">+ ប្រើគំរូប្រយោគស្អាត</button>
@@ -1435,8 +1478,8 @@ def build() -> None:
     )
     html = html.replace(
         '<textarea id="initiative_idea_suggestion"',
-        '''<div class="mb-2 rounded-xl p-2.5 border text-[11px]" style="background-color: var(--tma-accent-soft); border-color: var(--tma-border);">
-                  <div class="font-bold text-[#006837]">💡 ទម្រង់សរសេរ បញ្ហាត្រូវដោះស្រាយ (១ ប្រយោគមានន័យពេញលេញ):</div>
+        f'''<div class="mb-2 rounded-xl p-2.5 border text-[11px]" style="background-color: var(--tma-accent-soft); border-color: var(--tma-border);">
+                  <div class="font-bold text-[#006837] flex items-center gap-1.5">{SVG_LIGHTBULB}<span>ទម្រង់សរសេរ បញ្ហាត្រូវដោះស្រាយ (១ ប្រយោគមានន័យពេញលេញ)</span></div>
                   <div class="text-[10px] mt-0.5" style="color: var(--tma-muted);">[អ្នកទទួលខុសត្រូវ] + [សកម្មភាពត្រូវធ្វើ] + [ពេលវេលា/គោលដៅ]</div>
                   <button type="button" onclick="insertGuidedTemplate('initiative_idea_suggestion', 'ស្នើសុំ [សែលប្រចាំតំបន់/ក្រុមការងារ] ចុះជំរុញ [ផលិតផល/ប្រូម៉ូសិន] ជូនម៉ូយ [ឈ្មោះម៉ូយ] ត្រឹម [ថ្ងៃទី/សប្តាហ៍ក្រោយ]។')"
                     class="mt-1.5 px-2.5 py-1 rounded-lg bg-white border border-emerald-300 text-[#006837] text-[10px] font-bold cursor-pointer hover:bg-emerald-50">+ ប្រើគំរូប្រយោគស្អាត</button>
@@ -1526,7 +1569,7 @@ def build() -> None:
           else if (c.ownMove < c.compMove) { ownClr = "#e53935"; compClr = "#0b8043"; }
         }
         const winCell = `<span>${c.win}</span>
-             <button type="button" onclick="deleteCustomCompRow(${cIdx})" title="Delete Row" class="ml-2 px-1.5 py-0.5 rounded bg-slate-100 hover:bg-rose-100 text-[10px] cursor-pointer align-middle">🗑️</button>`;
+             <button type="button" onclick="deleteCustomCompRow(${cIdx})" title="Delete Row" class="ml-2 inline-flex items-center p-1 rounded bg-slate-100 hover:bg-rose-100 text-slate-500 hover:text-rose-600 cursor-pointer align-middle"><svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg></button>`;
         return `
           <tr class="border-b border-slate-100 text-[11px] hover:bg-emerald-50/40">
             <td class="py-1.5 px-2 font-semibold text-slate-800">${escapeAttr(c.own)}</td>
@@ -1543,9 +1586,9 @@ def build() -> None:
         '<div class="text-xs font-bold text-[#0d6832] text-center mb-2">CMFB vs Competitor Product Movement</div>',
         '''<div class="flex items-center justify-between gap-2 mb-2 relative" id="comp-picker-root">
               <span class="text-xs font-bold text-[#0d6832]">CMFB vs Competitor Product Movement</span>
-              <button type="button" onclick="toggleCompPickerPopover(event)" class="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-[#006837] border border-emerald-200 text-[10px] font-bold cursor-pointer flex items-center gap-1">
-                <span>⚙️ Filter Own Products</span>
-                <span>▾</span>
+              <button type="button" onclick="toggleCompPickerPopover(event)" class="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-[#006837] border border-emerald-200 text-[10px] font-semibold cursor-pointer flex items-center gap-1.5">
+                <svg class="w-3 h-3 shrink-0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="2" y1="14" x2="6" y2="14"/><line x1="10" y1="8" x2="14" y2="8"/><line x1="18" y1="16" x2="22" y2="16"/></svg>
+                <span>Filter Own Products</span>
               </button>
               <div id="comp-picker-pop" class="hidden absolute right-0 top-full mt-1 w-64 bg-white rounded-2xl border border-slate-200 shadow-2xl p-2.5 z-50 text-left">
                 <input type="text" id="comp-picker-search" oninput="renderCompPickerList()" placeholder="Search CMFB Own product..."
@@ -1703,15 +1746,39 @@ def build() -> None:
         'id="tab-map" onclick="switchTab(\'map\')"\n          class="hidden tap-spring',
     )
 
-    # 3. Replace Seed 4 Demo Outlets button with Refresh Live Cloudflare D1 Data button
+    # 3. Replace Seed 4 Demo Outlets button with Refresh Live Cloudflare D1 Data button (crisp SVG)
     html = html.replace(
         'onclick="seedDemoOutlets()"',
         'onclick="refreshCloudflareReportData()"',
     )
     html = html.replace(
         "⚡ Seed 4 Demo Outlets (This Week)",
-        "🔄 Refresh Live D1 Data",
+        f'<span class="inline-flex items-center justify-center gap-1.5">{SVG_REFRESH}<span>Refresh Live D1 Data</span></span>',
     )
+
+    # 3b. Senior UI/UX Icon Upgrade: Replace ALL generic cartoon/OS emojis across every page with uniform 1.8px-stroke Lucide SVGs
+    html = html.replace("<span>⊕</span>", SVG_PLUS_CIRCLE)
+    html = html.replace("<span>🕒</span>", SVG_CLOCK)
+    html = html.replace("<span>📊</span>", SVG_BAR_CHART)
+    html = html.replace("<span>🗺️</span>", SVG_MAP)
+    html = html.replace(
+        '<span class="px-1.5 py-0.5 rounded-full text-[9px] font-extrabold text-white" style="background-color: #0d6832;">LIVE</span>',
+        '<span class="cmfb-live-pill inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-emerald-100 text-[#006837]"><span class="cmfb-live-dot w-1.5 h-1.5 rounded-full bg-emerald-500"></span>LIVE</span>',
+    )
+    html = html.replace("⚡ Autofill", f'<span class="inline-flex items-center gap-1">{SVG_SPARKLES}<span>Autofill</span></span>')
+    html = html.replace("↺ Reset", f'<span class="inline-flex items-center gap-1">{SVG_ROTATE}<span>Reset</span></span>')
+    html = html.replace("<span>✏️</span>", SVG_PENCIL)
+    html = html.replace("📅 Current Week", f'<span class="inline-flex items-center gap-1">{SVG_CALENDAR}<span>Current Week</span></span>')
+    html = html.replace("🚀 Sync Queued", f'<span class="inline-flex items-center gap-1">{SVG_UPLOAD}<span>Sync Queued</span></span>')
+    html = html.replace(
+        'style="background-color: var(--tma-accent);">📊</div>',
+        f'style="background: linear-gradient(135deg, #006837 0%, #059669 100%);">{SVG_BAR_CHART}</div>',
+    )
+    html = html.replace("<span>📥</span>", SVG_DOWNLOAD)
+    html = html.replace("<span>🖼️</span>", SVG_IMAGE)
+    html = html.replace("<span>📄</span>", SVG_FILE_TEXT)
+    html = html.replace("📍 CA1 (22 Outlets)", f'<span class="inline-flex items-center gap-1.5">{SVG_MAP_PIN}<span>CA1 (22 Outlets)</span></span>')
+    html = html.replace("🗺️ Territory Win / Lose Choropleth Map", "Territory Win / Lose Choropleth Map")
 
     # 4. Inject Cloudflare API Bridge right before ADMIN_ACCESS_JS
     html = html.replace(
