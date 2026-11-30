@@ -850,8 +850,19 @@
               <div id="report-prod-list" class="max-h-60 overflow-y-auto space-y-0.5 pr-0.5"></div>
             </div>
           </div>
+          <div>
+            <label for="report-map-risk-sel" class="block text-[11px] font-semibold mb-1" style="color: var(--tma-muted);">Severity Filter</label>
+            <select id="report-map-risk-sel" onchange="setReportMapRiskFilter(this.value)"
+              class="tma-input w-full rounded-xl px-3 py-2 text-xs font-semibold cursor-pointer">
+              <option value="RISK" selected>Risk (&lt;5 &amp; 5–7 Map)</option>
+              <option value="EMERGENCY">Emergency (&lt;5 Only)</option>
+              <option value="CRITICAL">Critical (5–7 Only)</option>
+              <option value="NORMAL">Normal (8–10 Only)</option>
+              <option value="ALL">All (No Filter)</option>
+            </select>
+          </div>
           <div class="flex items-end gap-2">
-            <button type="button" onclick="refreshCloudflareReportData()"
+            <button type="button" onclick="refreshCloudflareReportData()" 
               class="tap-spring w-full py-2 px-3 rounded-xl text-[11px] font-semibold border cursor-pointer"
               style="background-color: var(--tma-card-alt); border-color: var(--tma-border); color: var(--tma-accent);">
               <span class="inline-flex items-center justify-center gap-1.5"><svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg><span>Refresh Live D1 Data</span></span>
@@ -3190,7 +3201,7 @@
         base = computeLiveReportData(reportDealerFilter) || computeSurvey20261128ReportData("ALL") || getTemplateSampleReportData();
       }
       if (!base) base = getTemplateSampleReportData();
-      return applyCustomNotesAndDont(applyCustomComparisonsToReport(base || getTemplateSampleReportData()));
+      return applyReportSeverityFilterToData(applyCustomNotesAndDont(applyCustomComparisonsToReport(base || getTemplateSampleReportData())));
     }
 
 
@@ -3467,6 +3478,7 @@
         const dCode = resolveReportDealerCode(data);
         if (inlineMapBadge) inlineMapBadge.textContent = "Auto-Fit: " + dCode;
         renderCompactReportMap(inlineMapCanvas, data, false);
+        if (typeof _syncReportRiskFilterUI === 'function') _syncReportRiskFilterUI();
       }
     }
 
@@ -7786,20 +7798,75 @@
     }
 
     window._reportMapRiskFilter = window._reportMapRiskFilter || "RISK";
-    function setReportMapRiskFilter(mode) {
-      window._reportMapRiskFilter = mode || "RISK";
+    function _syncReportRiskFilterUI() {
+      const f = window._reportMapRiskFilter || "RISK";
+      const sel = document.getElementById("report-map-risk-sel");
+      if (sel && sel.value !== f) sel.value = f;
       document.querySelectorAll("[data-rmap-filter]").forEach(btn => {
-        const active = btn.getAttribute("data-rmap-filter") === window._reportMapRiskFilter;
+        const active = btn.getAttribute("data-rmap-filter") === f;
         btn.className = active
           ? "inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold cursor-pointer transition-colors bg-white text-[#006837] shadow-2xs"
           : "inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold cursor-pointer transition-colors text-white/90 hover:bg-white/15";
       });
-      const cv = document.getElementById("report-inline-map-canvas");
-      if (cv && window._lastReportDataForMap) renderCompactReportMap(cv, window._lastReportDataForMap, false);
+    }
+    function setReportMapRiskFilter(mode) {
+      window._reportMapRiskFilter = mode || "RISK";
+      _syncReportRiskFilterUI();
+      if (typeof refreshReportPreview === "function") {
+        refreshReportPreview();
+        _syncReportRiskFilterUI();
+      } else {
+        const cv = document.getElementById("report-inline-map-canvas");
+        if (cv && window._lastReportDataForMap) renderCompactReportMap(cv, window._lastReportDataForMap, false);
+      }
+    }
+    function _matchesSeverityScore(mv, mode) {
+      if (mv === null || mv === undefined || !Number.isFinite(Number(mv))) return false;
+      const v = Number(mv);
+      if (mode === "EMERGENCY") return v < 5;
+      if (mode === "CRITICAL") return v >= 5 && v <= 7;
+      if (mode === "NORMAL") return v >= 8;
+      return true;
+    }
+    function applyReportSeverityFilterToData(data) {
+      const f = window._reportMapRiskFilter || "RISK";
+      if (!data || (f !== "EMERGENCY" && f !== "CRITICAL" && f !== "NORMAL")) return data;
+      const filterSide = (rows) => {
+        if (!Array.isArray(rows)) return rows;
+        const out = [];
+        let curCat = null, curItems = [];
+        const flush = () => {
+          if (!curItems.length) return;
+          const ownMatch = curItems.some(r => r.isOwn && _matchesSeverityScore(r.move, f));
+          if (ownMatch) {
+            if (curCat) out.push(curCat);
+            curItems.forEach(r => out.push(r));
+          }
+          curCat = null; curItems = [];
+        };
+        rows.forEach(r => {
+          if (r.isCat) { flush(); curCat = r; }
+          else curItems.push(r);
+        });
+        flush();
+        return out;
+      };
+      const fLeft = filterSide(data.leftRows);
+      const fRight = filterSide(data.rightRows);
+      const fComps = Array.isArray(data.comparisons)
+        ? data.comparisons.filter(c => _matchesSeverityScore(c.ownMove, f))
+        : data.comparisons;
+      return {
+        ...data,
+        leftRows: fLeft,
+        rightRows: fRight,
+        comparisons: fComps.length ? fComps : data.comparisons,
+      };
     }
     function _matchesReportRiskFilter(st) {
       if (!st) return false;
       const f = window._reportMapRiskFilter || "RISK";
+      if (f === "ALL") return true;
       if (f === "EMERGENCY") return st.status === "lose" && st.severity === "EMERGENCY";
       if (f === "CRITICAL") return st.status === "lose" && st.severity === "CRITICAL";
       if (f === "NORMAL") return st.severity === "NORMAL" || st.status === "win";

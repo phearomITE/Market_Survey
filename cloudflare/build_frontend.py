@@ -2643,6 +2643,28 @@ def build() -> None:
         "Top 3 Emergency communes pinned in open margin • Hover any commune for details",
         "Hover any commune for details • Click any Risk Note card below to zoom in",
     )
+    # Add Map & Product Severity <select> dropdown right in the Generate Report top filter bar (synced with the map header pills & product table!)
+    html = html.replace(
+        '<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">',
+        '<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">',
+        1,
+    )
+    html = html.replace(
+        '          <div class="flex items-end gap-2">\n            <button type="button" onclick="seedDemoOutlets()"',
+        """          <div>
+            <label for="report-map-risk-sel" class="block text-[11px] font-semibold mb-1" style="color: var(--tma-muted);">Severity Filter</label>
+            <select id="report-map-risk-sel" onchange="setReportMapRiskFilter(this.value)"
+              class="tma-input w-full rounded-xl px-3 py-2 text-xs font-semibold cursor-pointer">
+              <option value="RISK" selected>Risk (&lt;5 &amp; 5–7 Map)</option>
+              <option value="EMERGENCY">Emergency (&lt;5 Only)</option>
+              <option value="CRITICAL">Critical (5–7 Only)</option>
+              <option value="NORMAL">Normal (8–10 Only)</option>
+              <option value="ALL">All (No Filter)</option>
+            </select>
+          </div>
+          <div class="flex items-end gap-2">
+            <button type="button" onclick="seedDemoOutlets()" """,
+    )
     # Upgrade Generate Report Map: default to ONLY Emergency (<5) & Critical (5-7), add interactive Emergency / Critical / Normal filter buttons, and deep-zoom (dipdown) into matching communes!
     html = html.replace(
         """              <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-xs bg-[#dc2626] inline-block"></span> &lt;5 Emergency</span>
@@ -2658,20 +2680,75 @@ def build() -> None:
     html = html.replace(
         "    function renderCompactReportMap(canvas, reportData, forceOfflineVector = false) {",
         """    window._reportMapRiskFilter = window._reportMapRiskFilter || "RISK";
-    function setReportMapRiskFilter(mode) {
-      window._reportMapRiskFilter = mode || "RISK";
+    function _syncReportRiskFilterUI() {
+      const f = window._reportMapRiskFilter || "RISK";
+      const sel = document.getElementById("report-map-risk-sel");
+      if (sel && sel.value !== f) sel.value = f;
       document.querySelectorAll("[data-rmap-filter]").forEach(btn => {
-        const active = btn.getAttribute("data-rmap-filter") === window._reportMapRiskFilter;
+        const active = btn.getAttribute("data-rmap-filter") === f;
         btn.className = active
           ? "inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold cursor-pointer transition-colors bg-white text-[#006837] shadow-2xs"
           : "inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold cursor-pointer transition-colors text-white/90 hover:bg-white/15";
       });
-      const cv = document.getElementById("report-inline-map-canvas");
-      if (cv && window._lastReportDataForMap) renderCompactReportMap(cv, window._lastReportDataForMap, false);
+    }
+    function setReportMapRiskFilter(mode) {
+      window._reportMapRiskFilter = mode || "RISK";
+      _syncReportRiskFilterUI();
+      if (typeof refreshReportPreview === "function") {
+        refreshReportPreview();
+        _syncReportRiskFilterUI();
+      } else {
+        const cv = document.getElementById("report-inline-map-canvas");
+        if (cv && window._lastReportDataForMap) renderCompactReportMap(cv, window._lastReportDataForMap, false);
+      }
+    }
+    function _matchesSeverityScore(mv, mode) {
+      if (mv === null || mv === undefined || !Number.isFinite(Number(mv))) return false;
+      const v = Number(mv);
+      if (mode === "EMERGENCY") return v < 5;
+      if (mode === "CRITICAL") return v >= 5 && v <= 7;
+      if (mode === "NORMAL") return v >= 8;
+      return true;
+    }
+    function applyReportSeverityFilterToData(data) {
+      const f = window._reportMapRiskFilter || "RISK";
+      if (!data || (f !== "EMERGENCY" && f !== "CRITICAL" && f !== "NORMAL")) return data;
+      const filterSide = (rows) => {
+        if (!Array.isArray(rows)) return rows;
+        const out = [];
+        let curCat = null, curItems = [];
+        const flush = () => {
+          if (!curItems.length) return;
+          const ownMatch = curItems.some(r => r.isOwn && _matchesSeverityScore(r.move, f));
+          if (ownMatch) {
+            if (curCat) out.push(curCat);
+            curItems.forEach(r => out.push(r));
+          }
+          curCat = null; curItems = [];
+        };
+        rows.forEach(r => {
+          if (r.isCat) { flush(); curCat = r; }
+          else curItems.push(r);
+        });
+        flush();
+        return out;
+      };
+      const fLeft = filterSide(data.leftRows);
+      const fRight = filterSide(data.rightRows);
+      const fComps = Array.isArray(data.comparisons)
+        ? data.comparisons.filter(c => _matchesSeverityScore(c.ownMove, f))
+        : data.comparisons;
+      return {
+        ...data,
+        leftRows: fLeft,
+        rightRows: fRight,
+        comparisons: fComps.length ? fComps : data.comparisons,
+      };
     }
     function _matchesReportRiskFilter(st) {
       if (!st) return false;
       const f = window._reportMapRiskFilter || "RISK";
+      if (f === "ALL") return true;
       if (f === "EMERGENCY") return st.status === "lose" && st.severity === "EMERGENCY";
       if (f === "CRITICAL") return st.status === "lose" && st.severity === "CRITICAL";
       if (f === "NORMAL") return st.severity === "NORMAL" || st.status === "win";
@@ -2735,6 +2812,14 @@ def build() -> None:
           ctx.fillStyle = "rgba(255, 255, 255, 0.72)";
           ctx.fill();
         }""",
+    )
+    html = html.replace(
+        "      return applyCustomNotesAndDont(applyCustomComparisonsToReport(base || getTemplateSampleReportData()));",
+        "      return applyReportSeverityFilterToData(applyCustomNotesAndDont(applyCustomComparisonsToReport(base || getTemplateSampleReportData())));",
+    )
+    html = html.replace(
+        "        renderCompactReportMap(inlineMapCanvas, data, false);",
+        "        renderCompactReportMap(inlineMapCanvas, data, false);\n        if (typeof _syncReportRiskFilterUI === 'function') _syncReportRiskFilterUI();",
     )
     # Remove dealer logo pins & controls from Map Dashboard and Generate Report map
     html = html.replace(
