@@ -2794,39 +2794,9 @@ def build() -> None:
       _afterSeverityFilterChanged();
     }
     function applyReportSeverityFilterToData(data) {
-      const set = _getActiveSevSet();
-      if (!data || !set.size || set.size >= 3) return data;
-      const filterSide = (rows) => {
-        if (!Array.isArray(rows)) return rows;
-        const out = [];
-        let curCat = null, curItems = [];
-        const flush = () => {
-          if (!curItems.length) return;
-          const ownMatch = curItems.some(r => r.type === "sku" && r.owner === "Own" && _matchesSeverityScore(r.move, set));
-          if (ownMatch) {
-            if (curCat) out.push(curCat);
-            curItems.forEach(r => out.push(r));
-          }
-          curCat = null; curItems = [];
-        };
-        rows.forEach(r => {
-          if (r.type === "section") { flush(); curCat = r; }
-          else curItems.push(r);
-        });
-        flush();
-        return out;
-      };
-      const fLeft = filterSide(data.leftRows);
-      const fRight = filterSide(data.rightRows);
-      const fComps = Array.isArray(data.comparisons)
-        ? data.comparisons.filter(c => _matchesSeverityScore(c.ownMove, set))
-        : data.comparisons;
-      return {
-        ...data,
-        leftRows: fLeft,
-        rightRows: fRight,
-        comparisons: fComps.length ? fComps : data.comparisons,
-      };
+      // Keep Summary Performance By Product and CMFB vs Competitor Product Movement always showing ALL products!
+      // Severity Filter links to Product Filter (Multi-Select) and the Generate Report Territory Map only.
+      return data;
     }
     function _matchesReportRiskFilter(st) {
       if (!st) return false;
@@ -2976,6 +2946,11 @@ def build() -> None:
           </label>`;
       }).join("");
     }""",
+    )
+    # Unlink Generate Report Dealer Filter from Map Dashboard Dealer Filter (each tab keeps independent dealer selection!)
+    html = html.replace(
+        "if (typeof syncReportDealersMultiToMap === \"function\") syncReportDealersMultiToMap();",
+        "/* Dealer filter independent between Generate Report and Map Dashboard */",
     )
     html = html.replace(
         "        renderCompactReportMap(inlineMapCanvas, data, false);",
