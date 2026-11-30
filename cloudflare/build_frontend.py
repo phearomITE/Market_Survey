@@ -2643,7 +2643,7 @@ def build() -> None:
         "Top 3 Emergency communes pinned in open margin • Hover any commune for details",
         "Hover any commune for details • Click any Risk Note card below to zoom in",
     )
-    # Add Map & Product Severity <select> dropdown right in the Generate Report top filter bar (synced with the map header pills & product table!)
+    # Add Severity Filter (Multi-Select) popover right in the Generate Report top filter bar (cascades into Product Filter, Product Summary Table, and Map!)
     html = html.replace(
         '<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">',
         '<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">',
@@ -2651,19 +2651,37 @@ def build() -> None:
     )
     html = html.replace(
         '          <div class="flex items-end gap-2">\n            <button type="button" onclick="seedDemoOutlets()"',
-        """          <div>
-            <label for="report-map-risk-sel" class="block text-[11px] font-semibold mb-1" style="color: var(--tma-muted);">Severity Filter</label>
-            <select id="report-map-risk-sel" onchange="setReportMapRiskFilter(this.value)"
-              class="tma-input w-full rounded-xl px-3 py-2 text-xs font-semibold cursor-pointer">
-              <option value="RISK" selected>Risk (&lt;5 &amp; 5–7 Map)</option>
-              <option value="EMERGENCY">Emergency (&lt;5 Only)</option>
-              <option value="CRITICAL">Critical (5–7 Only)</option>
-              <option value="NORMAL">Normal (8–10 Only)</option>
-              <option value="ALL">All (No Filter)</option>
-            </select>
+        """          <div class="relative" id="report-sev-root">
+            <label class="block text-[11px] font-semibold mb-1" style="color: var(--tma-muted);">Severity Filter (Multi-Select)</label>
+            <button type="button" id="report-sev-btn" onclick="toggleReportSevDropdown(event)"
+              class="tma-input w-full rounded-xl px-3 py-2 text-xs font-semibold flex items-center justify-between gap-2 cursor-pointer text-left">
+              <span id="report-sev-lbl" class="truncate">Emergency &amp; Critical</span>
+              <svg class="w-3.5 h-3.5 opacity-60 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+            </button>
+            <div id="report-sev-pop" class="hidden absolute left-0 right-0 sm:w-64 top-full mt-1.5 rounded-2xl border shadow-2xl p-2.5 z-50 space-y-1.5"
+              style="background-color: var(--tma-card); border-color: var(--tma-border);">
+              <div class="flex items-center justify-between gap-1.5 pb-1.5 border-b" style="border-color: var(--tma-border);">
+                <button type="button" onclick="setReportMapRiskFilter('RISK')" class="px-2 py-1 rounded-lg text-[10px] font-bold bg-red-50 text-red-700 hover:bg-red-100 cursor-pointer">Risk (&lt;5 &amp; 5–7)</button>
+                <button type="button" onclick="setReportMapRiskFilter('ALL')" class="px-2 py-1 rounded-lg text-[10px] font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer">All (3)</button>
+              </div>
+              <label class="flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg text-xs cursor-pointer hover:bg-red-50/60">
+                <span class="flex items-center gap-2"><input type="checkbox" id="chk-rsev-EMERGENCY" checked onchange="toggleReportSevItem('EMERGENCY')" class="accent-red-600 rounded w-3.5 h-3.5 cursor-pointer" /><span class="w-2.5 h-2.5 rounded-xs bg-[#dc2626] inline-block"></span><span class="font-semibold">Emergency (&lt;5)</span></span>
+              </label>
+              <label class="flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg text-xs cursor-pointer hover:bg-amber-50/60">
+                <span class="flex items-center gap-2"><input type="checkbox" id="chk-rsev-CRITICAL" checked onchange="toggleReportSevItem('CRITICAL')" class="accent-amber-500 rounded w-3.5 h-3.5 cursor-pointer" /><span class="w-2.5 h-2.5 rounded-xs bg-[#f59e0b] inline-block"></span><span class="font-semibold">Critical (5–7)</span></span>
+              </label>
+              <label class="flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg text-xs cursor-pointer hover:bg-emerald-50/60">
+                <span class="flex items-center gap-2"><input type="checkbox" id="chk-rsev-NORMAL" onchange="toggleReportSevItem('NORMAL')" class="accent-emerald-600 rounded w-3.5 h-3.5 cursor-pointer" /><span class="w-2.5 h-2.5 rounded-xs bg-[#008445] inline-block"></span><span class="font-semibold">Normal (8–10)</span></span>
+              </label>
+            </div>
           </div>
           <div class="flex items-end gap-2">
             <button type="button" onclick="seedDemoOutlets()" """,
+    )
+    # Remove movement score text (0:10, 4:10) drawn directly on Generate Report map polygons
+    html = html.replace(
+        'if (stats.severity !== "EMERGENCY" && stats.severity !== "CRITICAL") return;',
+        'if (true) return; // Clean Generate Report map: no movement score text on polygons!',
     )
     # Upgrade Generate Report Map: default to ONLY Emergency (<5) & Critical (5-7), add interactive Emergency / Critical / Normal filter buttons, and deep-zoom (dipdown) into matching communes!
     html = html.replace(
@@ -2679,21 +2697,80 @@ def build() -> None:
     )
     html = html.replace(
         "    function renderCompactReportMap(canvas, reportData, forceOfflineVector = false) {",
-        """    window._reportMapRiskFilter = window._reportMapRiskFilter || "RISK";
+        """    window._reportSeveritySet = window._reportSeveritySet || new Set(["EMERGENCY", "CRITICAL"]);
+    document.addEventListener("click", (e) => {
+      const root = document.getElementById("report-sev-root");
+      if (root && !root.contains(e.target)) {
+        const pop = document.getElementById("report-sev-pop");
+        if (pop) pop.classList.add("hidden");
+      }
+    });
+    function toggleReportSevDropdown(e) {
+      if (e) e.stopPropagation();
+      const pop = document.getElementById("report-sev-pop");
+      if (pop) pop.classList.toggle("hidden");
+      _syncReportRiskFilterUI();
+    }
+    function _getActiveSevSet() {
+      if (!(window._reportSeveritySet instanceof Set)) window._reportSeveritySet = new Set(["EMERGENCY", "CRITICAL"]);
+      return window._reportSeveritySet;
+    }
+    function _matchesSeverityScore(mv, sevSet) {
+      if (mv === null || mv === undefined || !Number.isFinite(Number(mv))) return false;
+      const v = Number(mv);
+      const set = sevSet instanceof Set ? sevSet : _getActiveSevSet();
+      if (!set.size || set.size >= 3) return true;
+      if (set.has("EMERGENCY") && v < 5) return true;
+      if (set.has("CRITICAL") && v >= 5 && v <= 7) return true;
+      if (set.has("NORMAL") && v >= 8) return true;
+      return false;
+    }
+    function _getUnfilteredReportOwnMoves() {
+      let base = null;
+      if (reportSource === "s20261128" && typeof computeSurvey20261128ReportData === "function") {
+        base = computeSurvey20261128ReportData(reportDealerFilter);
+      } else if (reportSource === "template" && typeof getTemplateSampleReportData === "function") {
+        base = getTemplateSampleReportData();
+      } else if (typeof computeLiveReportData === "function") {
+        base = computeLiveReportData(reportDealerFilter) || (typeof computeSurvey20261128ReportData === "function" ? computeSurvey20261128ReportData("ALL") : null);
+      }
+      const m = new Map();
+      if (!base) return m;
+      [...(base.leftRows || []), ...(base.rightRows || [])].forEach(r => {
+        if (r && r.isOwn && r.label && r.move !== null && r.move !== undefined) {
+          m.set(String(r.label).trim().toLowerCase(), Number(r.move));
+        }
+      });
+      return m;
+    }
     function _syncReportRiskFilterUI() {
-      const f = window._reportMapRiskFilter || "RISK";
-      const sel = document.getElementById("report-map-risk-sel");
-      if (sel && sel.value !== f) sel.value = f;
+      const set = _getActiveSevSet();
+      ["EMERGENCY", "CRITICAL", "NORMAL"].forEach(k => {
+        const chk = document.getElementById("chk-rsev-" + k);
+        if (chk) chk.checked = set.has(k);
+      });
+      const lbl = document.getElementById("report-sev-lbl");
+      if (lbl) {
+        if (!set.size || set.size >= 3) lbl.textContent = "All Severities (3)";
+        else if (set.size === 2 && set.has("EMERGENCY") && set.has("CRITICAL")) lbl.textContent = "Emergency & Critical";
+        else {
+          const names = { EMERGENCY: "Emergency (<5)", CRITICAL: "Critical (5–7)", NORMAL: "Normal (8–10)" };
+          lbl.textContent = [...set].map(k => names[k] || k).join(" + ");
+        }
+      }
+      const isRiskOnly = set.size === 2 && set.has("EMERGENCY") && set.has("CRITICAL");
       document.querySelectorAll("[data-rmap-filter]").forEach(btn => {
-        const active = btn.getAttribute("data-rmap-filter") === f;
+        const code = btn.getAttribute("data-rmap-filter");
+        const active = code === "RISK" ? isRiskOnly : (set.size === 1 && set.has(code));
         btn.className = active
           ? "inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold cursor-pointer transition-colors bg-white text-[#006837] shadow-2xs"
           : "inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold cursor-pointer transition-colors text-white/90 hover:bg-white/15";
       });
     }
-    function setReportMapRiskFilter(mode) {
-      window._reportMapRiskFilter = mode || "RISK";
+    function _afterSeverityFilterChanged() {
       _syncReportRiskFilterUI();
+      if (typeof renderReportProdList === "function") renderReportProdList();
+      if (typeof updateReportProdButtonLabel === "function") updateReportProdButtonLabel();
       if (typeof refreshReportPreview === "function") {
         refreshReportPreview();
         _syncReportRiskFilterUI();
@@ -2702,24 +2779,30 @@ def build() -> None:
         if (cv && window._lastReportDataForMap) renderCompactReportMap(cv, window._lastReportDataForMap, false);
       }
     }
-    function _matchesSeverityScore(mv, mode) {
-      if (mv === null || mv === undefined || !Number.isFinite(Number(mv))) return false;
-      const v = Number(mv);
-      if (mode === "EMERGENCY") return v < 5;
-      if (mode === "CRITICAL") return v >= 5 && v <= 7;
-      if (mode === "NORMAL") return v >= 8;
-      return true;
+    function toggleReportSevItem(code) {
+      const set = _getActiveSevSet();
+      if (set.has(code)) set.delete(code); else set.add(code);
+      if (set.size === 0) { set.add("EMERGENCY"); set.add("CRITICAL"); set.add("NORMAL"); }
+      _afterSeverityFilterChanged();
+    }
+    function setReportMapRiskFilter(mode) {
+      const set = _getActiveSevSet();
+      set.clear();
+      if (mode === "ALL") { set.add("EMERGENCY"); set.add("CRITICAL"); set.add("NORMAL"); }
+      else if (mode === "EMERGENCY" || mode === "CRITICAL" || mode === "NORMAL") set.add(mode);
+      else { set.add("EMERGENCY"); set.add("CRITICAL"); }
+      _afterSeverityFilterChanged();
     }
     function applyReportSeverityFilterToData(data) {
-      const f = window._reportMapRiskFilter || "RISK";
-      if (!data || (f !== "EMERGENCY" && f !== "CRITICAL" && f !== "NORMAL")) return data;
+      const set = _getActiveSevSet();
+      if (!data || !set.size || set.size >= 3) return data;
       const filterSide = (rows) => {
         if (!Array.isArray(rows)) return rows;
         const out = [];
         let curCat = null, curItems = [];
         const flush = () => {
           if (!curItems.length) return;
-          const ownMatch = curItems.some(r => r.isOwn && _matchesSeverityScore(r.move, f));
+          const ownMatch = curItems.some(r => r.isOwn && _matchesSeverityScore(r.move, set));
           if (ownMatch) {
             if (curCat) out.push(curCat);
             curItems.forEach(r => out.push(r));
@@ -2736,7 +2819,7 @@ def build() -> None:
       const fLeft = filterSide(data.leftRows);
       const fRight = filterSide(data.rightRows);
       const fComps = Array.isArray(data.comparisons)
-        ? data.comparisons.filter(c => _matchesSeverityScore(c.ownMove, f))
+        ? data.comparisons.filter(c => _matchesSeverityScore(c.ownMove, set))
         : data.comparisons;
       return {
         ...data,
@@ -2747,12 +2830,12 @@ def build() -> None:
     }
     function _matchesReportRiskFilter(st) {
       if (!st) return false;
-      const f = window._reportMapRiskFilter || "RISK";
-      if (f === "ALL") return true;
-      if (f === "EMERGENCY") return st.status === "lose" && st.severity === "EMERGENCY";
-      if (f === "CRITICAL") return st.status === "lose" && st.severity === "CRITICAL";
-      if (f === "NORMAL") return st.severity === "NORMAL" || st.status === "win";
-      return st.status === "lose" && (st.severity === "EMERGENCY" || st.severity === "CRITICAL");
+      const set = _getActiveSevSet();
+      if (!set.size || set.size >= 3) return true;
+      if (set.has("EMERGENCY") && st.status === "lose" && st.severity === "EMERGENCY") return true;
+      if (set.has("CRITICAL") && st.status === "lose" && st.severity === "CRITICAL") return true;
+      if (set.has("NORMAL") && (st.severity === "NORMAL" || st.status === "win")) return true;
+      return false;
     }
     function renderCompactReportMap(canvas, reportData, forceOfflineVector = false) {""",
     )
@@ -2817,9 +2900,77 @@ def build() -> None:
         "      return applyCustomNotesAndDont(applyCustomComparisonsToReport(base || getTemplateSampleReportData()));",
         "      return applyReportSeverityFilterToData(applyCustomNotesAndDont(applyCustomComparisonsToReport(base || getTemplateSampleReportData())));",
     )
+    # Cascade Severity Filter (Multi-Select) into Product Filter (Multi-Select) so ONLY matching products appear with their live movement score!
+    html = html.replace(
+        """    function renderReportProdList() {
+      const host = document.getElementById("report-prod-list");
+      if (!host || typeof ALL_CMFB_PRODUCTS === "undefined") return;
+      const q = (document.getElementById("report-prod-search")?.value || "").trim().toLowerCase();
+      const list = ALL_CMFB_PRODUCTS.filter(p => !q || p.cmfb.toLowerCase().includes(q) || p.cat.toLowerCase().includes(q));
+      if (!list.length) {
+        host.innerHTML = `<div class="py-3 text-center text-[11px] opacity-60">No products match</div>`;
+        return;
+      }
+      host.innerHTML = list.map(p => {
+        const k = String(p.idx);
+        const checked = reportProductFilter.has(k);
+        return `
+          <label class="flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg text-[11px] cursor-pointer transition-colors"
+            style="${checked ? "background-color: var(--tma-accent-soft); color: var(--tma-accent); font-weight: 700;" : "color: var(--tma-text);"}">
+            <span class="flex items-center gap-2 min-w-0">
+              <input type="checkbox" ${checked ? "checked" : ""} onchange="toggleReportProdItem('${k}')"
+                class="accent-emerald-600 rounded w-3.5 h-3.5 cursor-pointer shrink-0" />
+              <span class="truncate">${p.cmfb}</span>
+            </span>
+            <span class="text-[9px] font-bold opacity-60 shrink-0">${p.cat}</span>
+          </label>`;
+      }).join("");
+    }""",
+        """    function renderReportProdList() {
+      const host = document.getElementById("report-prod-list");
+      if (!host || typeof ALL_CMFB_PRODUCTS === "undefined") return;
+      const q = (document.getElementById("report-prod-search")?.value || "").trim().toLowerCase();
+      const sevSet = typeof _getActiveSevSet === "function" ? _getActiveSevSet() : new Set();
+      const ownMoves = typeof _getUnfilteredReportOwnMoves === "function" ? _getUnfilteredReportOwnMoves() : new Map();
+      const filterBySev = sevSet.size > 0 && sevSet.size < 3 && ownMoves.size > 0;
+      const sevFiltered = ALL_CMFB_PRODUCTS.filter(p => {
+        if (!filterBySev) return true;
+        const mv = ownMoves.get(String(p.cmfb || "").trim().toLowerCase());
+        return _matchesSeverityScore(mv, sevSet);
+      });
+      // Prune selected product IDs that don't belong to the active severity
+      if (filterBySev && typeof reportProductFilter !== "undefined" && reportProductFilter.size > 0) {
+        const allowed = new Set(sevFiltered.map(p => String(p.idx)));
+        [...reportProductFilter].forEach(id => { if (!allowed.has(id)) reportProductFilter.delete(id); });
+      }
+      const list = sevFiltered.filter(p => !q || p.cmfb.toLowerCase().includes(q) || p.cat.toLowerCase().includes(q));
+      if (!list.length) {
+        host.innerHTML = `<div class="py-3 text-center text-[11px] opacity-60">No products match selected Severity</div>`;
+        return;
+      }
+      host.innerHTML = list.map(p => {
+        const k = String(p.idx);
+        const checked = reportProductFilter.has(k);
+        const mv = ownMoves.get(String(p.cmfb || "").trim().toLowerCase());
+        const mvBadge = mv !== undefined
+          ? `<span class="px-1.5 py-0.5 rounded text-[9px] font-extrabold shrink-0 ${mv < 5 ? "bg-red-100 text-red-700" : (mv <= 7 ? "bg-amber-100 text-amber-800" : "bg-emerald-100 text-emerald-700")}">${mv}/10</span>`
+          : `<span class="text-[9px] font-bold opacity-60 shrink-0">${p.cat}</span>`;
+        return `
+          <label class="flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg text-[11px] cursor-pointer transition-colors"
+            style="${checked ? "background-color: var(--tma-accent-soft); color: var(--tma-accent); font-weight: 700;" : "color: var(--tma-text);"}">
+            <span class="flex items-center gap-2 min-w-0">
+              <input type="checkbox" ${checked ? "checked" : ""} onchange="toggleReportProdItem('${k}')"
+                class="accent-emerald-600 rounded w-3.5 h-3.5 cursor-pointer shrink-0" />
+              <span class="truncate">${p.cmfb}</span>
+            </span>
+            ${mvBadge}
+          </label>`;
+      }).join("");
+    }""",
+    )
     html = html.replace(
         "        renderCompactReportMap(inlineMapCanvas, data, false);",
-        "        renderCompactReportMap(inlineMapCanvas, data, false);\n        if (typeof _syncReportRiskFilterUI === 'function') _syncReportRiskFilterUI();",
+        "        renderCompactReportMap(inlineMapCanvas, data, false);\n        if (typeof _syncReportRiskFilterUI === 'function') _syncReportRiskFilterUI();\n        if (typeof renderReportProdList === 'function') renderReportProdList();",
     )
     # Remove dealer logo pins & controls from Map Dashboard and Generate Report map
     html = html.replace(
