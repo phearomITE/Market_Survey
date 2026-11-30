@@ -2596,6 +2596,18 @@ def build() -> None:
       const issues = sumIssues.length ? sumIssues : _collectUnique(normal, "key_issues_detail");
       const suggestions = sumSugg.length ? sumSugg : _collectUnique(normal, "initiative_idea_suggestion");""",
     )
+    # Set Satellite as the default map layer on Map Dashboard (state + active button pill)
+    html = html.replace('mapLayer: "street",', 'mapLayer: "satellite",')
+    html = html.replace(
+        """              <button type="button" id="btn-layer-street" onclick="setDashMapLayer('street')"
+                class="px-2.5 py-1 rounded-xl bg-emerald-50 text-emerald-700 font-bold transition-colors cursor-pointer">Street</button>
+              <button type="button" id="btn-layer-satellite" onclick="setDashMapLayer('satellite')"
+                class="px-2.5 py-1 rounded-xl text-slate-600 hover:text-slate-900 transition-colors cursor-pointer">Satellite</button>""",
+        """              <button type="button" id="btn-layer-street" onclick="setDashMapLayer('street')"
+                class="px-2.5 py-1 rounded-xl text-slate-600 hover:text-slate-900 transition-colors cursor-pointer">Street</button>
+              <button type="button" id="btn-layer-satellite" onclick="setDashMapLayer('satellite')"
+                class="px-2.5 py-1 rounded-xl bg-emerald-50 text-emerald-700 font-bold transition-colors cursor-pointer">Satellite</button>""",
+    )
     # Show sleek compact callout notes with short arrows near each Emergency (<5) & Critical (5-7) commune boundary!
     html = html.replace(
         'const showCallouts = document.getElementById("dash-opt-callouts")?.checked ?? true;',
@@ -2751,7 +2763,7 @@ def build() -> None:
         """            const _many = items.length > 3;
             const prods = s.prodLines.slice(0, 1);
             const cardH = 66;
-            const allPts = items.map(it => proj(it.comm.label[0], it.comm.label[1]));
+            const allPts = items.map(it => [it.sx, it.sy]);
             const padM = 12;
             const overlapsBox = (x, y) => placedBoxes.some(pb =>
               x < pb.x + pb.w + 8 && x + cardW + 8 > pb.x && y < pb.y + pb.h + 8 && y + cardH + 8 > pb.y

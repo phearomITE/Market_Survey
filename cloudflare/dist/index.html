@@ -1254,9 +1254,9 @@
                 <path stroke-linecap="round" stroke-linejoin="round" d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>
               </svg>
               <button type="button" id="btn-layer-street" onclick="setDashMapLayer('street')"
-                class="px-2.5 py-1 rounded-xl bg-emerald-50 text-emerald-700 font-bold transition-colors cursor-pointer">Street</button>
+                class="px-2.5 py-1 rounded-xl text-slate-600 hover:text-slate-900 transition-colors cursor-pointer">Street</button>
               <button type="button" id="btn-layer-satellite" onclick="setDashMapLayer('satellite')"
-                class="px-2.5 py-1 rounded-xl text-slate-600 hover:text-slate-900 transition-colors cursor-pointer">Satellite</button>
+                class="px-2.5 py-1 rounded-xl bg-emerald-50 text-emerald-700 font-bold transition-colors cursor-pointer">Satellite</button>
               <button type="button" id="btn-layer-areas" onclick="setDashMapLayer('areas')"
                 class="px-2.5 py-1 rounded-xl text-slate-600 hover:text-slate-900 transition-colors cursor-pointer">Areas</button>
               <span class="w-px h-4 bg-slate-200 mx-0.5"></span>
@@ -5400,7 +5400,7 @@
       categories: new Set(),
       products: new Set(),       // All 18 GT products active by default
       riskFilter: "ALL",
-      mapLayer: "street",        // Street basemap matches reference diverging choropleth map!
+      mapLayer: "satellite",        // Street basemap matches reference diverging choropleth map!
       centerLat: 12.56,
       centerLon: 104.95,
       zoomLevel: 7.35,
@@ -7310,7 +7310,7 @@
             const _many = items.length > 3;
             const prods = s.prodLines.slice(0, 1);
             const cardH = 66;
-            const allPts = items.map(it => proj(it.comm.label[0], it.comm.label[1]));
+            const allPts = items.map(it => [it.sx, it.sy]);
             const padM = 12;
             const overlapsBox = (x, y) => placedBoxes.some(pb =>
               x < pb.x + pb.w + 8 && x + cardW + 8 > pb.x && y < pb.y + pb.h + 8 && y + cardH + 8 > pb.y
