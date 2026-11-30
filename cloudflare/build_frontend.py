@@ -2086,42 +2086,10 @@ def build() -> None:
               ? (64 + _rowIdx * (cardH + 7))
               : Math.max(68, Math.min(H - cardH - 28, sy - cardH / 2 - 16));""",
     )
-    html = html.replace(
-        'const pillTxt = isEm ? "LOSE • EMERGENCY" : "LOSE • CRITICAL";',
-        'const pillTxt = isEm ? "EMERGENCY" : "CRITICAL";',
-    )
-    html = html.replace(
-        """            // Inner Location Box
-            ctx.fillStyle = "rgba(255, 255, 255, 0.06)";
-            ctx.beginPath();
-            ctx.roundRect(cardX + 12, cardY + 34, cardW - 24, 52, 10);
-            ctx.fill();
-
-            ctx.textAlign = "left";
-            ctx.fillStyle = "#cbd5e1";
-            ctx.font = "600 10px 'Kantumruy Pro', 'Noto Sans Khmer', Inter, system-ui, sans-serif";
-            const _rdDash = [s.region, s.dealer || rc.comm.dealer].filter(Boolean).join("-");
-            const _pKhDash = PROV_KH_GLOBAL[s.province] || s.province;
-            ctx.fillText(`${_rdDash ? _rdDash + " • " : ""}${_pKhDash} • ${rc.comm.district}`.slice(0, 46), cardX + 20, cardY + 49);
-            ctx.fillText(`Villages: ${s.villages.slice(0, 2).join(", ")} • Outlets: ${s.count}`.slice(0, 42), cardX + 20, cardY + 64);
-            ctx.fillStyle = "#94a3b8";
-            ctx.font = "500 9.5px ui-monospace, monospace";
-            ctx.fillText(`GPS: ${rc.comm.label[1].toFixed(5)}, ${rc.comm.label[0].toFixed(5)}`, cardX + 20, cardY + 78);
-
-            // Product Movement Rows
-            prods.forEach((pl, pi) => {
-              const py = cardY + 104 + pi * 18;
-              ctx.textAlign = "left";
-              ctx.fillStyle = "#f1f5f9";
-              ctx.font = "700 10.5px Inter, system-ui, sans-serif";
-              ctx.fillText(`${pl.cmfb} vs ${pl.comp}`.slice(0, 30), cardX + 14, py);
-
-              ctx.textAlign = "right";
-              ctx.fillStyle = pl.own >= pl.compScore ? "#34d399" : "#f87171";
-              ctx.font = "900 11.5px Inter, system-ui, sans-serif";
-              ctx.fillText(`${pl.own} : ${pl.compScore}`, cardX + cardW - 14, py);
-            });""",
-        """            // Clean Metadata Line (Region-Dealer • Khmer Province • Khmer District • Outlets — NO Villages, NO GPS)
+    html = html.replace('"LOSE • EMERGENCY"', '"EMERGENCY"').replace('"LOSE • CRITICAL"', '"CRITICAL"')
+    html = re.sub(
+        r"// Inner Location Box[\s\S]*?prods\.forEach\(\(pl, pi\) => \{[\s\S]*?\}\);",
+        """// Clean Metadata Line (Region-Dealer • Khmer Province • Khmer District • Outlets — NO Villages, NO GPS)
             ctx.textAlign = "left";
             ctx.fillStyle = "#cbd5e1";
             ctx.font = "600 9.5px 'Kantumruy Pro', 'Noto Sans Khmer', Inter, system-ui, sans-serif";
@@ -2143,6 +2111,8 @@ def build() -> None:
               ctx.font = "900 11.5px Inter, system-ui, sans-serif";
               ctx.fillText(`${pl.own} : ${pl.compScore}`, cardX + cardW - 14, py);
             });""",
+        html,
+        count=1,
     )
     # In Risk Notes Grid below Map Dashboard, when Top Losing Dealers is active, show ONLY Emergency & Critical losing communes!
     html = html.replace(
