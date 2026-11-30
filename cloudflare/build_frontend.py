@@ -2177,14 +2177,8 @@ def build() -> None:
 
       const W = 2400;
       const headerH = 96;
-      const mapH = 1560;
-      const cols = 4;
-      const cardGap = 16;
-      const cardH = 116;
-      const rowsCount = Math.ceil(riskNotes.length / cols);
-      const notesHdrH = riskNotes.length ? 62 : 0;
-      const notesGridH = riskNotes.length ? (rowsCount * cardH + Math.max(0, rowsCount - 1) * cardGap + 28) : 0;
-      const H = headerH + mapH + 28 + notesHdrH + notesGridH + 24;
+      const mapH = 1720;
+      const H = headerH + mapH + 36;
 
       const mapTop = headerH + 18;
       const mapW = W - 48;
@@ -2305,105 +2299,11 @@ def build() -> None:
       ctx.lineWidth = 1.5;
       ctx.strokeRect(24, mapTop, mapW, mapH);
 
-      // 3. Commune Movement Risk Notes Section (ONLY <5 Emergency & 5–7 Critical — NO Village, NO GPS)
-      if (riskNotes.length > 0) {
-        const secTop = mapTop + mapH + 22;
-        ctx.fillStyle = "#0f172a";
-        ctx.font = "800 18px Inter, system-ui, sans-serif";
-        ctx.textAlign = "left";
-        ctx.fillText(`Commune Movement Risk Notes (${riskNotes.length} Communes)`, 28, secTop + 22);
-
-        // Legend pills on right (Crimson for <5 Emergency, Amber for 5–7 Critical)
-        ctx.font = "700 12.5px Inter, system-ui, sans-serif";
-        ctx.textAlign = "right";
-        const crLabel = `● 5–7 Critical (${crCnt})`;
-        const emLabel = `● <5 Emergency (${emCnt})`;
-        ctx.fillStyle = "#d97706";
-        ctx.fillText(crLabel, W - 28, secTop + 21);
-        const crW = ctx.measureText(crLabel).width;
-        ctx.fillStyle = "#dc2626";
-        ctx.fillText(emLabel, W - 28 - crW - 22, secTop + 21);
-
-        const gridTop = secTop + 46;
-        const cardW = (mapW - cardGap * (cols - 1)) / cols;
-
-        riskNotes.forEach((n, idx) => {
-          const col = idx % cols;
-          const row = Math.floor(idx / cols);
-          const x = 24 + col * (cardW + cardGap);
-          const y = gridTop + row * (cardH + cardGap);
-          const isEm = n.severity === "EMERGENCY";
-
-          ctx.fillStyle = isEm ? "#fef2f2" : "#fffbeb";
-          ctx.strokeStyle = isEm ? "#fecaca" : "#fde68a";
-          ctx.lineWidth = 1.8;
-          ctx.beginPath();
-          ctx.roundRect(x, y, cardW, cardH, 14);
-          ctx.fill();
-          ctx.stroke();
-
-          // Left accent bar
-          ctx.fillStyle = isEm ? "#dc2626" : "#d97706";
-          ctx.beginPath();
-          ctx.roundRect(x, y, 6, cardH, [14, 0, 0, 14]);
-          ctx.fill();
-
-          // Title: #N Khmer Commune Name • Outlets + Badge
-          const bTxt = isEm ? "EMERGENCY (<5)" : "CRITICAL (5–7)";
-          ctx.font = "800 11px Inter, system-ui, sans-serif";
-          const bw = ctx.measureText(bTxt).width + 16;
-          ctx.fillStyle = isEm ? "#dc2626" : "#d97706";
-          ctx.beginPath();
-          ctx.roundRect(x + cardW - bw - 14, y + 12, bw, 22, 11);
-          ctx.fill();
-          ctx.fillStyle = "#ffffff";
-          ctx.textAlign = "center";
-          ctx.fillText(bTxt, x + cardW - bw / 2 - 14, y + 27);
-
-          ctx.textAlign = "left";
-          ctx.fillStyle = "#0f172a";
-          ctx.font = "800 15px 'Kantumruy Pro', 'Noto Sans Khmer', Inter, system-ui, sans-serif";
-          const outLbl = `${n.count} ${n.count === 1 ? "Outlet" : "Outlets"}`;
-          const cTitle = `#${idx + 1} ${n.communeKh || n.commune} • ${outLbl}`;
-          const maxTitleW = cardW - bw - 38;
-          let drawTitle = cTitle;
-          while (drawTitle.length > 8 && ctx.measureText(drawTitle).width > maxTitleW) drawTitle = drawTitle.slice(0, -2) + "…";
-          ctx.fillText(drawTitle, x + 18, y + 28);
-
-          // Region-Dealer • Khmer Province • Khmer District
-          ctx.textAlign = "left";
-          ctx.fillStyle = "#475569";
-          ctx.font = "600 12.5px 'Kantumruy Pro', 'Noto Sans Khmer', Inter, system-ui, sans-serif";
-          const rd = [n.region, n.dealer].filter(Boolean).join("-");
-          const pKh = PROV_KH_GLOBAL[n.province] || n.province;
-          const meta = `${rd ? rd + " • " : ""}${pKh} • ${n.district}`;
-          ctx.fillText(meta.length > 58 ? meta.slice(0, 57) + "…" : meta, x + 18, y + 54);
-
-          // Product Movement line
-          const pl = (n.prodLines && n.prodLines[0]) || null;
-          if (pl) {
-            ctx.strokeStyle = "rgba(148,163,184,0.35)";
-            ctx.lineWidth = 1;
-            ctx.beginPath(); ctx.moveTo(x + 18, y + 68); ctx.lineTo(x + cardW - 18, y + 68); ctx.stroke();
-
-            ctx.textAlign = "left";
-            ctx.fillStyle = "#1e293b";
-            ctx.font = "700 14px Inter, system-ui, sans-serif";
-            ctx.fillText(`${pl.cmfb} vs ${pl.comp}`.slice(0, 36), x + 18, y + 94);
-
-            ctx.textAlign = "right";
-            ctx.fillStyle = isEm ? "#dc2626" : "#d97706";
-            ctx.font = "900 17px Inter, system-ui, sans-serif";
-            ctx.fillText(`${pl.own} : ${pl.compScore}`, x + cardW - 18, y + 95);
-          }
-        });
-      }
-
       const a = document.createElement("a");
       a.download = `CMFB_Commune_Risk_Map_${new Date().toISOString().slice(0, 10)}.png`;
       a.href = out.toDataURL("image/png");
       a.click();
-      if (typeof showToast === "function") showToast(`Exported PNG with ${riskNotes.length} Emergency/Critical communes!`, "success");
+      if (typeof showToast === "function") showToast(`Exported High-Res Map PNG (${W}×${mapH})!`, "success");
     }"""
     html = re.sub(
         r'    function downloadDashboardMapPNG\(\) \{[\s\S]*?Exported Clean High-Res Map PNG!", "success"\);\s*\}, "image/png"\);\s*\}',
@@ -2411,7 +2311,13 @@ def build() -> None:
         html,
         count=1,
     )
-    assert "Commune Movement Risk Notes (${riskNotes.length} Communes)" in html, "Failed to upgrade downloadDashboardMapPNG!"
+    assert "const mapH = 1720;" in html, "Failed to upgrade downloadDashboardMapPNG!"
+
+    # Clean up live Risk Notes subtitle (remove Village & GPS Lat/Lon)
+    html = html.replace(
+        'Province · District · Commune · Village · GPS Lat/Lon • <strong class="text-red-600">&lt;5 Emergency</strong> • <strong class="text-amber-600">5–7 Critical</strong> • <strong style="color:#008445">8–10 Normal / Win</strong>',
+        'Region · Dealer · Province · District · Commune • <strong class="text-red-600">&lt;5 Emergency</strong> • <strong class="text-amber-600">5–7 Critical</strong>',
+    )
 
     # Expand Commune Movement Risk Notes grid so zoomed-in commune boundary mini-maps display BIG & unobstructed
     html = html.replace(
