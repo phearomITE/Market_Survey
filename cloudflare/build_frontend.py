@@ -1973,14 +1973,10 @@ def build() -> None:
         "      if (_dashTopN !== \"ALL\") { applyDashTopLosingDealersSelection(true); autoFitDashMapToLosingCommunes(); }\n      renderDashMapDashboard();",
         2,
     )
-    # Make Map Dashboard map stage bigger & easier to watch on desktop (760px)
+    # Make Map Dashboard map stage bigger & easier to watch on desktop (min-height: 760px, height: 84vh)
     html = html.replace(
-        'id="dash-map-stage" class="relative w-full select-none overflow-hidden" style="height: 540px;"',
-        'id="dash-map-stage" class="relative w-full select-none overflow-hidden" style="height: 760px;"',
-    )
-    html = html.replace(
-        'style="height: 560px;"',
-        'style="height: 760px;"',
+        'style="height: 76vh; min-height: 680px; max-height: 880px;"',
+        'style="height: 84vh; min-height: 760px; max-height: 1020px;"',
     )
     # Remove "Village" from section heading & hover tooltip + show Khmer Commune & Region-Dealer in hover tooltip!
     html = html.replace("Commune &amp; Village Movement Risk Notes", "Commune Movement Risk Notes")
@@ -1999,15 +1995,39 @@ def build() -> None:
           <div><strong class="text-emerald-300">${[s.region, s.dealer || rc.comm.dealer].filter(Boolean).join("-")}</strong> • <strong>${PROV_KH_GLOBAL[s.province] || s.province}</strong> • ${rc.comm.district}</div>
           <div><span class="text-slate-400">Outlets:</span> <strong>${s.count} ${s.count === 1 ? "Outlet" : "Outlets"}</strong></div>""",
     )
-    # Remove GPS coordinate line from Map Dashboard Risk Notes grid cards
+    # Upgrade Risk Notes grid: ONLY Emergency (<5) & Critical (5-7) when Top N losing filter is active (ALL communes, no 36 cap), Khmer Commune, Region-Dealer, NO Village, NO GPS!
     html = html.replace(
-        '<div class="text-[9px] text-slate-400 font-mono tabular-nums">${n.lat.toFixed(5)}, ${n.lon.toFixed(5)}</div>',
-        "",
+        """      const visibleRiskNotes = dashMapState.riskFilter === "ALL"
+        ? sortedNotes
+        : sortedNotes.filter(n => n.severity === dashMapState.riskFilter);
+
+      const riskHost = document.getElementById("dash-risk-notes-grid");
+      if (riskHost) {
+        if (!visibleRiskNotes.length) {
+          riskHost.innerHTML = `<div class="col-span-full py-6 text-center text-xs text-slate-400">No communes match this severity level.</div>`;
+        } else {
+          riskHost.innerHTML = visibleRiskNotes.slice(0, 36).map(n => {""",
+        """      const baseRiskNotes = _dashTopN !== "ALL"
+        ? sortedNotes.filter(n => n.status === "lose" && (n.severity === "EMERGENCY" || n.severity === "CRITICAL"))
+        : sortedNotes;
+      const visibleRiskNotes = dashMapState.riskFilter === "ALL"
+        ? baseRiskNotes
+        : baseRiskNotes.filter(n => n.severity === dashMapState.riskFilter);
+
+      const riskHost = document.getElementById("dash-risk-notes-grid");
+      if (riskHost) {
+        if (!visibleRiskNotes.length) {
+          riskHost.innerHTML = `<div class="col-span-full py-6 text-center text-xs text-slate-400">No Emergency (<5) or Critical (5–7) communes match this filter.</div>`;
+        } else {
+          const _gridList = _dashTopN !== "ALL" ? visibleRiskNotes : visibleRiskNotes.slice(0, 80);
+          riskHost.innerHTML = _gridList.map(n => {""",
     )
-    # Show ALL Emergency (<5) & Critical (5-7) communes in Risk Notes grid (no 36 cap when Top N losing filter is active!)
     html = html.replace(
-        "          riskHost.innerHTML = visibleRiskNotes.slice(0, 36).map((n, rIdx) => {",
-        "          const _gridList = _dashTopN !== \"ALL\" ? visibleRiskNotes : visibleRiskNotes.slice(0, 60);\n          riskHost.innerHTML = _gridList.map((n, rIdx) => {",
+        """                    <div class="text-xs font-extrabold text-slate-900 truncate">${n.commune} · ${n.villages[0] || "Phum 1"}</div>
+                    <div class="text-[10px] text-slate-500 truncate">${n.district} • ${n.province} (${n.dealer}) • ${n.count} Outlets</div>
+                    <div class="text-[9px] text-slate-400 font-mono tabular-nums">${n.lat.toFixed(5)}, ${n.lon.toFixed(5)}</div>""",
+        """                    <div class="text-xs font-extrabold text-slate-900 truncate">${n.communeKh || n.commune}</div>
+                    <div class="text-[10px] text-slate-500 truncate"><strong class="text-slate-700">${[n.region, n.dealer].filter(Boolean).join("-")}</strong> • ${PROV_KH_GLOBAL[n.province] || n.province} • ${n.district} • ${n.count} ${n.count === 1 ? "Outlet" : "Outlets"}</div>""",
     )
     # Include ALL Emergency (<5) & Critical (5-7) Commune Movement Risk Notes in Export PNG (bigger map + clean 4-col Khmer cards, NO Villages, NO Normal!)
     PNG_EXPORT_UPGRADE_JS = """    function downloadDashboardMapPNG() {
@@ -2080,11 +2100,16 @@ def build() -> None:
         ctx.textAlign = "left";
         ctx.fillText(`Commune Movement Risk Notes (${riskNotes.length} Communes)`, 28, secTop + 22);
 
-        // Legend pills on right
-        ctx.font = "700 12px Inter, system-ui, sans-serif";
-        ctx.fillStyle = "#dc2626";
+        // Legend pills on right (Crimson for <5 Emergency, Amber for 5–7 Critical)
+        ctx.font = "700 12.5px Inter, system-ui, sans-serif";
         ctx.textAlign = "right";
-        ctx.fillText(`● <5 Emergency (${emCnt})    ● 5–7 Critical (${crCnt})`, W - 28, secTop + 21);
+        const crLabel = `● 5–7 Critical (${crCnt})`;
+        const emLabel = `● <5 Emergency (${emCnt})`;
+        ctx.fillStyle = "#d97706";
+        ctx.fillText(crLabel, W - 28, secTop + 21);
+        const crW = ctx.measureText(crLabel).width;
+        ctx.fillStyle = "#dc2626";
+        ctx.fillText(emLabel, W - 28 - crW - 22, secTop + 21);
 
         const gridTop = secTop + 42;
         const cardW = (mapW - cardGap * (cols - 1)) / cols;
@@ -2164,7 +2189,7 @@ def build() -> None:
       if (typeof showToast === "function") showToast(`Exported PNG with ${riskNotes.length} Emergency/Critical communes!`, "success");
     }"""
     html = re.sub(
-        r"    function downloadDashboardMapPNG\(\) \{[\s\S]*?a\.click\(\);\s*\}",
+        r'    function downloadDashboardMapPNG\(\) \{[\s\S]*?Exported Clean High-Res Map PNG!", "success"\);\s*\}, "image/png"\);\s*\}',
         PNG_EXPORT_UPGRADE_JS,
         html,
         count=1,
@@ -2233,11 +2258,10 @@ def build() -> None:
         });""",
     )
     html = html.replace(
-        """        const _maxNotes = (_dashTopN !== "ALL" || dashMapState.riskFilter === "EMERGENCY" || dashMapState.riskFilter === "CRITICAL") ? 16 : 3;
-        const losingComms = renderedCommunes
+        """        const losingComms = renderedCommunes
           .filter(rc => rc.stats.status === "lose" && (rc.stats.severity === "EMERGENCY" || rc.stats.severity === "CRITICAL"))
           .sort((a, b) => a.stats.finalOwn - b.stats.finalOwn || (a.stats.severity === "EMERGENCY" ? -1 : 1) || b.stats.count - a.stats.count)
-          .slice(0, _maxNotes);""",
+          .slice(0, 3);""",
         """        const _maxNotes = (_dashTopN !== "ALL" || dashMapState.riskFilter === "EMERGENCY" || dashMapState.riskFilter === "CRITICAL") ? 16 : 3;
         const losingComms = renderedCommunes
           .filter(rc => rc.stats.status === "lose" && (rc.stats.severity === "EMERGENCY" || rc.stats.severity === "CRITICAL"))
