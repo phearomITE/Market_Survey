@@ -2175,17 +2175,15 @@ def build() -> None:
         .filter(n => n.status === "lose" && (n.severity === "EMERGENCY" || n.severity === "CRITICAL"))
         .sort((a, b) => rk[a.severity] - rk[b.severity] || a.finalOwn - b.finalOwn || b.count - a.count);
 
-      const W = 1800;
-      const headerH = 86;
-      const mapH = 920;
-      const cols = 3;
-      const cardGap = 18;
-      const miniMapH = 260;
-      const noteBodyH = 104;
-      const cardH = miniMapH + noteBodyH;
+      const W = 2400;
+      const headerH = 96;
+      const mapH = 1560;
+      const cols = 4;
+      const cardGap = 16;
+      const cardH = 116;
       const rowsCount = Math.ceil(riskNotes.length / cols);
-      const notesHdrH = riskNotes.length ? 56 : 0;
-      const notesGridH = riskNotes.length ? (rowsCount * cardH + Math.max(0, rowsCount - 1) * cardGap + 24) : 0;
+      const notesHdrH = riskNotes.length ? 62 : 0;
+      const notesGridH = riskNotes.length ? (rowsCount * cardH + Math.max(0, rowsCount - 1) * cardGap + 28) : 0;
       const H = headerH + mapH + 28 + notesHdrH + notesGridH + 24;
 
       const mapTop = headerH + 18;
@@ -2218,14 +2216,14 @@ def build() -> None:
         if (Number.isFinite(minLon) && typeof lonToWorldX === "function" && typeof latToWorldY === "function") {
           const cLon = (minLon + maxLon) / 2;
           const cLat = (minLat + maxLat) / 2;
-          const availW = mapW - 56;
-          const availH = mapH - 56;
+          const availW = mapW - 48;
+          const availH = mapH - 48;
           const wxSpan = Math.max(0.00018, Math.abs(lonToWorldX(maxLon, 0) - lonToWorldX(minLon, 0)));
           const wySpan = Math.max(0.00018, Math.abs(latToWorldY(minLat, 0) - latToWorldY(maxLat, 0)));
-          const zX = Math.log2((availW * 0.94) / wxSpan);
-          const zY = Math.log2((availH * 0.94) / wySpan);
-          const minZ = riskNotes.length <= 3 ? 10.8 : 8.4;
-          dashMapState.zoomLevel = Math.max(minZ, Math.min(13.8, Math.min(zX, zY)));
+          const zX = Math.log2((availW * 0.96) / wxSpan);
+          const zY = Math.log2((availH * 0.96) / wySpan);
+          const minZ = riskNotes.length <= 3 ? 11.2 : 9.0;
+          dashMapState.zoomLevel = Math.max(minZ, Math.min(14.0, Math.min(zX, zY)));
           dashMapState.centerLon = cLon;
           dashMapState.centerLat = cLat;
 
@@ -2326,21 +2324,8 @@ def build() -> None:
         ctx.fillStyle = "#dc2626";
         ctx.fillText(emLabel, W - 28 - crW - 22, secTop + 21);
 
-        const gridTop = secTop + 42;
+        const gridTop = secTop + 46;
         const cardW = (mapW - cardGap * (cols - 1)) / cols;
-        const curLayer = dashMapState.mapLayer || "satellite";
-
-        // Preload zoomed-in basemap tiles for ALL Emergency & Critical commune boundary mini-maps in parallel!
-        const allMiniPending = [];
-        const resolvedComms = riskNotes.map(n => {
-          const comms = typeof getDealerCommunes === "function" ? getDealerCommunes(n.dealer) : [];
-          const match = comms.find(c => c.key === n.key || c.commune === n.commune) || null;
-          if (match) allMiniPending.push(...preloadSingleCommuneTiles(match, Math.round(cardW), miniMapH, curLayer));
-          return match;
-        });
-        if (allMiniPending.length) {
-          await Promise.race([Promise.all(allMiniPending), new Promise(r => setTimeout(r, 2600))]);
-        }
 
         riskNotes.forEach((n, idx) => {
           const col = idx % cols;
@@ -2348,95 +2333,68 @@ def build() -> None:
           const x = 24 + col * (cardW + cardGap);
           const y = gridTop + row * (cardH + cardGap);
           const isEm = n.severity === "EMERGENCY";
-          const match = resolvedComms[idx];
 
-          // Outer card shell
           ctx.fillStyle = isEm ? "#fef2f2" : "#fffbeb";
           ctx.strokeStyle = isEm ? "#fecaca" : "#fde68a";
-          ctx.lineWidth = 1.6;
+          ctx.lineWidth = 1.8;
           ctx.beginPath();
           ctx.roundRect(x, y, cardW, cardH, 14);
           ctx.fill();
           ctx.stroke();
 
-          // Top BIG zoomed-in commune boundary mini-map
-          if (match) {
-            const mCv = document.createElement("canvas");
-            mCv.width = Math.round(cardW);
-            mCv.height = miniMapH;
-            const mc = mCv.getContext("2d");
-            renderSingleCommuneMiniMap(mc, mCv.width, mCv.height, match, n.dealer, n.severity, curLayer, false, null);
-            ctx.save();
-            ctx.beginPath();
-            ctx.roundRect(x, y, cardW, miniMapH, [14, 14, 0, 0]);
-            ctx.clip();
-            try {
-              ctx.drawImage(mCv, x, y, cardW, miniMapH);
-            } catch (_) {
-              renderSingleCommuneMiniMap(mc, mCv.width, mCv.height, match, n.dealer, n.severity, curLayer, true, null);
-              ctx.drawImage(mCv, x, y, cardW, miniMapH);
-            }
-            ctx.restore();
-            ctx.strokeStyle = "rgba(148,163,184,0.45)";
-            ctx.lineWidth = 1;
-            ctx.beginPath(); ctx.moveTo(x, y + miniMapH); ctx.lineTo(x + cardW, y + miniMapH); ctx.stroke();
-          }
-
-          const ny = y + miniMapH;
-
-          // Left accent bar on note section
+          // Left accent bar
           ctx.fillStyle = isEm ? "#dc2626" : "#d97706";
           ctx.beginPath();
-          ctx.roundRect(x, ny, 5, noteBodyH, [0, 0, 0, 14]);
+          ctx.roundRect(x, y, 6, cardH, [14, 0, 0, 14]);
           ctx.fill();
 
           // Title: #N Khmer Commune Name • Outlets + Badge
           const bTxt = isEm ? "EMERGENCY (<5)" : "CRITICAL (5–7)";
-          ctx.font = "800 10px Inter, system-ui, sans-serif";
-          const bw = ctx.measureText(bTxt).width + 14;
+          ctx.font = "800 11px Inter, system-ui, sans-serif";
+          const bw = ctx.measureText(bTxt).width + 16;
           ctx.fillStyle = isEm ? "#dc2626" : "#d97706";
           ctx.beginPath();
-          ctx.roundRect(x + cardW - bw - 12, ny + 10, bw, 20, 10);
+          ctx.roundRect(x + cardW - bw - 14, y + 12, bw, 22, 11);
           ctx.fill();
           ctx.fillStyle = "#ffffff";
           ctx.textAlign = "center";
-          ctx.fillText(bTxt, x + cardW - bw / 2 - 12, ny + 24);
+          ctx.fillText(bTxt, x + cardW - bw / 2 - 14, y + 27);
 
           ctx.textAlign = "left";
           ctx.fillStyle = "#0f172a";
-          ctx.font = "800 13.5px 'Kantumruy Pro', 'Noto Sans Khmer', Inter, system-ui, sans-serif";
+          ctx.font = "800 15px 'Kantumruy Pro', 'Noto Sans Khmer', Inter, system-ui, sans-serif";
           const outLbl = `${n.count} ${n.count === 1 ? "Outlet" : "Outlets"}`;
           const cTitle = `#${idx + 1} ${n.communeKh || n.commune} • ${outLbl}`;
-          const maxTitleW = cardW - bw - 34;
+          const maxTitleW = cardW - bw - 38;
           let drawTitle = cTitle;
           while (drawTitle.length > 8 && ctx.measureText(drawTitle).width > maxTitleW) drawTitle = drawTitle.slice(0, -2) + "…";
-          ctx.fillText(drawTitle, x + 16, ny + 25);
+          ctx.fillText(drawTitle, x + 18, y + 28);
 
           // Region-Dealer • Khmer Province • Khmer District
           ctx.textAlign = "left";
           ctx.fillStyle = "#475569";
-          ctx.font = "600 11.5px 'Kantumruy Pro', 'Noto Sans Khmer', Inter, system-ui, sans-serif";
+          ctx.font = "600 12.5px 'Kantumruy Pro', 'Noto Sans Khmer', Inter, system-ui, sans-serif";
           const rd = [n.region, n.dealer].filter(Boolean).join("-");
           const pKh = PROV_KH_GLOBAL[n.province] || n.province;
           const meta = `${rd ? rd + " • " : ""}${pKh} • ${n.district}`;
-          ctx.fillText(meta.length > 62 ? meta.slice(0, 61) + "…" : meta, x + 16, ny + 47);
+          ctx.fillText(meta.length > 58 ? meta.slice(0, 57) + "…" : meta, x + 18, y + 54);
 
           // Product Movement line
           const pl = (n.prodLines && n.prodLines[0]) || null;
           if (pl) {
             ctx.strokeStyle = "rgba(148,163,184,0.35)";
             ctx.lineWidth = 1;
-            ctx.beginPath(); ctx.moveTo(x + 16, ny + 59); ctx.lineTo(x + cardW - 16, ny + 59); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(x + 18, y + 68); ctx.lineTo(x + cardW - 18, y + 68); ctx.stroke();
 
             ctx.textAlign = "left";
             ctx.fillStyle = "#1e293b";
-            ctx.font = "700 12.5px Inter, system-ui, sans-serif";
-            ctx.fillText(`${pl.cmfb} vs ${pl.comp}`.slice(0, 38), x + 16, ny + 82);
+            ctx.font = "700 14px Inter, system-ui, sans-serif";
+            ctx.fillText(`${pl.cmfb} vs ${pl.comp}`.slice(0, 36), x + 18, y + 94);
 
             ctx.textAlign = "right";
             ctx.fillStyle = isEm ? "#dc2626" : "#d97706";
-            ctx.font = "900 15px Inter, system-ui, sans-serif";
-            ctx.fillText(`${pl.own} : ${pl.compScore}`, x + cardW - 16, ny + 83);
+            ctx.font = "900 17px Inter, system-ui, sans-serif";
+            ctx.fillText(`${pl.own} : ${pl.compScore}`, x + cardW - 18, y + 95);
           }
         });
       }
@@ -2474,15 +2432,10 @@ def build() -> None:
 
       window._dashLatestSnapshot =""",
     )
+    # Keep Commune Movement Risk Notes cards clean & compact (no mini-maps inside Risk Notes cards; click card to zoom main map BIG!)
     html = html.replace(
         '<div class="rounded-xl p-3 border ${sevStyle.border} shadow-2xs space-y-1.5">',
-        '<div onclick="zoomToRiskCommune(\'${n.key}\', \'${n.dealer}\')" title="Click to zoom main map to this commune" class="rounded-xl overflow-hidden border ${sevStyle.border} shadow-xs cursor-pointer hover:ring-2 hover:ring-emerald-500/60 transition-all flex flex-col">${(n.status === "lose" && (n.severity === "EMERGENCY" || n.severity === "CRITICAL")) ? `<canvas class="risk-mini-map w-full block border-b border-slate-200/80" width="540" height="270" data-key="${n.key}" data-dealer="${n.dealer}" data-sev="${n.severity}" style="height:215px;"></canvas>` : ""}<div class="p-3 space-y-1.5">',
-    )
-    html = html.replace(
-        """                <div class="space-y-1 pt-0.5">${pRows}</div>
-              </div>`;""",
-        """                <div class="space-y-1 pt-0.5">${pRows}</div>
-              </div></div>`;""",
+        '<div onclick="zoomToRiskCommune(\'${n.key}\', \'${n.dealer}\')" title="Click to zoom main map to this commune" class="rounded-xl p-3 border ${sevStyle.border} shadow-2xs space-y-1.5 cursor-pointer hover:ring-2 hover:ring-emerald-500/60 transition-all">',
     )
     html = html.replace(
         "      dashMapState.mapLayer = layer;",
