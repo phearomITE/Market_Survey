@@ -2410,6 +2410,40 @@ def build() -> None:
             ctx.fillText(scoreText, lx, ly);
           }""",
     )
+    # Replace confusing "សរុបរួម" hint under Outlet Name (issues & actions written in ANY outlet now auto-aggregate cleanly into Generate Report!)
+    html = html.replace(
+        "ឈ្មោះតូបធម្មតា។ សម្រាប់សរុបចុងក្រោយ អាចសរសេរ សរុបរួម, បូកសរុបរួម, សរុបចុងក្រោយ ឬបន្ថែមឈ្មោះ/លេខជាមួយបាន។",
+        "ឈ្មោះតូប ឬហាង។ បញ្ហាទីផ្សារ និងបញ្ហាត្រូវដោះស្រាយ ដែលសរសេរក្នុងតូបនីមួយៗ នឹងត្រូវបូកសរុបចូលរបាយការណ៍ដោយស្វ័យប្រវត្តិ។",
+    )
+    # Deduplicate បញ្ហាទីផ្សារ & បញ្ហាត្រូវដោះស្រាយ across summary + all regular outlet submissions in Generate Report
+    html = html.replace(
+        """      const rawIssues = [];
+      const rawSugg = [];
+      const ordered = [...summaryRows, ...normal];
+      ordered.forEach(s => {
+        splitLines(s.key_issues_detail).forEach(l => rawIssues.push(l));
+        splitLines(s.initiative_idea_suggestion).forEach(l => rawSugg.push(l));
+      });
+      const issues = rawIssues;
+      const suggestions = rawSugg;""",
+        """      const rawIssues = [];
+      const rawSugg = [];
+      const seenIss = new Set();
+      const seenSug = new Set();
+      const ordered = [...summaryRows, ...normal];
+      ordered.forEach(s => {
+        splitLines(s.key_issues_detail).forEach(l => {
+          const k = l.toLowerCase();
+          if (!seenIss.has(k)) { seenIss.add(k); rawIssues.push(l); }
+        });
+        splitLines(s.initiative_idea_suggestion).forEach(l => {
+          const k = l.toLowerCase();
+          if (!seenSug.has(k)) { seenSug.add(k); rawSugg.push(l); }
+        });
+      });
+      const issues = rawIssues;
+      const suggestions = rawSugg;""",
+    )
     # Remove on-map callout notes, arrows, and Top 3 Notes checkbox (keep clean Commune Movement Risk Notes grid below map & in PNG!)
     html = html.replace(
         'const showCallouts = document.getElementById("dash-opt-callouts")?.checked ?? true;',

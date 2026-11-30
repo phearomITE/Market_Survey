@@ -568,7 +568,7 @@
                   placeholder="បញ្ចូលឈ្មោះតូប / Enter outlet name..."
                   class="tma-input w-full rounded-xl px-3 py-2.5 text-xs font-medium" />
                 <p class="text-[10px] mt-1 leading-relaxed" style="color: var(--tma-subtle);">
-                  ឈ្មោះតូបធម្មតា។ សម្រាប់សរុបចុងក្រោយ អាចសរសេរ សរុបរួម, បូកសរុបរួម, សរុបចុងក្រោយ ឬបន្ថែមឈ្មោះ/លេខជាមួយបាន។
+                  ឈ្មោះតូប ឬហាង។ បញ្ហាទីផ្សារ និងបញ្ហាត្រូវដោះស្រាយ ដែលសរសេរក្នុងតូបនីមួយៗ នឹងត្រូវបូកសរុបចូលរបាយការណ៍ដោយស្វ័យប្រវត្តិ។
                 </p>
               </div>
             </div>
@@ -2914,10 +2914,18 @@
       const splitLines = txt => String(txt || "").split(/\r?\n/).map(s => s.trim()).filter(Boolean);
       const rawIssues = [];
       const rawSugg = [];
+      const seenIss = new Set();
+      const seenSug = new Set();
       const ordered = [...summaryRows, ...normal];
       ordered.forEach(s => {
-        splitLines(s.key_issues_detail).forEach(l => rawIssues.push(l));
-        splitLines(s.initiative_idea_suggestion).forEach(l => rawSugg.push(l));
+        splitLines(s.key_issues_detail).forEach(l => {
+          const k = l.toLowerCase();
+          if (!seenIss.has(k)) { seenIss.add(k); rawIssues.push(l); }
+        });
+        splitLines(s.initiative_idea_suggestion).forEach(l => {
+          const k = l.toLowerCase();
+          if (!seenSug.has(k)) { seenSug.add(k); rawSugg.push(l); }
+        });
       });
       const issues = rawIssues;
       const suggestions = rawSugg;
