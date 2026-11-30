@@ -1933,8 +1933,12 @@ def build() -> None:
     )
     # Ensure region + communeKh are stored on every commStatsMap entry so Generate Report & Map Dashboard show R2-TAK2 etc.!
     html = html.replace(
-        "            commune: o.commune, district: o.district, province: o.province,",
-        "            region: o.region, commune: o.commune, communeKh: (typeof getCommuneKhName === 'function' ? getCommuneKhName(o.dealer, o.commune) : o.commune), district: o.district, province: o.province,",
+        "key, dealer: o.dealer, commune: o.commune, district: o.district,",
+        "key, region: o.region, dealer: o.dealer, commune: o.commune, communeKh: (typeof getCommuneKhName === 'function' ? getCommuneKhName(o.dealer, o.commune) : o.commune), district: o.district,",
+    )
+    html = html.replace(
+        "          dealer: g.dealer, commune: g.commune, district: g.district, province: g.province,",
+        "          region: g.region, dealer: g.dealer, commune: g.commune, communeKh: g.communeKh || g.commune, district: g.district, province: g.province,",
     )
     html = html.replace(
         "          riskHost.innerHTML = visibleRiskNotes.slice(0, 36).map(n => {",

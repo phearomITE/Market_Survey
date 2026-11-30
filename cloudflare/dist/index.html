@@ -6388,7 +6388,7 @@
         const key = o.communeKey || `${o.dealer}::${o.commune}`;
         if (!byComm.has(key)) {
           byComm.set(key, {
-            key, dealer: o.dealer, commune: o.commune, district: o.district,
+            key, region: o.region, dealer: o.dealer, commune: o.commune, communeKh: (typeof getCommuneKhName === 'function' ? getCommuneKhName(o.dealer, o.commune) : o.commune), district: o.district,
             province: o.province, villages: new Set(), outlets: []
           });
         }
