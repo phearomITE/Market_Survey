@@ -2565,7 +2565,12 @@ def build() -> None:
         'const norm = String(name || "").replace(/\\s+/g, "");',
         'const norm = String(name || "").replace(/\\s+/g, "").toLowerCase();',
     )
-    # Deduplicate បញ្ហាទីផ្សារ & បញ្ហាត្រូវដោះស្រាយ across summary + all regular outlet submissions in Generate Report
+    # Fix case-insensitive "synced" badge check in Submission History so updated/synced drafts immediately show Synced!
+    html = html.replace(
+        'item._status === "synced"',
+        'String(item._status || "").toLowerCase() === "synced"',
+    )
+    # Prioritize បូកសរុបរួម / សរុបរួម summary rows for បញ្ហាទីផ្សារ & បញ្ហាត្រូវដោះស្រាយ in Generate Report (fall back to outlets only if no summary row has notes!)
     html = html.replace(
         """      const rawIssues = [];
       const rawSugg = [];
@@ -2576,28 +2581,25 @@ def build() -> None:
       });
       const issues = rawIssues;
       const suggestions = rawSugg;""",
-        """      const rawIssues = [];
-      const rawSugg = [];
-      const seenIss = new Set();
-      const seenSug = new Set();
-      const ordered = [...summaryRows, ...normal];
-      ordered.forEach(s => {
-        splitLines(s.key_issues_detail).forEach(l => {
-          const k = l.toLowerCase();
-          if (!seenIss.has(k)) { seenIss.add(k); rawIssues.push(l); }
+        """      const _collectUnique = (rows, field) => {
+        const out = [], seen = new Set();
+        rows.forEach(s => {
+          splitLines(s[field]).forEach(l => {
+            const k = l.toLowerCase();
+            if (!seen.has(k)) { seen.add(k); out.push(l); }
+          });
         });
-        splitLines(s.initiative_idea_suggestion).forEach(l => {
-          const k = l.toLowerCase();
-          if (!seenSug.has(k)) { seenSug.add(k); rawSugg.push(l); }
-        });
-      });
-      const issues = rawIssues;
-      const suggestions = rawSugg;""",
+        return out;
+      };
+      const sumIssues = _collectUnique(summaryRows, "key_issues_detail");
+      const sumSugg = _collectUnique(summaryRows, "initiative_idea_suggestion");
+      const issues = sumIssues.length ? sumIssues : _collectUnique(normal, "key_issues_detail");
+      const suggestions = sumSugg.length ? sumSugg : _collectUnique(normal, "initiative_idea_suggestion");""",
     )
-    # Remove on-map callout notes, arrows, Points checkbox, and Top 3 Notes checkbox (keep clean Commune Movement Risk Notes grid below map & in PNG!)
+    # Show sleek compact callout notes with short arrows near each Emergency (<5) & Critical (5-7) commune boundary!
     html = html.replace(
         'const showCallouts = document.getElementById("dash-opt-callouts")?.checked ?? true;',
-        'const showCallouts = false;',
+        'const showCallouts = true;',
     )
     html = html.replace(
         'const showPoints = document.getElementById("dash-opt-points")?.checked ?? true;',
@@ -2709,39 +2711,36 @@ def build() -> None:
           .filter(rc => rc.stats.status === "lose" && (rc.stats.severity === "EMERGENCY" || rc.stats.severity === "CRITICAL"))
           .sort((a, b) => a.stats.finalOwn - b.stats.finalOwn || (a.stats.severity === "EMERGENCY" ? -1 : 1) || b.stats.count - a.stats.count)
           .slice(0, 3);""",
-        """        const _maxNotes = (_dashTopN !== "ALL" || dashMapState.riskFilter === "EMERGENCY" || dashMapState.riskFilter === "CRITICAL") ? 16 : 3;
+        """        const _maxNotes = (_dashTopN !== "ALL" || dashMapState.riskFilter === "EMERGENCY" || dashMapState.riskFilter === "CRITICAL") ? 24 : 3;
         const losingComms = renderedCommunes
           .filter(rc => rc.stats.status === "lose" && (rc.stats.severity === "EMERGENCY" || rc.stats.severity === "CRITICAL"))
           .sort((a, b) => a.stats.finalOwn - b.stats.finalOwn || (a.stats.severity === "EMERGENCY" ? -1 : 1) || b.stats.count - a.stats.count)
           .slice(0, _maxNotes);""",
     )
-    # Sleek compact callout cards on Map Dashboard: NO "LOSE" word, NO Villages, NO GPS — clean Khmer Commune • Outlets on title line + Region-Dealer + Movement inside card!
+    # Sleek compact callout cards placed NEAR each commune boundary with SHORT small arrows!
     html = html.replace(
         "          const cardW = 282;",
-        "          const cardW = items.length > 3 ? 268 : 284;",
+        "          const cardW = items.length > 3 ? 228 : 254;",
     )
-    # Fix left-side callout arrows so they stop cleanly at the RIGHT edge of left-side cards (facing the map, just like right-side cards!)
+    # Connect short sleek arrow from commune boundary center to the CLOSEST edge of its nearby compact note card!
     html = html.replace(
-        "            const targetX = cardX - 4;",
-        "            const targetX = (cardX + cardW / 2 < sx) ? (cardX + cardW + 4) : (cardX - 4);",
+        """            const targetX = cardX - 4;
+            const targetY = Math.max(cardY + 18, Math.min(cardY + cardH - 18, sy));
+            const dx = targetX - sx;
+            const dy = targetY - sy;
+            const ang = Math.atan2(dy, dx);
+            const headLen = 19;
+            const headWidth = 0.46;""",
+        """            const targetX = Math.max(cardX, Math.min(cardX + cardW, sx));
+            const targetY = Math.max(cardY, Math.min(cardY + cardH, sy));
+            const dx = targetX - sx;
+            const dy = targetY - sy;
+            const ang = Math.atan2(dy, dx);
+            const headLen = 10;
+            const headWidth = 0.44;""",
     )
-    # Put Outlet count on the SAME line as Khmer Commune name in Map Dashboard callout cards
-    html = html.replace(
-        """            const cKh = (rc.comm && rc.comm.communeKh) ? rc.comm.communeKh : rc.comm.commune;
-            const cName = cKh.length > 22 ? cKh.slice(0, 21) + "…" : cKh;
-            ctx.fillText(cName, cardX + 14, cardY + 23);""",
-        """            const cKh = (rc.comm && rc.comm.communeKh) ? rc.comm.communeKh : rc.comm.commune;
-            const _outTag = ` • ${s.count} ${s.count === 1 ? "Outlet" : "Outlets"}`;
-            let cName = cKh + _outTag;
-            ctx.font = "800 11px 'Kantumruy Pro', 'Noto Sans Khmer', Inter, system-ui, sans-serif";
-            const _maxTitW = cardW - 102;
-            while (cName.length > 8 && ctx.measureText(cName).width > _maxTitW) {
-              const trimKh = Math.max(4, cName.length - _outTag.length - 2);
-              cName = cKh.slice(0, trimKh) + "…" + _outTag;
-              if (trimKh <= 4) break;
-            }
-            ctx.fillText(cName, cardX + 14, cardY + 23);""",
-    )
+    html = html.replace("ctx.lineWidth = 7.5;", "ctx.lineWidth = 4.0;")
+    html = html.replace("ctx.lineWidth = 4.6;", "ctx.lineWidth = 2.2;")
     html = html.replace(
         """            const prods = s.prodLines.slice(0, 3);
             const cardH = 104 + prods.length * 18;
@@ -2750,17 +2749,39 @@ def build() -> None:
             let cardX = Math.min(W - cardW - 58, Math.max(localMaxX + 64, sx + 88));
             let cardY = Math.max(74, Math.min(H - cardH - 36, sy - cardH / 2 - 20));""",
         """            const _many = items.length > 3;
-            const prods = s.prodLines.slice(0, _many ? 1 : 2);
-            const cardH = 54 + prods.length * 18;
-            const _colIdx = (_many && items.length > 6) ? (placedBoxes.length % 2) : 0;
-            const _rowIdx = (_many && items.length > 6) ? Math.floor(placedBoxes.length / 2) : placedBoxes.length;
-
-            let cardX = _many
-              ? (_colIdx === 0 ? (W - cardW - 14) : 14)
-              : Math.min(W - cardW - 24, Math.max(localMaxX + 54, sx + 78));
-            let cardY = _many
-              ? (64 + _rowIdx * (cardH + 7))
-              : Math.max(68, Math.min(H - cardH - 28, sy - cardH / 2 - 16));""",
+            const prods = s.prodLines.slice(0, 1);
+            const cardH = 66;
+            const allPts = items.map(it => proj(it.comm.label[0], it.comm.label[1]));
+            const padM = 12;
+            const overlapsBox = (x, y) => placedBoxes.some(pb =>
+              x < pb.x + pb.w + 8 && x + cardW + 8 > pb.x && y < pb.y + pb.h + 8 && y + cardH + 8 > pb.y
+            );
+            const coversPt = (x, y) => allPts.some(([px, py]) =>
+              px > x - 14 && px < x + cardW + 14 && py > y - 14 && py < y + cardH + 14
+            );
+            let cardX = Math.max(padM, Math.min(W - cardW - padM, sx + 34));
+            let cardY = Math.max(padM + 44, Math.min(H - cardH - padM, sy - cardH / 2));
+            const rings = [32, 68, 112, 168, 232, 310, 400];
+            const dirs = [
+              [1, 0], [-1, 0], [0, -1], [0, 1],
+              [1, -0.6], [-1, -0.6], [1, 0.6], [-1, 0.6],
+              [0.6, -1], [-0.6, -1], [0.6, 1], [-0.6, 1]
+            ];
+            let bestPos = null, bestScore = Infinity;
+            for (const rad of rings) {
+              for (const [ux, uy] of dirs) {
+                const cx = sx + ux * (rad + (ux !== 0 ? cardW / 2 : 0)) - cardW / 2;
+                const cy = sy + uy * (rad + (uy !== 0 ? cardH / 2 : 0)) - cardH / 2;
+                const rx = Math.max(padM, Math.min(W - cardW - padM, cx));
+                const ry = Math.max(padM + 40, Math.min(H - cardH - padM, cy));
+                if (overlapsBox(rx, ry)) continue;
+                const pen = coversPt(rx, ry) ? 9000 : 0;
+                const dist = Math.hypot((rx + cardW / 2) - sx, (ry + cardH / 2) - sy) + pen;
+                if (dist < bestScore) { bestScore = dist; bestPos = [rx, ry]; }
+              }
+              if (bestPos && bestScore < 4000) break;
+            }
+            if (bestPos) { cardX = bestPos[0]; cardY = bestPos[1]; }""",
     )
     html = html.replace("LOSE • ", "")
     html = re.sub(r'<div class="font-mono text-\[9px\] text-slate-400">GPS: [^<]+</div>', "", html)
@@ -3264,7 +3285,7 @@ def build() -> None:
             const found = cur.find(x => x._id === payload._id);
             if (found) {
               found._synced = true;
-              found._status = "Synced";
+              found._status = "synced";
               saveHistory(cur);
               if (activeTab === "history") renderHistory();
             }

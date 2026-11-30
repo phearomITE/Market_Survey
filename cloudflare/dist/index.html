@@ -2228,7 +2228,7 @@
             const found = cur.find(x => x._id === payload._id);
             if (found) {
               found._synced = true;
-              found._status = "Synced";
+              found._status = "synced";
               saveHistory(cur);
               if (activeTab === "history") renderHistory();
             }
@@ -2408,12 +2408,12 @@
       }
 
       list.innerHTML = items.map((item, idx) => {
-        const badgeStyle = item._status === "synced"
+        const badgeStyle = String(item._status || "").toLowerCase() === "synced"
           ? "background-color: var(--tma-accent-soft); border-color: var(--tma-accent-border); color: var(--tma-accent);"
           : item._status === "queued_offline"
             ? "background-color: var(--tma-warn-soft); border-color: var(--tma-warn-border); color: var(--tma-warn-text);"
             : "background-color: var(--tma-input); border-color: var(--tma-border); color: var(--tma-muted);";
-        const badgeText = item._status === "synced" ? "Synced" : item._status === "queued_offline" ? "Queued Offline" : "Draft";
+        const badgeText = String(item._status || "").toLowerCase() === "synced" ? "Synced" : item._status === "queued_offline" ? "Queued Offline" : "Draft";
         const checkedCount = Object.keys(item).filter(k => k.includes("_status_")).length;
 
         return `
@@ -2928,23 +2928,20 @@
 
       // Extract Khmer Issues & Suggestions (prioritizing summary submissions, else outlet submissions)
       const splitLines = txt => String(txt || "").split(/\r?\n/).map(s => s.trim()).filter(Boolean);
-      const rawIssues = [];
-      const rawSugg = [];
-      const seenIss = new Set();
-      const seenSug = new Set();
-      const ordered = [...summaryRows, ...normal];
-      ordered.forEach(s => {
-        splitLines(s.key_issues_detail).forEach(l => {
-          const k = l.toLowerCase();
-          if (!seenIss.has(k)) { seenIss.add(k); rawIssues.push(l); }
+      const _collectUnique = (rows, field) => {
+        const out = [], seen = new Set();
+        rows.forEach(s => {
+          splitLines(s[field]).forEach(l => {
+            const k = l.toLowerCase();
+            if (!seen.has(k)) { seen.add(k); out.push(l); }
+          });
         });
-        splitLines(s.initiative_idea_suggestion).forEach(l => {
-          const k = l.toLowerCase();
-          if (!seenSug.has(k)) { seenSug.add(k); rawSugg.push(l); }
-        });
-      });
-      const issues = rawIssues;
-      const suggestions = rawSugg;
+        return out;
+      };
+      const sumIssues = _collectUnique(summaryRows, "key_issues_detail");
+      const sumSugg = _collectUnique(summaryRows, "initiative_idea_suggestion");
+      const issues = sumIssues.length ? sumIssues : _collectUnique(normal, "key_issues_detail");
+      const suggestions = sumSugg.length ? sumSugg : _collectUnique(normal, "initiative_idea_suggestion");
 
       // Alternating week logic matching Excel B4 formula: MOD(INT((B4 - 2026-11-07)/7), 2) == 0
       const baseMs = Date.UTC(2026, 10, 7);
@@ -7274,9 +7271,9 @@
       }
 
       // 6. Top 3 Worst Losing (Emergency) Commune Callout Notes — Placed Close in Open Space with Short Bold Straight Arrows!
-      const showCallouts = false;
+      const showCallouts = true;
       if (showCallouts && renderedCommunes.length > 0) {
-        const _maxNotes = (_dashTopN !== "ALL" || dashMapState.riskFilter === "EMERGENCY" || dashMapState.riskFilter === "CRITICAL") ? 16 : 3;
+        const _maxNotes = (_dashTopN !== "ALL" || dashMapState.riskFilter === "EMERGENCY" || dashMapState.riskFilter === "CRITICAL") ? 24 : 3;
         const losingComms = renderedCommunes
           .filter(rc => rc.stats.status === "lose" && (rc.stats.severity === "EMERGENCY" || rc.stats.severity === "CRITICAL"))
           .sort((a, b) => a.stats.finalOwn - b.stats.finalOwn || (a.stats.severity === "EMERGENCY" ? -1 : 1) || b.stats.count - a.stats.count)
@@ -7305,23 +7302,45 @@
             return { rc, sx, sy, localMaxX };
           }).sort((a, b) => a.sy - b.sy);
 
-          const cardW = items.length > 3 ? 268 : 284;
+          const cardW = items.length > 3 ? 228 : 254;
           const placedBoxes = [];
 
           items.forEach(({ rc, sx, sy, localMaxX }) => {
             const s = rc.stats;
             const _many = items.length > 3;
-            const prods = s.prodLines.slice(0, _many ? 1 : 2);
-            const cardH = 54 + prods.length * 18;
-            const _colIdx = (_many && items.length > 6) ? (placedBoxes.length % 2) : 0;
-            const _rowIdx = (_many && items.length > 6) ? Math.floor(placedBoxes.length / 2) : placedBoxes.length;
-
-            let cardX = _many
-              ? (_colIdx === 0 ? (W - cardW - 14) : 14)
-              : Math.min(W - cardW - 24, Math.max(localMaxX + 54, sx + 78));
-            let cardY = _many
-              ? (64 + _rowIdx * (cardH + 7))
-              : Math.max(68, Math.min(H - cardH - 28, sy - cardH / 2 - 16));
+            const prods = s.prodLines.slice(0, 1);
+            const cardH = 66;
+            const allPts = items.map(it => proj(it.comm.label[0], it.comm.label[1]));
+            const padM = 12;
+            const overlapsBox = (x, y) => placedBoxes.some(pb =>
+              x < pb.x + pb.w + 8 && x + cardW + 8 > pb.x && y < pb.y + pb.h + 8 && y + cardH + 8 > pb.y
+            );
+            const coversPt = (x, y) => allPts.some(([px, py]) =>
+              px > x - 14 && px < x + cardW + 14 && py > y - 14 && py < y + cardH + 14
+            );
+            let cardX = Math.max(padM, Math.min(W - cardW - padM, sx + 34));
+            let cardY = Math.max(padM + 44, Math.min(H - cardH - padM, sy - cardH / 2));
+            const rings = [32, 68, 112, 168, 232, 310, 400];
+            const dirs = [
+              [1, 0], [-1, 0], [0, -1], [0, 1],
+              [1, -0.6], [-1, -0.6], [1, 0.6], [-1, 0.6],
+              [0.6, -1], [-0.6, -1], [0.6, 1], [-0.6, 1]
+            ];
+            let bestPos = null, bestScore = Infinity;
+            for (const rad of rings) {
+              for (const [ux, uy] of dirs) {
+                const cx = sx + ux * (rad + (ux !== 0 ? cardW / 2 : 0)) - cardW / 2;
+                const cy = sy + uy * (rad + (uy !== 0 ? cardH / 2 : 0)) - cardH / 2;
+                const rx = Math.max(padM, Math.min(W - cardW - padM, cx));
+                const ry = Math.max(padM + 40, Math.min(H - cardH - padM, cy));
+                if (overlapsBox(rx, ry)) continue;
+                const pen = coversPt(rx, ry) ? 9000 : 0;
+                const dist = Math.hypot((rx + cardW / 2) - sx, (ry + cardH / 2) - sy) + pen;
+                if (dist < bestScore) { bestScore = dist; bestPos = [rx, ry]; }
+              }
+              if (bestPos && bestScore < 4000) break;
+            }
+            if (bestPos) { cardX = bestPos[0]; cardY = bestPos[1]; }
 
             // Avoid vertical overlap with any previously placed card
             for (const pb of placedBoxes) {
@@ -7340,13 +7359,13 @@
             const accent = isEm ? "#dc2626" : "#d97706";
 
             // Connect to the closest edge point on the card (left edge or bottom edge) with a SHORT, BOLD, STRAIGHT ARROW!
-            const targetX = (cardX + cardW / 2 < sx) ? (cardX + cardW + 4) : (cardX - 4);
-            const targetY = Math.max(cardY + 18, Math.min(cardY + cardH - 18, sy));
+            const targetX = Math.max(cardX, Math.min(cardX + cardW, sx));
+            const targetY = Math.max(cardY, Math.min(cardY + cardH, sy));
             const dx = targetX - sx;
             const dy = targetY - sy;
             const ang = Math.atan2(dy, dx);
-            const headLen = 19;
-            const headWidth = 0.46;
+            const headLen = 10;
+            const headWidth = 0.44;
             const shaftEndX = targetX - (headLen - 3) * Math.cos(ang);
             const shaftEndY = targetY - (headLen - 3) * Math.sin(ang);
 
@@ -7354,7 +7373,7 @@
             // Subtle white halo behind arrow for maximum clarity over street tiles
             ctx.lineCap = "round";
             ctx.strokeStyle = "rgba(255, 255, 255, 0.90)";
-            ctx.lineWidth = 7.5;
+            ctx.lineWidth = 4.0;
             ctx.beginPath();
             ctx.moveTo(sx, sy);
             ctx.lineTo(shaftEndX, shaftEndY);
@@ -7362,7 +7381,7 @@
 
             // Bold straight red/amber arrow shaft (matching user's reference arrow!)
             ctx.strokeStyle = accent;
-            ctx.lineWidth = 4.6;
+            ctx.lineWidth = 2.2;
             ctx.beginPath();
             ctx.moveTo(sx, sy);
             ctx.lineTo(shaftEndX, shaftEndY);
