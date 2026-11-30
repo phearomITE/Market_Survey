@@ -1937,8 +1937,8 @@ def build() -> None:
         "key, region: o.region, dealer: o.dealer, commune: o.commune, communeKh: (typeof getCommuneKhName === 'function' ? getCommuneKhName(o.dealer, o.commune) : o.commune), district: o.district,",
     )
     html = html.replace(
-        "          dealer: g.dealer, commune: g.commune, district: g.district, province: g.province,",
-        "          region: g.region, dealer: g.dealer, commune: g.commune, communeKh: g.communeKh || g.commune, district: g.district, province: g.province,",
+        "key, dealer: g.dealer, commune: g.commune, district: g.district, province: g.province,",
+        "key, region: g.region, dealer: g.dealer, commune: g.commune, communeKh: g.communeKh || g.commune, district: g.district, province: g.province,",
     )
     html = html.replace(
         "          riskHost.innerHTML = visibleRiskNotes.slice(0, 36).map(n => {",
