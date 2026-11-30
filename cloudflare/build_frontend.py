@@ -2337,33 +2337,7 @@ def build() -> None:
           ctx.strokeText(scoreText, lx, ly);
           ctx.fillStyle = stats.status === "win" ? "#064e3b" : "#7f1d1d";
           ctx.fillText(scoreText, lx, ly);""",
-        """        // 1. Draw BIG, vivid Crimson/Amber highlight halos on Emergency (<5) & Critical (5-7) communes so even small urban communes pop clearly!
-        renderedCommunes.forEach(({ comm, stats }) => {
-          const isRisk = stats.status === "lose" && (stats.severity === "EMERGENCY" || stats.severity === "CRITICAL");
-          if (!isRisk) return;
-          const [lx, ly] = proj(comm.label[0], comm.label[1]);
-          if (lx < 16 || lx > W - 16 || ly < 16 || ly > H - 16) return;
-          const [bx0, by1] = proj(comm.bbox[0], comm.bbox[1]);
-          const [bx1, by0] = proj(comm.bbox[2], comm.bbox[3]);
-          const polyMin = Math.min(Math.abs(bx1 - bx0), Math.abs(by1 - by0));
-          const isEm = stats.severity === "EMERGENCY";
-          const outerR = polyMin < 36 ? (isEm ? 25 : 22) : (isEm ? 18 : 16);
-          const innerR = polyMin < 36 ? (isEm ? 14 : 12.5) : (isEm ? 10 : 9);
-          ctx.save();
-          // Outer soft color aura
-          const grad = ctx.createRadialGradient(lx, ly, innerR * 0.4, lx, ly, outerR);
-          grad.addColorStop(0, isEm ? "rgba(220, 38, 38, 0.62)" : "rgba(245, 158, 11, 0.60)");
-          grad.addColorStop(1, isEm ? "rgba(220, 38, 38, 0.04)" : "rgba(245, 158, 11, 0.04)");
-          ctx.fillStyle = grad;
-          ctx.beginPath(); ctx.arc(lx, ly, outerR, 0, Math.PI * 2); ctx.fill();
-          // Crisp white-bordered solid color point
-          ctx.fillStyle = isEm ? "#dc2626" : "#f59e0b";
-          ctx.strokeStyle = "#ffffff";
-          ctx.lineWidth = 2.4;
-          ctx.beginPath(); ctx.arc(lx, ly, innerR, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-          ctx.restore();
-        });
-
+        """        // Clean pure commune choropleth polygons (no circular center points, no movement numbers on map)
         const placedLabels = [];
         renderedCommunes.forEach(({ comm, stats }) => {
           const [lx, ly] = proj(comm.label[0], comm.label[1]);
@@ -2444,10 +2418,20 @@ def build() -> None:
       const issues = rawIssues;
       const suggestions = rawSugg;""",
     )
-    # Remove on-map callout notes, arrows, and Top 3 Notes checkbox (keep clean Commune Movement Risk Notes grid below map & in PNG!)
+    # Remove on-map callout notes, arrows, Points checkbox, and Top 3 Notes checkbox (keep clean Commune Movement Risk Notes grid below map & in PNG!)
     html = html.replace(
         'const showCallouts = document.getElementById("dash-opt-callouts")?.checked ?? true;',
         'const showCallouts = false;',
+    )
+    html = html.replace(
+        'const showPoints = document.getElementById("dash-opt-points")?.checked ?? true;',
+        'const showPoints = false;',
+    )
+    html = re.sub(
+        r'<label[^>]*>\s*<input type="checkbox" id="dash-opt-points"[\s\S]*?</label>',
+        "",
+        html,
+        count=1,
     )
     html = re.sub(
         r'<label[^>]*>\s*<input type="checkbox" id="dash-opt-callouts"[\s\S]*?</label>',
