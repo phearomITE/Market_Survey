@@ -7591,21 +7591,18 @@
       ctx.fillStyle = "#f8fafc";
       ctx.fillRect(0, 0, W, H);
 
-      // 1. Executive Header Banner
+      // 1. Clean Executive Header Banner (Title centered vertically, no verbose subtitle line)
       ctx.fillStyle = "#006837";
       ctx.fillRect(0, 0, W, headerH);
       ctx.fillStyle = "#ffffff";
-      ctx.font = "800 24px Inter, system-ui, sans-serif";
+      ctx.font = "800 28px Inter, system-ui, sans-serif";
       ctx.textAlign = "left";
-      ctx.fillText("CMFB Commune Choropleth Win / Lose Map", 32, 39);
-      ctx.fillStyle = "rgba(255,255,255,0.9)";
-      ctx.font = "600 13.5px Inter, system-ui, sans-serif";
-      ctx.fillText(document.getElementById("dash-active-context")?.textContent || "Commune Choropleth Map", 32, 65);
+      ctx.fillText("CMFB Commune Choropleth Win / Lose Map", 32, 58);
       ctx.textAlign = "right";
-      ctx.font = "700 15px Inter, system-ui, sans-serif";
+      ctx.font = "700 17px Inter, system-ui, sans-serif";
       const emCnt = riskNotes.filter(n => n.severity === "EMERGENCY").length;
       const crCnt = riskNotes.filter(n => n.severity === "CRITICAL").length;
-      ctx.fillText(`Outlets: ${snap.total}  |  Emergency (<5): ${emCnt}  •  Critical (5–7): ${crCnt}`, W - 32, 50);
+      ctx.fillText(`Outlets: ${snap.total}  |  Emergency (<5): ${emCnt}  •  Critical (5–7): ${crCnt}`, W - 32, 56);
 
       // 2. Large, Crisp, Tightly Zoomed Commune Choropleth Map Frame
       const mapCanvas = document.createElement("canvas");
