@@ -2751,10 +2751,10 @@ def build() -> None:
         "          const placedBoxes = [];",
         "          const placedBoxes = (W >= 2000 && items.length > 0) ? [{ x: 12, y: 12, w: 458, h: Math.min(H - 120, 74 + items.length * 26) }] : [];",
     )
-    # Sleek compact callout cards placed NEAR each commune boundary with SHORT small arrows!
+    # Sleek compact callout cards placed NEAR each commune boundary with SHORT small arrows (+22% bigger on 2400px Export PNG for crisp readability!)
     html = html.replace(
         "          const cardW = 282;",
-        "          const cardW = items.length > 3 ? 228 : 254;",
+        "          const _pngBoost = W >= 2000;\n          const cardW = _pngBoost ? 286 : (items.length > 3 ? 228 : 254);",
     )
     # Connect short sleek arrow from commune boundary center to the CLOSEST edge of its nearby compact note card!
     html = html.replace(
@@ -2784,7 +2784,7 @@ def build() -> None:
             let cardY = Math.max(74, Math.min(H - cardH - 36, sy - cardH / 2 - 20));""",
         """            const _many = items.length > 3;
             const prods = s.prodLines.slice(0, 1);
-            const cardH = 66;
+            const cardH = _pngBoost ? 82 : 66;
             const allPts = items.map(it => [it.sx, it.sy]);
             const padM = 12;
             const overlapsBox = (x, y) => placedBoxes.some(pb =>
@@ -2821,26 +2821,26 @@ def build() -> None:
     html = re.sub(r'<div class="font-mono text-\[9px\] text-slate-400">GPS: [^<]+</div>', "", html)
     html = re.sub(
         r"// Inner Location Box[\s\S]*?prods\.forEach\(\(pl, pi\) => \{[\s\S]*?\}\);",
-        """// Clean Metadata Line (Region-Dealer • Khmer Province • Khmer District • Outlets — NO Villages, NO GPS)
+        """// Clean Metadata Line (Region-Dealer • Khmer Province • Khmer District — NO Villages, NO GPS)
             ctx.textAlign = "left";
             ctx.fillStyle = "#cbd5e1";
-            ctx.font = "600 9.5px 'Kantumruy Pro', 'Noto Sans Khmer', Inter, system-ui, sans-serif";
+            ctx.font = _pngBoost ? "600 11.5px 'Kantumruy Pro', 'Noto Sans Khmer', Inter, system-ui, sans-serif" : "600 9.5px 'Kantumruy Pro', 'Noto Sans Khmer', Inter, system-ui, sans-serif";
             const _rdDash = [s.region, s.dealer || rc.comm.dealer].filter(Boolean).join("-");
             const _pKhDash = PROV_KH_GLOBAL[s.province] || s.province;
             const _metaDash = `${_rdDash ? _rdDash + " • " : ""}${_pKhDash} • ${rc.comm.district}`;
-            ctx.fillText(_metaDash.length > 48 ? _metaDash.slice(0, 47) + "…" : _metaDash, cardX + 14, cardY + 39);
+            ctx.fillText(_metaDash.length > 48 ? _metaDash.slice(0, 47) + "…" : _metaDash, cardX + 14, cardY + (_pngBoost ? 48 : 39));
 
             // Product Movement Rows neatly INSIDE the card
             prods.forEach((pl, pi) => {
-              const py = cardY + 58 + pi * 18;
+              const py = cardY + (_pngBoost ? 71 : 58) + pi * (_pngBoost ? 20 : 18);
               ctx.textAlign = "left";
               ctx.fillStyle = "#f8fafc";
-              ctx.font = "700 10.5px Inter, system-ui, sans-serif";
+              ctx.font = _pngBoost ? "700 13px Inter, system-ui, sans-serif" : "700 10.5px Inter, system-ui, sans-serif";
               ctx.fillText(`${pl.cmfb} vs ${pl.comp}`.slice(0, 26), cardX + 14, py);
 
               ctx.textAlign = "right";
               ctx.fillStyle = isEm ? "#fca5a5" : "#fde68a";
-              ctx.font = "900 11.5px Inter, system-ui, sans-serif";
+              ctx.font = _pngBoost ? "900 14.5px Inter, system-ui, sans-serif" : "900 11.5px Inter, system-ui, sans-serif";
               ctx.fillText(`${pl.own} : ${pl.compScore}`, cardX + cardW - 14, py);
             });""",
         html,
@@ -2881,7 +2881,7 @@ def build() -> None:
     # Upgrade Map Dashboard canvas callout cards to Khmer Commune + Region-Dealer + Khmer Province/District (exact Generate Report style!)
     html = html.replace(
         '            ctx.font = "800 12.5px Inter, system-ui, sans-serif";\n            ctx.textAlign = "left";\n            const cName = rc.comm.commune.length > 18 ? rc.comm.commune.slice(0, 17) + "…" : rc.comm.commune;\n            ctx.fillText(cName, cardX + 14, cardY + 23);',
-        '            ctx.font = "800 11px \'Kantumruy Pro\', \'Noto Sans Khmer\', Inter, system-ui, sans-serif";\n            ctx.textAlign = "left";\n            const cKh = (rc.comm && rc.comm.communeKh) ? rc.comm.communeKh : rc.comm.commune;\n            const _outTag = ` • ${s.count} ${s.count === 1 ? "Outlet" : "Outlets"}`;\n            let cName = cKh + _outTag;\n            const _maxTitW = cardW - 102;\n            while (cName.length > 8 && ctx.measureText(cName).width > _maxTitW) { const _tk = Math.max(4, cName.length - _outTag.length - 2); cName = cKh.slice(0, _tk) + "…" + _outTag; if (_tk <= 4) break; }\n            ctx.fillText(cName, cardX + 14, cardY + 23);',
+        '            ctx.font = _pngBoost ? "800 13.5px \'Kantumruy Pro\', \'Noto Sans Khmer\', Inter, system-ui, sans-serif" : "800 11px \'Kantumruy Pro\', \'Noto Sans Khmer\', Inter, system-ui, sans-serif";\n            ctx.textAlign = "left";\n            const cKh = (rc.comm && rc.comm.communeKh) ? rc.comm.communeKh : rc.comm.commune;\n            const _outTag = ` • ${s.count} ${s.count === 1 ? "Outlet" : "Outlets"}`;\n            let cName = cKh + _outTag;\n            const _maxTitW = cardW - (_pngBoost ? 106 : 96);\n            while (cName.length > 8 && ctx.measureText(cName).width > _maxTitW) { const _tk = Math.max(4, cName.length - _outTag.length - 2); cName = cKh.slice(0, _tk) + "…" + _outTag; if (_tk <= 4) break; }\n            ctx.fillText(cName, cardX + 14, cardY + (_pngBoost ? 26 : 23));',
     )
     html = html.replace(
         '            ctx.font = "600 10px Inter, system-ui, sans-serif";\n            ctx.fillText(`Province: ${s.province} · Dist: ${rc.comm.district}`.slice(0, 42), cardX + 20, cardY + 49);',
