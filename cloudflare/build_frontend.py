@@ -2566,10 +2566,51 @@ def build() -> None:
             ctx.fillText(scoreText, lx, ly);
           }""",
     )
-    # Replace confusing "សរុបរួម" hint under Outlet Name (issues & actions written in ANY outlet now auto-aggregate cleanly into Generate Report!)
+    # Restore & expand "សរុបរួម" hint under Outlet Name + expand SUMMARY_KEYWORDS with 15+ Khmer & English variants!
     html = html.replace(
         "ឈ្មោះតូបធម្មតា។ សម្រាប់សរុបចុងក្រោយ អាចសរសេរ សរុបរួម, បូកសរុបរួម, សរុបចុងក្រោយ ឬបន្ថែមឈ្មោះ/លេខជាមួយបាន។",
-        "ឈ្មោះតូប ឬហាង។ បញ្ហាទីផ្សារ និងបញ្ហាត្រូវដោះស្រាយ ដែលសរសេរក្នុងតូបនីមួយៗ នឹងត្រូវបូកសរុបចូលរបាយការណ៍ដោយស្វ័យប្រវត្តិ។",
+        "ឈ្មោះតូបធម្មតា។ សម្រាប់សរុបចុងក្រោយ អាចសរសេរ សរុបរួម, បូកសរុបរួម, សរុបចុងក្រោយ, សរុប, បូកសរុប, សង្ខេប, សង្ខេបរួម, របាយការណ៍សរុប, របាយការណ៍សង្ខេប, បញ្ហាសរុប, បញ្ហាទីផ្សារ, ចុងក្រោយ, Summary, Total Summary ឬបន្ថែមឈ្មោះ/លេខជាមួយបាន។",
+    )
+    html = html.replace(
+        """    const SUMMARY_KEYWORDS = [
+      "បូកសរុបរួម",
+      "បូកសរុបរូម",
+      "សរុបរួម",
+      "បួកសរុបរួម",
+      "សរុបចុងក្រោយ",
+      "បូកសរុបចុងក្រោយ"
+    ];""",
+        """    const SUMMARY_KEYWORDS = [
+      "បូកសរុបរួម",
+      "បូកសរុបរូម",
+      "សរុបរួម",
+      "សរុបរូម",
+      "បួកសរុបរួម",
+      "សរុបចុងក្រោយ",
+      "បូកសរុបចុងក្រោយ",
+      "សរុប",
+      "បូកសរុប",
+      "សង្ខេប",
+      "សង្ខេបរួម",
+      "សង្ខេបចុងក្រោយ",
+      "របាយការណ៍សរុប",
+      "របាយការណ៍សង្ខេប",
+      "បញ្ហាសរុប",
+      "បញ្ហាទីផ្សារ",
+      "បញ្ហាត្រូវដោះស្រាយ",
+      "ចុងក្រោយ",
+      "summary",
+      "totalsummary",
+      "finalsummary",
+      "weeklysummary",
+      "reportsummary",
+      "allsummary",
+      "overall"
+    ];""",
+    )
+    html = html.replace(
+        'const norm = String(name || "").replace(/\\s+/g, "");',
+        'const norm = String(name || "").replace(/\\s+/g, "").toLowerCase();',
     )
     # Deduplicate បញ្ហាទីផ្សារ & បញ្ហាត្រូវដោះស្រាយ across summary + all regular outlet submissions in Generate Report
     html = html.replace(

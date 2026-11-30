@@ -568,7 +568,7 @@
                   placeholder="បញ្ចូលឈ្មោះតូប / Enter outlet name..."
                   class="tma-input w-full rounded-xl px-3 py-2.5 text-xs font-medium" />
                 <p class="text-[10px] mt-1 leading-relaxed" style="color: var(--tma-subtle);">
-                  ឈ្មោះតូប ឬហាង។ បញ្ហាទីផ្សារ និងបញ្ហាត្រូវដោះស្រាយ ដែលសរសេរក្នុងតូបនីមួយៗ នឹងត្រូវបូកសរុបចូលរបាយការណ៍ដោយស្វ័យប្រវត្តិ។
+                  ឈ្មោះតូបធម្មតា។ សម្រាប់សរុបចុងក្រោយ អាចសរសេរ សរុបរួម, បូកសរុបរួម, សរុបចុងក្រោយ, សរុប, បូកសរុប, សង្ខេប, សង្ខេបរួម, របាយការណ៍សរុប, របាយការណ៍សង្ខេប, បញ្ហាសរុប, បញ្ហាទីផ្សារ, ចុងក្រោយ, Summary, Total Summary ឬបន្ថែមឈ្មោះ/លេខជាមួយបាន។
                 </p>
               </div>
             </div>
@@ -1377,9 +1377,28 @@
       "បូកសរុបរួម",
       "បូកសរុបរូម",
       "សរុបរួម",
+      "សរុបរូម",
       "បួកសរុបរួម",
       "សរុបចុងក្រោយ",
-      "បូកសរុបចុងក្រោយ"
+      "បូកសរុបចុងក្រោយ",
+      "សរុប",
+      "បូកសរុប",
+      "សង្ខេប",
+      "សង្ខេបរួម",
+      "សង្ខេបចុងក្រោយ",
+      "របាយការណ៍សរុប",
+      "របាយការណ៍សង្ខេប",
+      "បញ្ហាសរុប",
+      "បញ្ហាទីផ្សារ",
+      "បញ្ហាត្រូវដោះស្រាយ",
+      "ចុងក្រោយ",
+      "summary",
+      "totalsummary",
+      "finalsummary",
+      "weeklysummary",
+      "reportsummary",
+      "allsummary",
+      "overall"
     ];
 
     // Exact 65 Kobo products (ORD stripped; 5 NCP products excluded)
@@ -1591,7 +1610,7 @@
     }
 
     function isSummaryName(name) {
-      const norm = String(name || "").replace(/\s+/g, "");
+      const norm = String(name || "").replace(/\s+/g, "").toLowerCase();
       return SUMMARY_KEYWORDS.some(kw => norm.includes(kw));
     }
 
