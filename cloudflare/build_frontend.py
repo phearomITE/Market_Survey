@@ -2086,7 +2086,7 @@ def build() -> None:
               ? (64 + _rowIdx * (cardH + 7))
               : Math.max(68, Math.min(H - cardH - 28, sy - cardH / 2 - 16));""",
     )
-    html = html.replace("LOSE • EMERGENCY", "EMERGENCY").replace("LOSE • CRITICAL", "CRITICAL")
+    html = html.replace("LOSE • ", "")
     html = re.sub(r'<div class="font-mono text-\[9px\] text-slate-400">GPS: [^<]+</div>', "", html)
     html = re.sub(
         r"// Inner Location Box[\s\S]*?prods\.forEach\(\(pl, pi\) => \{[\s\S]*?\}\);",

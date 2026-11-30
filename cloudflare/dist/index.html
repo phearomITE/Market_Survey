@@ -6285,7 +6285,7 @@
       const isWin = s.status === "win";
       const badge = isWin
         ? `<span class="px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-emerald-500/25 text-emerald-200 border border-emerald-400/50">WIN (${s.winPct}%)</span>`
-        : `<span class="px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-red-500/25 text-red-200 border border-red-400/50">LOSE • ${s.severity}</span>`;
+        : `<span class="px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-red-500/25 text-red-200 border border-red-400/50">${s.severity}</span>`;
       const rows = s.prodLines.map(pl => {
         const c = pl.own >= pl.compScore ? "text-emerald-300" : "text-red-300";
         return `<div class="flex items-center justify-between gap-2 text-[10px]">
