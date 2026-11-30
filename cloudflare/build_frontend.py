@@ -1973,20 +1973,203 @@ def build() -> None:
         "      if (_dashTopN !== \"ALL\") { applyDashTopLosingDealersSelection(true); autoFitDashMapToLosingCommunes(); }\n      renderDashMapDashboard();",
         2,
     )
-    # Make Map Dashboard map stage taller & easier to watch on desktop
+    # Make Map Dashboard map stage bigger & easier to watch on desktop (760px)
     html = html.replace(
         'id="dash-map-stage" class="relative w-full select-none overflow-hidden" style="height: 540px;"',
-        'id="dash-map-stage" class="relative w-full select-none overflow-hidden" style="height: 680px;"',
+        'id="dash-map-stage" class="relative w-full select-none overflow-hidden" style="height: 760px;"',
     )
     html = html.replace(
         'style="height: 560px;"',
-        'style="height: 680px;"',
+        'style="height: 760px;"',
+    )
+    # Remove "Village" from section heading & hover tooltip + show Khmer Commune & Region-Dealer in hover tooltip!
+    html = html.replace("Commune &amp; Village Movement Risk Notes", "Commune Movement Risk Notes")
+    html = html.replace("Commune & Village Movement Risk Notes", "Commune Movement Risk Notes")
+    html = html.replace(
+        """          <span class="font-extrabold text-white truncate">${rc.comm.commune}</span>
+          ${badge}
+        </div>
+        <div class="text-[10px] text-slate-300 space-y-0.5 mb-2 bg-white/5 rounded-lg p-1.5">
+          <div><span class="text-slate-400">Province:</span> <strong>${s.province}</strong> · <span class="text-slate-400">District:</span> ${rc.comm.district}</div>
+          <div><span class="text-slate-400">Villages:</span> ${s.villages.slice(0, 3).join(", ")} • <span class="text-slate-400">Outlets:</span> <strong>${s.count}</strong></div>""",
+        """          <span class="font-extrabold text-white truncate">${rc.comm.communeKh || rc.comm.commune}</span>
+          ${badge}
+        </div>
+        <div class="text-[10px] text-slate-300 space-y-0.5 mb-2 bg-white/5 rounded-lg p-1.5">
+          <div><strong class="text-emerald-300">${[s.region, s.dealer || rc.comm.dealer].filter(Boolean).join("-")}</strong> • <strong>${PROV_KH_GLOBAL[s.province] || s.province}</strong> • ${rc.comm.district}</div>
+          <div><span class="text-slate-400">Outlets:</span> <strong>${s.count} ${s.count === 1 ? "Outlet" : "Outlets"}</strong></div>""",
     )
     # Remove GPS coordinate line from Map Dashboard Risk Notes grid cards
     html = html.replace(
         '<div class="text-[9px] text-slate-400 font-mono tabular-nums">${n.lat.toFixed(5)}, ${n.lon.toFixed(5)}</div>',
         "",
     )
+    # Show ALL Emergency (<5) & Critical (5-7) communes in Risk Notes grid (no 36 cap when Top N losing filter is active!)
+    html = html.replace(
+        "          riskHost.innerHTML = visibleRiskNotes.slice(0, 36).map((n, rIdx) => {",
+        "          const _gridList = _dashTopN !== \"ALL\" ? visibleRiskNotes : visibleRiskNotes.slice(0, 60);\n          riskHost.innerHTML = _gridList.map((n, rIdx) => {",
+    )
+    # Include ALL Emergency (<5) & Critical (5-7) Commune Movement Risk Notes in Export PNG (bigger map + clean 4-col Khmer cards, NO Villages, NO Normal!)
+    PNG_EXPORT_UPGRADE_JS = """    function downloadDashboardMapPNG() {
+      const snap = window._dashLatestSnapshot;
+      if (!snap) return;
+
+      const allCommList = snap.commStatsMap ? [...snap.commStatsMap.values()] : (snap.visibleRiskNotes || []);
+      const rk = { EMERGENCY: 0, CRITICAL: 1, NORMAL: 2 };
+      const riskNotes = allCommList
+        .filter(n => n.status === "lose" && (n.severity === "EMERGENCY" || n.severity === "CRITICAL"))
+        .sort((a, b) => rk[a.severity] - rk[b.severity] || a.finalOwn - b.finalOwn || b.count - a.count);
+
+      const W = 1800;
+      const headerH = 86;
+      const mapH = 1100;
+      const cols = 4;
+      const cardGap = 14;
+      const cardH = 104;
+      const rowsCount = Math.ceil(riskNotes.length / cols);
+      const notesHdrH = riskNotes.length ? 56 : 0;
+      const notesGridH = riskNotes.length ? (rowsCount * cardH + Math.max(0, rowsCount - 1) * cardGap + 24) : 0;
+      const H = headerH + mapH + 28 + notesHdrH + notesGridH + 24;
+
+      const out = document.createElement("canvas");
+      out.width = W; out.height = H;
+      const ctx = out.getContext("2d");
+
+      ctx.fillStyle = "#f8fafc";
+      ctx.fillRect(0, 0, W, H);
+
+      // 1. Executive Header Banner
+      ctx.fillStyle = "#006837";
+      ctx.fillRect(0, 0, W, headerH);
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "800 24px Inter, system-ui, sans-serif";
+      ctx.textAlign = "left";
+      ctx.fillText("CMFB Commune Choropleth Win / Lose Map", 32, 39);
+      ctx.fillStyle = "rgba(255,255,255,0.9)";
+      ctx.font = "600 13.5px Inter, system-ui, sans-serif";
+      ctx.fillText(document.getElementById("dash-active-context")?.textContent || "Commune Choropleth Map", 32, 65);
+      ctx.textAlign = "right";
+      ctx.font = "700 15px Inter, system-ui, sans-serif";
+      const emCnt = riskNotes.filter(n => n.severity === "EMERGENCY").length;
+      const crCnt = riskNotes.filter(n => n.severity === "CRITICAL").length;
+      ctx.fillText(`Outlets: ${snap.total}  |  Emergency (<5): ${emCnt}  •  Critical (5–7): ${crCnt}`, W - 32, 50);
+
+      // 2. Large, Crisp Commune Choropleth Map Frame
+      const mapTop = headerH + 18;
+      const mapW = W - 48;
+      const mapCanvas = document.createElement("canvas");
+      mapCanvas.width = mapW; mapCanvas.height = mapH;
+      const mCtx = mapCanvas.getContext("2d");
+      renderDashMapToContext(mCtx, mapW, mapH, false);
+      try {
+        ctx.drawImage(mapCanvas, 24, mapTop);
+        out.toDataURL("image/png");
+      } catch (e) {
+        renderDashMapToContext(mCtx, mapW, mapH, true);
+        ctx.drawImage(mapCanvas, 24, mapTop);
+      }
+      ctx.strokeStyle = "#cbd5e1";
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(24, mapTop, mapW, mapH);
+
+      // 3. Commune Movement Risk Notes Section (ONLY <5 Emergency & 5–7 Critical — NO Village, NO GPS)
+      if (riskNotes.length > 0) {
+        const secTop = mapTop + mapH + 22;
+        ctx.fillStyle = "#0f172a";
+        ctx.font = "800 18px Inter, system-ui, sans-serif";
+        ctx.textAlign = "left";
+        ctx.fillText(`Commune Movement Risk Notes (${riskNotes.length} Communes)`, 28, secTop + 22);
+
+        // Legend pills on right
+        ctx.font = "700 12px Inter, system-ui, sans-serif";
+        ctx.fillStyle = "#dc2626";
+        ctx.textAlign = "right";
+        ctx.fillText(`● <5 Emergency (${emCnt})    ● 5–7 Critical (${crCnt})`, W - 28, secTop + 21);
+
+        const gridTop = secTop + 42;
+        const cardW = (mapW - cardGap * (cols - 1)) / cols;
+
+        riskNotes.forEach((n, idx) => {
+          const col = idx % cols;
+          const row = Math.floor(idx / cols);
+          const x = 24 + col * (cardW + cardGap);
+          const y = gridTop + row * (cardH + cardGap);
+          const isEm = n.severity === "EMERGENCY";
+
+          ctx.fillStyle = isEm ? "#fef2f2" : "#fffbeb";
+          ctx.strokeStyle = isEm ? "#fecaca" : "#fde68a";
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.roundRect(x, y, cardW, cardH, 12);
+          ctx.fill();
+          ctx.stroke();
+
+          // Left accent bar
+          ctx.fillStyle = isEm ? "#dc2626" : "#d97706";
+          ctx.beginPath();
+          ctx.roundRect(x, y, 5, cardH, [12, 0, 0, 12]);
+          ctx.fill();
+
+          // Title: #N Khmer Commune Name + Badge
+          ctx.textAlign = "left";
+          ctx.fillStyle = "#0f172a";
+          ctx.font = "800 13.5px 'Kantumruy Pro', 'Noto Sans Khmer', Inter, system-ui, sans-serif";
+          const cTitle = `#${idx + 1} ${n.communeKh || n.commune}`;
+          ctx.fillText(cTitle.length > 26 ? cTitle.slice(0, 25) + "…" : cTitle, x + 14, y + 24);
+
+          const bTxt = isEm ? "EMERGENCY (<5)" : "CRITICAL (5–7)";
+          ctx.font = "800 10px Inter, system-ui, sans-serif";
+          const bw = ctx.measureText(bTxt).width + 14;
+          ctx.fillStyle = isEm ? "#dc2626" : "#d97706";
+          ctx.beginPath();
+          ctx.roundRect(x + cardW - bw - 10, y + 10, bw, 19, 9);
+          ctx.fill();
+          ctx.fillStyle = "#ffffff";
+          ctx.textAlign = "center";
+          ctx.fillText(bTxt, x + cardW - bw / 2 - 10, y + 23);
+
+          // Region-Dealer • Khmer Province • Khmer District • Outlets
+          ctx.textAlign = "left";
+          ctx.fillStyle = "#475569";
+          ctx.font = "600 11px 'Kantumruy Pro', 'Noto Sans Khmer', Inter, system-ui, sans-serif";
+          const rd = [n.region, n.dealer].filter(Boolean).join("-");
+          const pKh = PROV_KH_GLOBAL[n.province] || n.province;
+          const meta = `${rd ? rd + " • " : ""}${pKh} • ${n.district} • ${n.count} ${n.count === 1 ? "Outlet" : "Outlets"}`;
+          ctx.fillText(meta.length > 48 ? meta.slice(0, 47) + "…" : meta, x + 14, y + 46);
+
+          // Product Movement line(s)
+          const pl = (n.prodLines && n.prodLines[0]) || null;
+          if (pl) {
+            ctx.strokeStyle = "rgba(148,163,184,0.35)";
+            ctx.lineWidth = 1;
+            ctx.beginPath(); ctx.moveTo(x + 14, y + 58); ctx.lineTo(x + cardW - 14, y + 58); ctx.stroke();
+
+            ctx.textAlign = "left";
+            ctx.fillStyle = "#1e293b";
+            ctx.font = "700 12px Inter, system-ui, sans-serif";
+            ctx.fillText(`${pl.cmfb} vs ${pl.comp}`.slice(0, 32), x + 14, y + 80);
+
+            ctx.textAlign = "right";
+            ctx.fillStyle = isEm ? "#dc2626" : "#d97706";
+            ctx.font = "900 14px Inter, system-ui, sans-serif";
+            ctx.fillText(`${pl.own} : ${pl.compScore}`, x + cardW - 14, y + 81);
+          }
+        });
+      }
+
+      const a = document.createElement("a");
+      a.download = `CMFB_Commune_Risk_Map_${new Date().toISOString().slice(0, 10)}.png`;
+      a.href = out.toDataURL("image/png");
+      a.click();
+      if (typeof showToast === "function") showToast(`Exported PNG with ${riskNotes.length} Emergency/Critical communes!`, "success");
+    }"""
+    html = re.sub(
+        r"    function downloadDashboardMapPNG\(\) \{[\s\S]*?a\.click\(\);\s*\}",
+        PNG_EXPORT_UPGRADE_JS,
+        html,
+        count=1,
+    )
+    assert "Commune Movement Risk Notes (${riskNotes.length} Communes)" in html, "Failed to upgrade downloadDashboardMapPNG!"
 
     # Draw FULL Cambodia map (non-filtered communes in clean simple white; filtered losing dealers' Emergency <5 & Critical 5-7 in bold Crimson/Amber!)
     html = html.replace(
@@ -2050,12 +2233,12 @@ def build() -> None:
         });""",
     )
     html = html.replace(
-        """        const _maxNotes = (_dashTopN !== "ALL" || dashMapState.riskFilter === "EMERGENCY" || dashMapState.riskFilter === "CRITICAL") ? 12 : 3;
+        """        const _maxNotes = (_dashTopN !== "ALL" || dashMapState.riskFilter === "EMERGENCY" || dashMapState.riskFilter === "CRITICAL") ? 16 : 3;
         const losingComms = renderedCommunes
           .filter(rc => rc.stats.status === "lose" && (rc.stats.severity === "EMERGENCY" || rc.stats.severity === "CRITICAL"))
           .sort((a, b) => a.stats.finalOwn - b.stats.finalOwn || (a.stats.severity === "EMERGENCY" ? -1 : 1) || b.stats.count - a.stats.count)
           .slice(0, _maxNotes);""",
-        """        const _maxNotes = (_dashTopN !== "ALL" || dashMapState.riskFilter === "EMERGENCY" || dashMapState.riskFilter === "CRITICAL") ? 12 : 3;
+        """        const _maxNotes = (_dashTopN !== "ALL" || dashMapState.riskFilter === "EMERGENCY" || dashMapState.riskFilter === "CRITICAL") ? 16 : 3;
         const losingComms = renderedCommunes
           .filter(rc => rc.stats.status === "lose" && (rc.stats.severity === "EMERGENCY" || rc.stats.severity === "CRITICAL"))
           .sort((a, b) => a.stats.finalOwn - b.stats.finalOwn || (a.stats.severity === "EMERGENCY" ? -1 : 1) || b.stats.count - a.stats.count)
