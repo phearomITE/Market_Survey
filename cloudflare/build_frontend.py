@@ -2299,45 +2299,45 @@ def build() -> None:
       ctx.lineWidth = 1.5;
       ctx.strokeRect(24, mapTop, mapW, mapH);
 
-      // 3. Sleek Top-Left Floating Executive Summary Table (Region-Dealer | Commune | Movement)
+      // 3. Compact Top-Left Floating Executive Summary Table (Region-Dealer | Commune | Movement)
       if (riskNotes.length > 0) {
-        const tx = 44;
-        const ty = mapTop + 20;
-        const tw = 560;
-        const tHdrH = 44;
-        const colHdrH = 34;
-        const rowH = 34;
-        const maxRows = Math.min(riskNotes.length, Math.floor((mapH - 140) / rowH));
-        const th = tHdrH + colHdrH + maxRows * rowH + 10;
+        const tx = 40;
+        const ty = mapTop + 16;
+        const tw = 436;
+        const tHdrH = 34;
+        const colHdrH = 26;
+        const rowH = 26;
+        const maxRows = Math.min(riskNotes.length, Math.floor((mapH - 120) / rowH));
+        const th = tHdrH + colHdrH + maxRows * rowH + 8;
 
         ctx.save();
-        ctx.shadowColor = "rgba(15, 23, 42, 0.35)";
-        ctx.shadowBlur = 18;
-        ctx.shadowOffsetY = 6;
-        ctx.fillStyle = "rgba(255, 255, 255, 0.95)";
+        ctx.shadowColor = "rgba(15, 23, 42, 0.32)";
+        ctx.shadowBlur = 14;
+        ctx.shadowOffsetY = 4;
+        ctx.fillStyle = "rgba(255, 255, 255, 0.96)";
         ctx.beginPath();
-        ctx.roundRect(tx, ty, tw, th, 14);
+        ctx.roundRect(tx, ty, tw, th, 12);
         ctx.fill();
         ctx.restore();
 
         ctx.strokeStyle = "rgba(15, 23, 42, 0.18)";
-        ctx.lineWidth = 1.5;
+        ctx.lineWidth = 1.2;
         ctx.beginPath();
-        ctx.roundRect(tx, ty, tw, th, 14);
+        ctx.roundRect(tx, ty, tw, th, 12);
         ctx.stroke();
 
-        // Table Header Bar (CMFB Green)
+        // Compact Table Header Bar (CMFB Green)
         ctx.fillStyle = "#006837";
         ctx.beginPath();
-        ctx.roundRect(tx, ty, tw, tHdrH, [14, 14, 0, 0]);
+        ctx.roundRect(tx, ty, tw, tHdrH, [12, 12, 0, 0]);
         ctx.fill();
 
         ctx.fillStyle = "#ffffff";
-        ctx.font = "800 15px Inter, system-ui, sans-serif";
+        ctx.font = "800 12.5px Inter, system-ui, sans-serif";
         ctx.textAlign = "left";
-        ctx.fillText(`Emergency (<5) & Critical (5–7) Summary (${riskNotes.length})`, tx + 16, ty + 27);
+        ctx.fillText(`Emergency (<5) & Critical (5–7) Summary (${riskNotes.length})`, tx + 13, ty + 21);
 
-        // Column Header Row
+        // Compact Column Header Row
         const chY = ty + tHdrH;
         ctx.fillStyle = "#f1f5f9";
         ctx.fillRect(tx + 1, chY, tw - 2, colHdrH);
@@ -2346,63 +2346,63 @@ def build() -> None:
         ctx.beginPath(); ctx.moveTo(tx, chY + colHdrH); ctx.lineTo(tx + tw, chY + colHdrH); ctx.stroke();
 
         ctx.fillStyle = "#334155";
-        ctx.font = "800 12px Inter, system-ui, sans-serif";
+        ctx.font = "800 10.5px Inter, system-ui, sans-serif";
         ctx.textAlign = "left";
-        ctx.fillText("#", tx + 14, chY + 22);
-        ctx.fillText("Region - Dealer", tx + 44, chY + 22);
-        ctx.fillText("Commune (Outlets)", tx + 190, chY + 22);
+        ctx.fillText("#", tx + 11, chY + 17);
+        ctx.fillText("Region-Dealer", tx + 34, chY + 17);
+        ctx.fillText("Commune (Outlets)", tx + 142, chY + 17);
         ctx.textAlign = "right";
-        ctx.fillText("Movement", tx + tw - 18, chY + 22);
+        ctx.fillText("Movement", tx + tw - 12, chY + 17);
 
-        // Data Rows
+        // Compact Data Rows
         riskNotes.slice(0, maxRows).forEach((n, idx) => {
           const ry = chY + colHdrH + idx * rowH;
           const isEm = n.severity === "EMERGENCY";
 
           if (idx % 2 === 1) {
-            ctx.fillStyle = "rgba(248, 250, 252, 0.9)";
+            ctx.fillStyle = "rgba(248, 250, 252, 0.92)";
             ctx.fillRect(tx + 1, ry, tw - 2, rowH);
           }
           ctx.strokeStyle = "rgba(226, 232, 240, 0.85)";
-          ctx.lineWidth = 1;
-          ctx.beginPath(); ctx.moveTo(tx + 8, ry + rowH); ctx.lineTo(tx + tw - 8, ry + rowH); ctx.stroke();
+          ctx.lineWidth = 0.8;
+          ctx.beginPath(); ctx.moveTo(tx + 6, ry + rowH); ctx.lineTo(tx + tw - 6, ry + rowH); ctx.stroke();
 
           // Row #
           ctx.textAlign = "left";
           ctx.fillStyle = "#64748b";
-          ctx.font = "700 12px Inter, system-ui, sans-serif";
-          ctx.fillText(String(idx + 1), tx + 14, ry + 22);
+          ctx.font = "700 10.5px Inter, system-ui, sans-serif";
+          ctx.fillText(String(idx + 1), tx + 11, ry + 17);
 
           // Region-Dealer
           const rd = [n.region, n.dealer].filter(Boolean).join("-");
           ctx.fillStyle = "#0f172a";
-          ctx.font = "800 12.5px Inter, system-ui, sans-serif";
-          ctx.fillText(rd || "—", tx + 44, ry + 22);
+          ctx.font = "800 11px Inter, system-ui, sans-serif";
+          ctx.fillText(rd || "—", tx + 34, ry + 17);
 
           // Khmer Commune (Outlets)
           const cKh = n.communeKh || n.commune || "—";
           const cLbl = `${cKh} (${n.count})`;
           ctx.fillStyle = "#1e293b";
-          ctx.font = "700 12.5px 'Kantumruy Pro', 'Noto Sans Khmer', Inter, system-ui, sans-serif";
-          ctx.fillText(cLbl.length > 26 ? cLbl.slice(0, 25) + "…" : cLbl, tx + 190, ry + 22);
+          ctx.font = "700 11px 'Kantumruy Pro', 'Noto Sans Khmer', Inter, system-ui, sans-serif";
+          ctx.fillText(cLbl.length > 24 ? cLbl.slice(0, 23) + "…" : cLbl, tx + 142, ry + 17);
 
-          // Movement Pill
+          // Compact Movement Pill
           const pl = (n.prodLines && n.prodLines[0]) || null;
           const mvTxt = pl ? `${pl.own} : ${pl.compScore}` : `${n.finalOwn} : ${n.finalComp}`;
-          const pillW = 64, pillH = 22;
-          const px = tx + tw - pillW - 14;
+          const pillW = 54, pillH = 18;
+          const px = tx + tw - pillW - 10;
           const py = ry + (rowH - pillH) / 2;
           ctx.fillStyle = isEm ? "#fef2f2" : "#fffbeb";
           ctx.strokeStyle = isEm ? "#f87171" : "#fbbf24";
-          ctx.lineWidth = 1.2;
+          ctx.lineWidth = 1.1;
           ctx.beginPath();
-          ctx.roundRect(px, py, pillW, pillH, 11);
+          ctx.roundRect(px, py, pillW, pillH, 9);
           ctx.fill(); ctx.stroke();
 
           ctx.textAlign = "center";
           ctx.fillStyle = isEm ? "#dc2626" : "#d97706";
-          ctx.font = "900 12.5px Inter, system-ui, sans-serif";
-          ctx.fillText(mvTxt, px + pillW / 2, py + 15.5);
+          ctx.font = "900 11px Inter, system-ui, sans-serif";
+          ctx.fillText(mvTxt, px + pillW / 2, py + 12.8);
         });
       }
 
@@ -2741,6 +2741,15 @@ def build() -> None:
           .filter(rc => rc.stats.status === "lose" && (rc.stats.severity === "EMERGENCY" || rc.stats.severity === "CRITICAL"))
           .sort((a, b) => a.stats.finalOwn - b.stats.finalOwn || (a.stats.severity === "EMERGENCY" ? -1 : 1) || b.stats.count - a.stats.count)
           .slice(0, _maxNotes);""",
+    )
+    # Prioritize Emergency (<5) FIRST when placing nearby callout notes AND reserve top-left table zone on Export PNG so zero notes ever overlap the table!
+    html = html.replace(
+        "          }).sort((a, b) => a.sy - b.sy);",
+        '          }).sort((a, b) => (a.rc.stats.severity === "EMERGENCY" ? 0 : 1) - (b.rc.stats.severity === "EMERGENCY" ? 0 : 1) || a.rc.stats.finalOwn - b.rc.stats.finalOwn || a.sy - b.sy);',
+    )
+    html = html.replace(
+        "          const placedBoxes = [];",
+        "          const placedBoxes = (W >= 2000 && items.length > 0) ? [{ x: 12, y: 12, w: 458, h: Math.min(H - 120, 74 + items.length * 26) }] : [];",
     )
     # Sleek compact callout cards placed NEAR each commune boundary with SHORT small arrows!
     html = html.replace(
