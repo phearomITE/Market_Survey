@@ -1826,10 +1826,12 @@ def build() -> None:
         rec.totalOutlets += 1;
         let oOwn = 0, oComp = 0, oCnt = 0;
         for (const p of pList) {
-          const s = (o.scores && o.scores[p.idx]) || null;
-          if (s && s.comp > 0 && (s.own >= 0 || s.comp > 0)) {
-            oOwn += Math.max(0, s.own);
-            oComp += s.comp;
+          if (o.hasData && o.hasData[p.idx] === false) continue;
+          const om = (o.cwMove && o.cwMove[p.idx] !== undefined) ? Number(o.cwMove[p.idx]) : -1;
+          const cm = (o.compCwMove && o.compCwMove[p.idx] !== undefined) ? Number(o.compCwMove[p.idx]) : -1;
+          if (cm > 0 && om >= 0) {
+            oOwn += om;
+            oComp += cm;
             oCnt += 1;
           }
         }
@@ -1845,9 +1847,11 @@ def build() -> None:
         if (rec.pairs === 0) return;
         const avgOwn = rec.ownSum / rec.pairs;
         const avgComp = rec.compSum / rec.pairs;
-        if (avgComp > avgOwn) {
-          const normOwn = Math.max(0, Math.min(9, Math.round((avgOwn / avgComp) * 10)));
-          losing.push({ ...rec, avgOwn, avgComp, normOwn, normComp: 10 });
+        if (avgComp > avgOwn || rec.loseOutlets > 0) {
+          const normOwn = avgComp > 0 ? Math.max(0, Math.min(9, Math.round((avgOwn / avgComp) * 10))) : 0;
+          if (avgComp > avgOwn) {
+            losing.push({ ...rec, avgOwn, avgComp, normOwn, normComp: 10 });
+          }
         }
       });
       losing.sort((a, b) => a.normOwn - b.normOwn || b.loseOutlets - a.loseOutlets || a.avgOwn - b.avgOwn);
