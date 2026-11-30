@@ -2643,6 +2643,99 @@ def build() -> None:
         "Top 3 Emergency communes pinned in open margin • Hover any commune for details",
         "Hover any commune for details • Click any Risk Note card below to zoom in",
     )
+    # Upgrade Generate Report Map: default to ONLY Emergency (<5) & Critical (5-7), add interactive Emergency / Critical / Normal filter buttons, and deep-zoom (dipdown) into matching communes!
+    html = html.replace(
+        """              <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-xs bg-[#dc2626] inline-block"></span> &lt;5 Emergency</span>
+              <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-xs bg-[#f59e0b] inline-block"></span> 5–7 Critical</span>
+              <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-xs bg-[#008445] border border-white/40 inline-block"></span> 8–10 Normal</span>""",
+        """              <div class="inline-flex items-center gap-1 bg-black/20 p-0.5 rounded-lg">
+                <button type="button" data-rmap-filter="RISK" onclick="setReportMapRiskFilter('RISK')" class="px-2 py-0.5 rounded-md text-[10px] font-bold cursor-pointer transition-colors bg-white text-[#006837]">Risk (&lt;5 &amp; 5–7)</button>
+                <button type="button" data-rmap-filter="EMERGENCY" onclick="setReportMapRiskFilter('EMERGENCY')" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold cursor-pointer transition-colors text-white/90 hover:bg-white/15"><span class="w-2 h-2 rounded-xs bg-[#dc2626] inline-block"></span>Emergency</button>
+                <button type="button" data-rmap-filter="CRITICAL" onclick="setReportMapRiskFilter('CRITICAL')" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold cursor-pointer transition-colors text-white/90 hover:bg-white/15"><span class="w-2 h-2 rounded-xs bg-[#f59e0b] inline-block"></span>Critical</button>
+                <button type="button" data-rmap-filter="NORMAL" onclick="setReportMapRiskFilter('NORMAL')" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold cursor-pointer transition-colors text-white/90 hover:bg-white/15"><span class="w-2 h-2 rounded-xs bg-[#22c55e] inline-block"></span>Normal</button>
+              </div>""",
+    )
+    html = html.replace(
+        "    function renderCompactReportMap(canvas, reportData, forceOfflineVector = false) {",
+        """    window._reportMapRiskFilter = window._reportMapRiskFilter || "RISK";
+    function setReportMapRiskFilter(mode) {
+      window._reportMapRiskFilter = mode || "RISK";
+      document.querySelectorAll("[data-rmap-filter]").forEach(btn => {
+        const active = btn.getAttribute("data-rmap-filter") === window._reportMapRiskFilter;
+        btn.className = active
+          ? "inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold cursor-pointer transition-colors bg-white text-[#006837] shadow-2xs"
+          : "inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold cursor-pointer transition-colors text-white/90 hover:bg-white/15";
+      });
+      const cv = document.getElementById("report-inline-map-canvas");
+      if (cv && window._lastReportDataForMap) renderCompactReportMap(cv, window._lastReportDataForMap, false);
+    }
+    function _matchesReportRiskFilter(st) {
+      if (!st) return false;
+      const f = window._reportMapRiskFilter || "RISK";
+      if (f === "EMERGENCY") return st.status === "lose" && st.severity === "EMERGENCY";
+      if (f === "CRITICAL") return st.status === "lose" && st.severity === "CRITICAL";
+      if (f === "NORMAL") return st.severity === "NORMAL" || st.status === "win";
+      return st.status === "lose" && (st.severity === "EMERGENCY" || st.severity === "CRITICAL");
+    }
+    function renderCompactReportMap(canvas, reportData, forceOfflineVector = false) {""",
+    )
+    html = html.replace(
+        """      // Compute tight geographic bounding box
+      let minLon = Infinity, minLat = Infinity, maxLon = -Infinity, maxLat = -Infinity;
+      if (isAllMode) {
+        minLon = 102.30; maxLon = 107.65; minLat = 10.35; maxLat = 14.72;
+      } else {
+        const ringsForBox = comms.length ? comms.map(c => c.ring) : dealerObj.rings;
+        ringsForBox.forEach(ring => ring.forEach(pt => {
+          if (pt[0] < minLon) minLon = pt[0];
+          if (pt[0] > maxLon) maxLon = pt[0];
+          if (pt[1] < minLat) minLat = pt[1];
+          if (pt[1] > maxLat) maxLat = pt[1];
+        }));
+      }""",
+        """      // Compute tight geographic bounding box — zoom deep down (dipdown) to matching filtered communes!
+      let minLon = Infinity, minLat = Infinity, maxLon = -Infinity, maxLat = -Infinity;
+      const matchingCommsForZoom = comms.filter(c => _matchesReportRiskFilter(commStatsMap.get(c.key)));
+      if (matchingCommsForZoom.length > 0) {
+        matchingCommsForZoom.forEach(c => c.ring.forEach(pt => {
+          if (pt[0] < minLon) minLon = pt[0];
+          if (pt[0] > maxLon) maxLon = pt[0];
+          if (pt[1] < minLat) minLat = pt[1];
+          if (pt[1] > maxLat) maxLat = pt[1];
+        }));
+        const padLon = Math.max(0.035, (maxLon - minLon) * 0.28);
+        const padLat = Math.max(0.028, (maxLat - minLat) * 0.28);
+        minLon -= padLon; maxLon += padLon; minLat -= padLat; maxLat += padLat;
+      } else if (isAllMode) {
+        minLon = 102.30; maxLon = 107.65; minLat = 10.35; maxLat = 14.72;
+      } else {
+        const ringsForBox = comms.length ? comms.map(c => c.ring) : dealerObj.rings;
+        ringsForBox.forEach(ring => ring.forEach(pt => {
+          if (pt[0] < minLon) minLon = pt[0];
+          if (pt[0] > maxLon) maxLon = pt[0];
+          if (pt[1] < minLat) minLat = pt[1];
+          if (pt[1] > maxLat) maxLat = pt[1];
+        }));
+      }""",
+    )
+    html = html.replace(
+        """        if (st) {
+          ctx.fillStyle = st.fillColor;
+          ctx.fill();
+          renderedCommunes.push({ comm: c, stats: st });
+        } else {
+          ctx.fillStyle = "rgba(241, 245, 249, 0.72)";
+          ctx.fill();
+        }""",
+        """        if (_matchesReportRiskFilter(st)) {
+          ctx.fillStyle = st.fillColor;
+          ctx.fill();
+          renderedCommunes.push({ comm: c, stats: st });
+        } else {
+          ctx.fillStyle = "rgba(255, 255, 255, 0.72)";
+          ctx.fill();
+        }""",
+    )
     # Remove dealer logo pins & controls from Map Dashboard and Generate Report map
     html = html.replace(
         'const showDealers = document.getElementById("dash-opt-dealers")?.checked ?? true;',
