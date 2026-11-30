@@ -6971,6 +6971,33 @@
         ctx.restore();
 
         // Bold White-Haloed Labels Directly Inside Each Visited Commune (sized cleanly to polygon bounds)
+        // 1. Draw BIG, vivid Crimson/Amber highlight halos on Emergency (<5) & Critical (5-7) communes so even small urban communes pop clearly!
+        renderedCommunes.forEach(({ comm, stats }) => {
+          const isRisk = stats.status === "lose" && (stats.severity === "EMERGENCY" || stats.severity === "CRITICAL");
+          if (!isRisk) return;
+          const [lx, ly] = proj(comm.label[0], comm.label[1]);
+          if (lx < 16 || lx > W - 16 || ly < 16 || ly > H - 16) return;
+          const [bx0, by1] = proj(comm.bbox[0], comm.bbox[1]);
+          const [bx1, by0] = proj(comm.bbox[2], comm.bbox[3]);
+          const polyMin = Math.min(Math.abs(bx1 - bx0), Math.abs(by1 - by0));
+          const isEm = stats.severity === "EMERGENCY";
+          const outerR = polyMin < 36 ? (isEm ? 25 : 22) : (isEm ? 18 : 16);
+          const innerR = polyMin < 36 ? (isEm ? 14 : 12.5) : (isEm ? 10 : 9);
+          ctx.save();
+          // Outer soft color aura
+          const grad = ctx.createRadialGradient(lx, ly, innerR * 0.4, lx, ly, outerR);
+          grad.addColorStop(0, isEm ? "rgba(220, 38, 38, 0.62)" : "rgba(245, 158, 11, 0.60)");
+          grad.addColorStop(1, isEm ? "rgba(220, 38, 38, 0.04)" : "rgba(245, 158, 11, 0.04)");
+          ctx.fillStyle = grad;
+          ctx.beginPath(); ctx.arc(lx, ly, outerR, 0, Math.PI * 2); ctx.fill();
+          // Crisp white-bordered solid color point
+          ctx.fillStyle = isEm ? "#dc2626" : "#f59e0b";
+          ctx.strokeStyle = "#ffffff";
+          ctx.lineWidth = 2.4;
+          ctx.beginPath(); ctx.arc(lx, ly, innerR, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.restore();
+        });
+
         const placedLabels = [];
         renderedCommunes.forEach(({ comm, stats }) => {
           const [lx, ly] = proj(comm.label[0], comm.label[1]);
@@ -6979,8 +7006,11 @@
           const [bx1, by0] = proj(comm.bbox[2], comm.bbox[3]);
           const polyW = Math.abs(bx1 - bx0);
           const polyH = Math.abs(by1 - by0);
-          if (polyW < 24 || polyH < 14) return;
-          if (placedLabels.some(p => Math.abs(p[0] - lx) < 48 && Math.abs(p[1] - ly) < 22)) return;
+          const isRisk = stats.status === "lose" && (stats.severity === "EMERGENCY" || stats.severity === "CRITICAL");
+          if (!isRisk && (polyW < 24 || polyH < 14)) return;
+          const minDx = isRisk ? 34 : 48;
+          const minDy = isRisk ? 18 : 22;
+          if (placedLabels.some(p => Math.abs(p[0] - lx) < minDx && Math.abs(p[1] - ly) < minDy)) return;
           placedLabels.push([lx, ly]);
 
           const scoreText = `${stats.finalOwn}:${stats.finalComp}`;
@@ -6988,13 +7018,31 @@
           ctx.textAlign = "center";
           ctx.lineJoin = "round";
 
-          // Ratio label (bold white halo + deep ink)
-          ctx.font = "900 12.5px Inter, system-ui, sans-serif";
-          ctx.lineWidth = 3.8;
-          ctx.strokeStyle = "rgba(255, 255, 255, 0.96)";
-          ctx.strokeText(scoreText, lx, ly);
-          ctx.fillStyle = stats.status === "win" ? "#064e3b" : "#7f1d1d";
-          ctx.fillText(scoreText, lx, ly);
+          if (isRisk) {
+            const isEm = stats.severity === "EMERGENCY";
+            ctx.font = "900 12px Inter, system-ui, sans-serif";
+            const pw = Math.max(38, ctx.measureText(scoreText).width + 12);
+            const ph = 20;
+            ctx.shadowColor = "rgba(15, 23, 42, 0.45)";
+            ctx.shadowBlur = 5;
+            ctx.fillStyle = isEm ? "#dc2626" : "#d97706";
+            ctx.strokeStyle = "#ffffff";
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.roundRect(lx - pw / 2, ly - ph / 2, pw, ph, 10);
+            ctx.fill(); ctx.stroke();
+            ctx.shadowBlur = 0;
+            ctx.fillStyle = "#ffffff";
+            ctx.fillText(scoreText, lx, ly + 4.2);
+          } else {
+            // Ratio label (bold white halo + deep ink)
+            ctx.font = "900 12.5px Inter, system-ui, sans-serif";
+            ctx.lineWidth = 3.8;
+            ctx.strokeStyle = "rgba(255, 255, 255, 0.96)";
+            ctx.strokeText(scoreText, lx, ly);
+            ctx.fillStyle = stats.status === "win" ? "#064e3b" : "#7f1d1d";
+            ctx.fillText(scoreText, lx, ly);
+          }
 
           // Commune name underneath only when polygon has room so dense urban areas stay clean
           if (z >= 9.6 && polyW >= 54 && polyH >= 26) {
