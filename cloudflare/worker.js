@@ -598,15 +598,6 @@ export default {
         ).run();
 
         console.log(JSON.stringify({ event: "submission_saved", id, region, dealer, outletType, uid }));
-        if (env.TELEGRAM_BOT_TOKEN) {
-          const alertText =
-            `✅ <b>New GT Survey Submitted</b>\n` +
-            `• <b>${region}-${dealer}</b> | ${outletName} (${outletType})\n` +
-            `• Date: <b>${reportDate}</b>` +
-            (Number.isFinite(lat) && Number.isFinite(lon) ? `\n• GPS: <code>${lat.toFixed(5)}, ${lon.toFixed(5)}</code>` : "") +
-            (uname ? `\n• By: @${uname} (${uid})` : (uid ? `\n• By ID: ${uid}` : ""));
-          ctx.waitUntil(sendTelegramMessage(env.TELEGRAM_BOT_TOKEN, 5400514256, alertText));
-        }
         return jsonResponse({ ok: true, id, report_date: reportDate, synced: true }, 201);
       }
 
