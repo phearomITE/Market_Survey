@@ -584,7 +584,8 @@ def build() -> None:
       }
       if (dashSel) {
         dashSel.innerHTML = sorted.map(([, opt]) => `<option value="${opt.val}">${opt.label}</option>`).join("");
-        dashSel.value = sorted.some(([, opt]) => opt.val === (dashSource || "s20261128")) ? (dashSource || "s20261128") : "s20261128";
+        const targetDashVal = (typeof dashSource !== "undefined" && dashSource && sorted.some(([, opt]) => opt.val === dashSource)) ? dashSource : "s20261128";
+        dashSel.value = targetDashVal;
       }
     }
 
@@ -1764,17 +1765,16 @@ def build() -> None:
         'const rdTxt = [s.region, s.dealer || (rc.comm && rc.comm.dealer)].filter(Boolean).join("-");\n          const metaTxt = `${rdTxt ? rdTxt + " • " : ""}${provKh} • ${s.district} • ${s.count} ${s.count === 1 ? "Outlet" : "Outlets"}`;\n          ctx.fillText(metaTxt.length > 58 ? metaTxt.slice(0, 57) + "…" : metaTxt, cardX + 12 * sf, cardY + 38 * sf);',
     )
 
-    # 2. Upgrade Map Dashboard: Add Top N filter (Top 3, Top 5, Top 10, Top 20, Top 30, All) by selected Product
-    TOPN_FILTER_HTML = '''          <div class="min-w-[116px]">
-            <label for="dash-topn-sel" class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Top Rank</label>
+    # 2. Upgrade Map Dashboard: Top Losing DEALERS filter (Top 3, Top 5, Top 10, Top 20, All) by selected Product + Auto-Zoom + Clickable Dealer Strip!
+    TOPN_FILTER_HTML = '''          <div class="min-w-[136px]">
+            <label for="dash-topn-sel" class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Top Losing Dealers</label>
             <select id="dash-topn-sel" onchange="onDashTopNChange(this.value)"
               class="w-full h-[34px] rounded-xl bg-slate-50/90 hover:bg-white border border-slate-200/90 px-2.5 text-xs font-semibold text-slate-800 focus:outline-none focus:border-emerald-600 cursor-pointer">
-              <option value="ALL">All Communes</option>
-              <option value="3">Top 3</option>
-              <option value="5">Top 5</option>
-              <option value="10">Top 10</option>
-              <option value="20">Top 20</option>
-              <option value="30">Top 30</option>
+              <option value="ALL">All Dealers</option>
+              <option value="3">Top 3 Losing</option>
+              <option value="5">Top 5 Losing</option>
+              <option value="10">Top 10 Losing</option>
+              <option value="20">Top 20 Losing</option>
             </select>
           </div>
           <button type="button" onclick="resetDashAllFilters()"'''
@@ -1783,13 +1783,20 @@ def build() -> None:
         TOPN_FILTER_HTML,
         1,
     )
+    # Add clickable Top Losing Dealers quick-zoom strip right above the Map Dashboard map card
+    html = html.replace(
+        '<!-- 5. FULL-WIDTH 12-Col Executive Commune Choropleth Map',
+        '<div id="dash-top-dealers-strip" class="hidden flex flex-wrap items-center gap-1.5 px-3.5 py-2.5 rounded-2xl bg-white border border-rose-200/80 shadow-2xs"></div>\n        <!-- 5. FULL-WIDTH 12-Col Executive Commune Choropleth Map',
+        1,
+    )
     # Match Generate Report map cleanliness: default Points checkbox OFF on Map Dashboard (user can still toggle on)
     html = html.replace(
         '<input type="checkbox" id="dash-opt-points" checked onchange="renderDashMap()"',
         '<input type="checkbox" id="dash-opt-points" onchange="renderDashMap()"',
     )
-    # Add dashTopN state + handler + Khmer province lookup helper
+    # Add dashTopN state + Top Losing Dealers computation + Auto-Zoom + Khmer province lookup helper
     DASH_TOPN_JS = """    let _dashTopN = "ALL";
+    let _dashTopDealerFocus = null;
     const PROV_KH_GLOBAL = {
       "Phnom Penh": "រាជធានីភ្នំពេញ", "Kandal": "ខេត្តកណ្តាល", "Kampong Cham": "ខេត្តកំពង់ចាម",
       "Tboung Khmum": "ខេត្តត្បូងឃ្មុំ", "Prey Veng": "ខេត្តព្រៃវែង", "Svay Rieng": "ខេត្តស្វាយរៀង",
@@ -1801,13 +1808,110 @@ def build() -> None:
       "Ratanakiri": "ខេត្តរតនគិរី", "Mondulkiri": "ខេត្តមណ្ឌលគិរី", "Preah Vihear": "ខេត្តព្រះវិហារ",
       "Oddar Meanchey": "ខេត្តឧត្តរមានជ័យ"
     };
-    function onDashTopNChange(val) {
-      _dashTopN = val || "ALL";
-      renderDashMapDashboard();
-    }
     function _getDashTopNLimit() {
       const n = Number(_dashTopN);
       return Number.isFinite(n) && n > 0 ? n : 9999;
+    }
+    function computeTopLosingDealers(outlets, activeProds, limitN) {
+      const byD = new Map();
+      const pList = (activeProds && activeProds.length) ? activeProds : (typeof ALL_CMFB_PRODUCTS !== "undefined" ? ALL_CMFB_PRODUCTS : []);
+      for (const o of (outlets || [])) {
+        const dCode = String(o.dealer || "").toUpperCase();
+        if (!dCode) continue;
+        let rec = byD.get(dCode);
+        if (!rec) {
+          rec = { dealer: dCode, region: String(o.region || "R1").toUpperCase(), ownSum: 0, compSum: 0, pairs: 0, loseOutlets: 0, totalOutlets: 0 };
+          byD.set(dCode, rec);
+        }
+        rec.totalOutlets += 1;
+        let oOwn = 0, oComp = 0, oCnt = 0;
+        for (const p of pList) {
+          const s = (o.scores && o.scores[p.idx]) || null;
+          if (s && s.comp > 0 && (s.own >= 0 || s.comp > 0)) {
+            oOwn += Math.max(0, s.own);
+            oComp += s.comp;
+            oCnt += 1;
+          }
+        }
+        if (oCnt > 0) {
+          rec.ownSum += oOwn / oCnt;
+          rec.compSum += oComp / oCnt;
+          rec.pairs += 1;
+          if (oComp > oOwn) rec.loseOutlets += 1;
+        }
+      }
+      const losing = [];
+      byD.forEach(rec => {
+        if (rec.pairs === 0) return;
+        const avgOwn = rec.ownSum / rec.pairs;
+        const avgComp = rec.compSum / rec.pairs;
+        if (avgComp > avgOwn) {
+          const normOwn = Math.max(0, Math.min(9, Math.round((avgOwn / avgComp) * 10)));
+          losing.push({ ...rec, avgOwn, avgComp, normOwn, normComp: 10 });
+        }
+      });
+      losing.sort((a, b) => a.normOwn - b.normOwn || b.loseOutlets - a.loseOutlets || a.avgOwn - b.avgOwn);
+      return losing.slice(0, limitN);
+    }
+    function focusTopLosingDealer(dCode) {
+      _dashTopDealerFocus = (_dashTopDealerFocus === dCode) ? null : dCode;
+      if (_dashTopDealerFocus) {
+        dashMapState.dealers.clear();
+        dashMapState.dealers.add(_dashTopDealerFocus);
+      } else {
+        applyDashTopLosingDealersSelection(false);
+      }
+      if (typeof updateMsButtonLabels === "function") updateMsButtonLabels();
+      if (typeof autoFitDashMapToSelection === "function") autoFitDashMapToSelection();
+      renderDashMapDashboard();
+    }
+    function applyDashTopLosingDealersSelection(resetFocus = true) {
+      if (resetFocus) _dashTopDealerFocus = null;
+      const strip = document.getElementById("dash-top-dealers-strip");
+      if (_dashTopN === "ALL") {
+        dashMapState.dealers.clear();
+        if (strip) strip.classList.add("hidden");
+        return;
+      }
+      const allOutlets = buildDashOutletsDataset();
+      const baseFiltered = allOutlets.filter(o => {
+        if (dashMapState.regions.size > 0 && !dashMapState.regions.has(o.region)) return false;
+        if (dashMapState.provinces.size > 0 && !dashMapState.provinces.has(o.province)) return false;
+        return true;
+      });
+      const activeProds = getActiveProducts();
+      const topDealers = computeTopLosingDealers(baseFiltered, activeProds, _getDashTopNLimit());
+      dashMapState.dealers.clear();
+      if (_dashTopDealerFocus && topDealers.some(d => d.dealer === _dashTopDealerFocus)) {
+        dashMapState.dealers.add(_dashTopDealerFocus);
+      } else {
+        _dashTopDealerFocus = null;
+        topDealers.forEach(d => dashMapState.dealers.add(d.dealer));
+      }
+      if (strip) {
+        if (!topDealers.length) {
+          strip.classList.remove("hidden");
+          strip.innerHTML = `<span class="text-[11px] font-bold text-emerald-700">No losing dealers for selected product!</span>`;
+        } else {
+          strip.classList.remove("hidden");
+          const pName = activeProds.length === 1 ? activeProds[0].cmfb : `${activeProds.length} Products`;
+          strip.innerHTML =
+            `<span class="text-[11px] font-bold text-rose-700 mr-1">Top ${topDealers.length} Losing Dealers (${pName}) — click to zoom in:</span>` +
+            `<button type="button" onclick="focusTopLosingDealer(null)" class="px-2.5 py-1 rounded-lg text-[10.5px] font-bold border cursor-pointer ${!_dashTopDealerFocus ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-600 border-slate-200 hover:border-slate-400'}">All Top ${topDealers.length}</button>` +
+            topDealers.map((d, i) => {
+              const active = _dashTopDealerFocus === d.dealer;
+              const sevCls = d.normOwn < 5 ? (active ? 'bg-red-600 text-white border-red-600' : 'bg-red-50 text-red-700 border-red-200 hover:bg-red-100') : (active ? 'bg-amber-600 text-white border-amber-600' : 'bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100');
+              return `<button type="button" onclick="focusTopLosingDealer('${d.dealer}')" class="px-2.5 py-1 rounded-lg text-[10.5px] font-bold border cursor-pointer transition-colors ${sevCls}">#${i + 1} ${d.region}-${d.dealer} <span class="opacity-85">(${d.normOwn}:10)</span></button>`;
+            }).join("");
+        }
+      }
+    }
+    function onDashTopNChange(val) {
+      _dashTopN = val || "ALL";
+      applyDashTopLosingDealersSelection(true);
+      if (typeof updateMsButtonLabels === "function") updateMsButtonLabels();
+      if (typeof autoFitDashMapToSelection === "function") autoFitDashMapToSelection();
+      renderDashMapDashboard();
     }
 """
     html = html.replace(
@@ -1815,16 +1919,26 @@ def build() -> None:
         DASH_TOPN_JS + "\n    function initMapDashboardTab() {",
         1,
     )
-    # Reset _dashTopN inside resetDashAllFilters()
+    # Re-compute Top Losing Dealers & auto-zoom whenever user changes Product selection on Map Dashboard!
+    html = html.replace(
+        "      renderDashMapDashboard();",
+        "      if (_dashTopN !== \"ALL\") { applyDashTopLosingDealersSelection(true); autoFitDashMapToSelection(); }\n      renderDashMapDashboard();",
+        2,
+    )
+    # Reset _dashTopN & strip inside resetDashAllFilters()
     html = html.replace(
         "    function resetDashAllFilters() {",
-        "    function resetDashAllFilters() {\n      _dashTopN = \"ALL\";\n      const _tn = document.getElementById(\"dash-topn-sel\");\n      if (_tn) _tn.value = \"ALL\";",
+        "    function resetDashAllFilters() {\n      _dashTopN = \"ALL\";\n      _dashTopDealerFocus = null;\n      const _tn = document.getElementById(\"dash-topn-sel\");\n      if (_tn) _tn.value = \"ALL\";\n      const _st = document.getElementById(\"dash-top-dealers-strip\");\n      if (_st) _st.classList.add(\"hidden\");",
         1,
     )
-    # Apply Top N limit + Khmer Commune/Province + Region-Dealer badge to Map Dashboard Risk Notes Grid
+    # Ensure region + communeKh are stored on every commStatsMap entry so Generate Report & Map Dashboard show R2-TAK2 etc.!
+    html = html.replace(
+        "            commune: o.commune, district: o.district, province: o.province,",
+        "            region: o.region, commune: o.commune, communeKh: (typeof getCommuneKhName === 'function' ? getCommuneKhName(o.dealer, o.commune) : o.commune), district: o.district, province: o.province,",
+    )
     html = html.replace(
         "          riskHost.innerHTML = visibleRiskNotes.slice(0, 36).map(n => {",
-        "          const _lim = _dashTopN === \"ALL\" ? 36 : _getDashTopNLimit();\n          riskHost.innerHTML = visibleRiskNotes.slice(0, _lim).map((n, rIdx) => {",
+        "          riskHost.innerHTML = visibleRiskNotes.slice(0, 36).map((n, rIdx) => {",
     )
     html = html.replace(
         '                    <div class="text-xs font-extrabold text-slate-900 truncate">${n.commune} · ${n.villages[0] || "Phum 1"}</div>\n                    <div class="text-[10px] text-slate-500 truncate">${n.district} • ${n.province} (${n.dealer}) • ${n.count} Outlets</div>',
@@ -1838,28 +1952,6 @@ def build() -> None:
     html = html.replace(
         '            ctx.font = "600 10px Inter, system-ui, sans-serif";\n            ctx.fillText(`Province: ${s.province} · Dist: ${rc.comm.district}`.slice(0, 42), cardX + 20, cardY + 49);',
         '            ctx.font = "600 10px \'Kantumruy Pro\', \'Noto Sans Khmer\', Inter, system-ui, sans-serif";\n            const _rdDash = [s.region, s.dealer || rc.comm.dealer].filter(Boolean).join("-");\n            const _pKhDash = PROV_KH_GLOBAL[s.province] || s.province;\n            ctx.fillText(`${_rdDash ? _rdDash + " • " : ""}${_pKhDash} • ${rc.comm.district}`.slice(0, 46), cardX + 20, cardY + 49);',
-    )
-    # Apply Top N filter to Map Dashboard rendered polygons when Top 3 / 5 / 10 / 20 is active (highlights Top N worst communes for selected product!)
-    html = html.replace(
-        "      const commStatsMap = computeCommuneChoroplethStats(filtered, activeProds);",
-        """      const _rawCommMap = computeCommuneChoroplethStats(filtered, activeProds);
-      let commStatsMap = _rawCommMap;
-      if (_dashTopN !== "ALL") {
-        const _nLim = _getDashTopNLimit();
-        const _rk = { EMERGENCY: 0, CRITICAL: 1, NORMAL: 2 };
-        const _topKeys = new Set(
-          [..._rawCommMap.entries()]
-            .sort((a, b) => _rk[a[1].severity] - _rk[b[1].severity] || a[1].finalOwn - b[1].finalOwn || b[1].count - a[1].count)
-            .slice(0, _nLim)
-            .map(([k]) => k)
-        );
-        commStatsMap = new Map([..._rawCommMap.entries()].filter(([k]) => _topKeys.has(k)));
-      }""",
-    )
-    # Store communeKh on commStatsMap entries so Risk Note cards also show official Khmer commune names!
-    html = html.replace(
-        "            commune: o.commune, district: o.district, province: o.province,",
-        "            commune: o.commune, communeKh: (typeof getCommuneKhName === 'function' ? getCommuneKhName(o.dealer, o.commune) : o.commune), district: o.district, province: o.province,",
     )
     html = html.replace(
         "    function initMapDashboardTab() {",
