@@ -98,6 +98,35 @@ CLOUDFLARE_API_BRIDGE_JS = r"""
               SURVEY_2026_11_28 = b.base;
               window._cmfbSurvey20261128Outlets = null;
             }
+            window._cfSurveyDates = Array.isArray(b && b.dates) ? b.dates : [];
+            window._cfLiveRows = (Array.isArray(b && b.liveRows) ? b.liveRows : []).map(row => {
+              let p = {};
+              try { p = JSON.parse(row.payload_json || "{}"); } catch (_) {}
+              return {
+                ...p,
+                _id: row.id,
+                id: row.id,
+                report_date: row.report_date,
+                region: row.region,
+                dealer: row.dealer,
+                final_summary_report_type: "gt",
+                group_no: row.group_no || p.group_no || "",
+                member_no: row.member_no || p.member_no || "",
+                outlet_name: row.outlet_name || p.outlet_name || "",
+                outlet_type: p.outlet_type || String(row.outlet_type || "drink_shop").toLowerCase().replace(/\s+/g, "_"),
+                outlet_type_label: row.outlet_type || "Drink Shop",
+                location_of_visit_text: row.location_text || p.location_of_visit_text || "",
+                lat: row.lat,
+                lon: row.lon,
+                province: row.province || "",
+                district: row.district || "",
+                commune: row.commune || "",
+                key_issues_detail: row.key_issues || p.key_issues_detail || "",
+                initiative_idea_suggestion: row.suggestions || p.initiative_idea_suggestion || "",
+                _submittedAt: row.created_at,
+              };
+            });
+            if (typeof populateReportSourceDates === "function") populateReportSourceDates();
           }
           _cfGeoLoaded = Boolean(KML_TERRITORIES && KML_TERRITORIES.dealers && KML_TERRITORIES.dealers.length > 0);
           return _cfGeoLoaded;
@@ -520,11 +549,50 @@ def build() -> None:
       }
     });
 
+    function getD1RowsForActiveDate() {
+      const liveRows = Array.isArray(window._cfLiveRows) ? window._cfLiveRows : [];
+      if (String(reportSource || "").startsWith("date:")) {
+        const dt = String(reportSource).slice(5);
+        return liveRows.filter(r => String(r.report_date || "").slice(0, 10) === dt);
+      }
+      return liveRows.length ? liveRows : loadHistory();
+    }
+
+    function populateReportSourceDates() {
+      const sel = document.getElementById("report-source");
+      const dashSel = document.getElementById("dash-source-sel");
+      const dates = Array.isArray(window._cfSurveyDates) ? window._cfSurveyDates : [];
+      const baseDate = (typeof SURVEY_2026_11_28 !== "undefined" && SURVEY_2026_11_28?.meta?.date) || "2026-11-28";
+      const baseTot = (typeof SURVEY_2026_11_28 !== "undefined" && SURVEY_2026_11_28?.meta?.gtOutlets) || 787;
+      const baseDealers = (typeof SURVEY_2026_11_28 !== "undefined" && Array.isArray(SURVEY_2026_11_28?.dealers)) ? SURVEY_2026_11_28.dealers.length : 64;
+
+      const dateMap = new Map();
+      dateMap.set(baseDate, { val: "s20261128", label: `Date: ${baseDate} (${baseTot} Outlets • ${baseDealers} Dealers)` });
+      dates.forEach(d => {
+        const iso = String(d.report_date || "").slice(0, 10);
+        const cnt = Number(d.cnt || 0);
+        if (!iso || iso === baseDate) return;
+        dateMap.set(iso, { val: `date:${iso}`, label: `Date: ${iso} (${cnt} ${cnt === 1 ? "Outlet" : "Outlets"})` });
+      });
+
+      const sorted = [...dateMap.entries()].sort((a, b) => b[0].localeCompare(a[0]));
+      const curVal = reportSource || "s20261128";
+      if (sel) {
+        sel.innerHTML = sorted.map(([, opt]) => `<option value="${opt.val}">${opt.label}</option>`).join("");
+        sel.value = sorted.some(([, opt]) => opt.val === curVal) ? curVal : "s20261128";
+        reportSource = sel.value;
+      }
+      if (dashSel) {
+        dashSel.innerHTML = sorted.map(([, opt]) => `<option value="${opt.val}">${opt.label}</option>`).join("");
+        dashSel.value = sorted.some(([, opt]) => opt.val === (dashSource || "s20261128")) ? (dashSource || "s20261128") : "s20261128";
+      }
+    }
+
     function getAvailableReportDealers() {
       if (reportSource === "s20261128" && typeof SURVEY_2026_11_28 !== "undefined" && SURVEY_2026_11_28 && Array.isArray(SURVEY_2026_11_28.dealers)) {
         return SURVEY_2026_11_28.dealers.map(d => ({ rd: d.rd, count: d.count }));
       }
-      const items = loadHistory();
+      const items = getD1RowsForActiveDate();
       const cnt = {};
       items.forEach(i => {
         const rd = `${String(i.region || "").toUpperCase()}-${String(i.dealer || "").toUpperCase()}`;
@@ -1254,7 +1322,7 @@ def build() -> None:
               0, 0, 0, (r.move !== null && r.move !== undefined) ? r.move : ""
             ]);
           }
-          const liveItems = loadHistory().filter(it => !isSummaryOnlyOutlet(it.outlet_name));
+          const liveItems = getD1RowsForActiveDate().filter(it => !isSummaryOnlyOutlet(it.outlet_name));
           for (const it of liveItems) {
             rows2.push([
               it.report_date || exportDate,
@@ -1289,6 +1357,39 @@ def build() -> None:
       }
     }
 """
+
+    # Clean default Report Data Source options (populated dynamically with Date: YYYY-MM-DD from D1!)
+    html = html.replace(
+        '''            <select id="report-source" onchange="onReportSourceChange(this.value)" class="tma-input w-full rounded-xl px-3 py-2 text-xs font-semibold">
+              <option value="s20261128">Survey 2026-11-28 (787 GT Outlets • 64 Dealers)</option>
+              <option value="live">Live Current Week Submissions</option>
+              <option value="template">R1-PTM6 Template Sample (34 Outlets)</option>
+            </select>''',
+        '''            <select id="report-source" onchange="onReportSourceChange(this.value)" class="tma-input w-full rounded-xl px-3 py-2 text-xs font-semibold">
+              <option value="s20261128">Date: 2026-11-28 (787 Outlets • 64 Dealers)</option>
+            </select>''',
+    )
+    html = html.replace(
+        '''            <select id="dash-source-sel" onchange="onDashSourceChange(this.value)"
+              class="rounded-xl bg-white hover:bg-slate-50 border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 focus:outline-none focus:border-emerald-600 transition-colors cursor-pointer shadow-2xs">
+              <option value="s20261128">Survey 2026-11-28 (787 GT)</option>
+              <option value="live">Live Week Data</option>
+            </select>''',
+        '''            <select id="dash-source-sel" onchange="onDashSourceChange(this.value)"
+              class="rounded-xl bg-white hover:bg-slate-50 border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 focus:outline-none focus:border-emerald-600 transition-colors cursor-pointer shadow-2xs">
+              <option value="s20261128">Date: 2026-11-28 (787 Outlets)</option>
+            </select>''',
+    )
+    # Route computeLiveReportData() to read D1 rows for the selected Date: YYYY-MM-DD
+    html = html.replace(
+        "    function computeLiveReportData(dealerFilter) {\n      const all = loadHistory();",
+        "    function computeLiveReportData(dealerFilter) {\n      const all = getD1RowsForActiveDate();",
+    )
+    # Clear selected dealers cleanly on Report Data Source date change
+    html = html.replace(
+        "    function onReportSourceChange(val) {\n      reportSource = val;\n      reportDealerFilter = \"ALL\";\n      populateReportDealerSelect();\n      refreshReportPreview();\n    }",
+        "    function onReportSourceChange(val) {\n      reportSource = val;\n      reportSelectedDealers.clear();\n      _multiDealerPreviewKey = \"ALL\";\n      reportDealerFilter = \"ALL\";\n      populateReportDealerSelect();\n      if (typeof updateReportDealerMsUI === \"function\") updateReportDealerMsUI();\n      refreshReportPreview();\n    }",
+    )
 
     # Replace single-select dealer filter with Multi-Select Dealer Filter UI
     html = html.replace(
