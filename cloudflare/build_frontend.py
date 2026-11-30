@@ -1889,16 +1889,19 @@ def build() -> None:
       }
       const cLon = (minLon + maxLon) / 2;
       const cLat = (minLat + maxLat) / 2;
-      const spanLon = Math.max(0.14, (maxLon - minLon) * 1.65);
-      const spanLat = Math.max(0.11, (maxLat - minLat) * 1.65);
       const canvas = document.getElementById("dash-map-canvas");
-      const W = canvas ? (canvas.clientWidth || 1000) : 1000;
-      const H = canvas ? (canvas.clientHeight || 560) : 560;
-      const zLon = Math.log2((W * 0.62 * 360) / (256 * spanLon));
-      const zLat = Math.log2((H * 0.72 * 180) / (256 * spanLat));
-      dashMapState.centerLon = cLon + spanLon * 0.14;
+      const W = canvas ? (canvas.clientWidth || 1200) : 1200;
+      const H = canvas ? (canvas.clientHeight || 760) : 760;
+      const twoSideCards = losingStats.length > 6;
+      const availW = Math.max(320, W - (twoSideCards ? 530 : 320));
+      const availH = Math.max(260, H - 100);
+      const wxSpan = Math.max(0.00025, Math.abs(lonToWorldX(maxLon, 0) - lonToWorldX(minLon, 0)));
+      const wySpan = Math.max(0.00025, Math.abs(latToWorldY(minLat, 0) - latToWorldY(maxLat, 0)));
+      const zX = Math.log2((availW * 0.84) / wxSpan);
+      const zY = Math.log2((availH * 0.84) / wySpan);
+      dashMapState.centerLon = twoSideCards ? cLon : (cLon + Math.max(0.04, (maxLon - minLon) * 0.14));
       dashMapState.centerLat = cLat;
-      dashMapState.zoomLevel = Math.max(6.8, Math.min(12.2, Math.min(zLon, zLat)));
+      dashMapState.zoomLevel = Math.max(7.2, Math.min(13.0, Math.min(zX, zY)));
     }
     function focusTopLosingDealer(dCode) {
       _dashTopDealerFocus = (_dashTopDealerFocus === dCode) ? null : dCode;
@@ -2029,8 +2032,8 @@ def build() -> None:
         """                    <div class="text-xs font-extrabold text-slate-900 truncate">${n.communeKh || n.commune}</div>
                     <div class="text-[10px] text-slate-500 truncate"><strong class="text-slate-700">${[n.region, n.dealer].filter(Boolean).join("-")}</strong> • ${PROV_KH_GLOBAL[n.province] || n.province} • ${n.district} • ${n.count} ${n.count === 1 ? "Outlet" : "Outlets"}</div>""",
     )
-    # Include ALL Emergency (<5) & Critical (5-7) Commune Movement Risk Notes in Export PNG (bigger map + clean 4-col Khmer cards, NO Villages, NO Normal!)
-    PNG_EXPORT_UPGRADE_JS = """    function downloadDashboardMapPNG() {
+    # Include ALL Emergency (<5) & Critical (5-7) Commune Movement Risk Notes in Export PNG (auto-zoomed BIG map + clean 4-col Khmer cards, NO Villages, NO Normal!)
+    PNG_EXPORT_UPGRADE_JS = """    async function downloadDashboardMapPNG() {
       const snap = window._dashLatestSnapshot;
       if (!snap) return;
 
@@ -2042,7 +2045,7 @@ def build() -> None:
 
       const W = 1800;
       const headerH = 86;
-      const mapH = 1100;
+      const mapH = 1180;
       const cols = 4;
       const cardGap = 14;
       const cardH = 104;
@@ -2050,6 +2053,81 @@ def build() -> None:
       const notesHdrH = riskNotes.length ? 56 : 0;
       const notesGridH = riskNotes.length ? (rowsCount * cardH + Math.max(0, rowsCount - 1) * cardGap + 24) : 0;
       const H = headerH + mapH + 28 + notesHdrH + notesGridH + 24;
+
+      const mapTop = headerH + 18;
+      const mapW = W - 48;
+
+      // Save current interactive camera and auto-zoom TIGHTLY to highlighted Emergency/Critical communes for a BIG crisp PNG map!
+      const prevCam = {
+        centerLon: dashMapState.centerLon,
+        centerLat: dashMapState.centerLat,
+        zoomLevel: dashMapState.zoomLevel
+      };
+      try {
+        let minLon = Infinity, maxLon = -Infinity, minLat = Infinity, maxLat = -Infinity;
+        const targetList = riskNotes.length ? riskNotes : allCommList;
+        targetList.forEach(s => {
+          const comms = typeof getDealerCommunes === "function" ? getDealerCommunes(s.dealer) : [];
+          const match = comms.find(c => c.key === s.key || c.commune === s.commune);
+          if (match && match.bbox) {
+            minLon = Math.min(minLon, match.bbox[0]);
+            minLat = Math.min(minLat, match.bbox[1]);
+            maxLon = Math.max(maxLon, match.bbox[2]);
+            maxLat = Math.max(maxLat, match.bbox[3]);
+          } else if (Number.isFinite(s.lon) && Number.isFinite(s.lat)) {
+            minLon = Math.min(minLon, s.lon - 0.05);
+            maxLon = Math.max(maxLon, s.lon + 0.05);
+            minLat = Math.min(minLat, s.lat - 0.04);
+            maxLat = Math.max(maxLat, s.lat + 0.04);
+          }
+        });
+        if (Number.isFinite(minLon) && typeof lonToWorldX === "function" && typeof latToWorldY === "function") {
+          const cLon = (minLon + maxLon) / 2;
+          const cLat = (minLat + maxLat) / 2;
+          const twoSides = riskNotes.length > 6;
+          const availW = twoSides ? (mapW - 556) : (riskNotes.length > 0 ? (mapW - 336) : (mapW - 80));
+          const availH = mapH - 96;
+          const wxSpan = Math.max(0.00025, Math.abs(lonToWorldX(maxLon, 0) - lonToWorldX(minLon, 0)));
+          const wySpan = Math.max(0.00025, Math.abs(latToWorldY(minLat, 0) - latToWorldY(maxLat, 0)));
+          const zX = Math.log2((availW * 0.88) / wxSpan);
+          const zY = Math.log2((availH * 0.88) / wySpan);
+          dashMapState.zoomLevel = Math.max(7.6, Math.min(13.2, Math.min(zX, zY)));
+          dashMapState.centerLon = twoSides ? cLon : (riskNotes.length > 0 ? cLon + Math.max(0.03, (maxLon - minLon) * 0.12) : cLon);
+          dashMapState.centerLat = cLat;
+
+          // Preload slippy map tiles for the exact zoomed-in PNG viewport so basemap is crisp!
+          const layer = dashMapState.mapLayer;
+          if ((layer === "street" || layer === "satellite") && typeof requestSlippyTile === "function") {
+            const z = dashMapState.zoomLevel;
+            const tz = Math.max(5, Math.min(16, Math.round(z)));
+            const scale = Math.pow(2, z - tz);
+            const tileSize = 256 * scale;
+            const maxTile = Math.pow(2, tz);
+            const cWX = lonToWorldX(dashMapState.centerLon, z);
+            const cWY = latToWorldY(dashMapState.centerLat, z);
+            const tlWX = cWX - mapW / 2, tlWY = cWY - mapH / 2;
+            const xS = Math.floor(tlWX / tileSize), xE = Math.floor((tlWX + mapW) / tileSize);
+            const yS = Math.floor(tlWY / tileSize), yE = Math.floor((tlWY + mapH) / tileSize);
+            const pending = [];
+            for (let tx = xS; tx <= xE; tx++) {
+              for (let ty = yS; ty <= yE; ty++) {
+                if (ty < 0 || ty >= maxTile) continue;
+                const wrapX = ((tx % maxTile) + maxTile) % maxTile;
+                const entry = requestSlippyTile(layer, tz, wrapX, ty);
+                if (entry && entry.status === "loading" && entry.img) {
+                  pending.push(new Promise(res => {
+                    entry.img.addEventListener("load", res, { once: true });
+                    entry.img.addEventListener("error", res, { once: true });
+                  }));
+                }
+              }
+            }
+            if (pending.length) {
+              await Promise.race([Promise.all(pending), new Promise(r => setTimeout(r, 2400))]);
+            }
+          }
+        }
+      } catch (e) {}
 
       const out = document.createElement("canvas");
       out.width = W; out.height = H;
@@ -2074,9 +2152,7 @@ def build() -> None:
       const crCnt = riskNotes.filter(n => n.severity === "CRITICAL").length;
       ctx.fillText(`Outlets: ${snap.total}  |  Emergency (<5): ${emCnt}  •  Critical (5–7): ${crCnt}`, W - 32, 50);
 
-      // 2. Large, Crisp Commune Choropleth Map Frame
-      const mapTop = headerH + 18;
-      const mapW = W - 48;
+      // 2. Large, Crisp, Tightly Zoomed Commune Choropleth Map Frame
       const mapCanvas = document.createElement("canvas");
       mapCanvas.width = mapW; mapCanvas.height = mapH;
       const mCtx = mapCanvas.getContext("2d");
@@ -2088,6 +2164,11 @@ def build() -> None:
         renderDashMapToContext(mCtx, mapW, mapH, true);
         ctx.drawImage(mapCanvas, 24, mapTop);
       }
+      // Restore interactive camera immediately after rendering PNG map
+      dashMapState.centerLon = prevCam.centerLon;
+      dashMapState.centerLat = prevCam.centerLat;
+      dashMapState.zoomLevel = prevCam.zoomLevel;
+
       ctx.strokeStyle = "#cbd5e1";
       ctx.lineWidth = 1.5;
       ctx.strokeRect(24, mapTop, mapW, mapH);
