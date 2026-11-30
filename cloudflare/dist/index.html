@@ -8047,20 +8047,9 @@
         ? dealers.flatMap(d => getDealerCommunes(d.code))
         : getDealerCommunes(dealerObj.code);
 
-      // Compute tight geographic bounding box — zoom deep down (dipdown) to matching filtered communes!
+      // Always fit the FULL Dealer Boundary (never crop dealer territory!), while coloring ONLY communes matching the active Severity Filter!
       let minLon = Infinity, minLat = Infinity, maxLon = -Infinity, maxLat = -Infinity;
-      const matchingCommsForZoom = comms.filter(c => _matchesReportRiskFilter(commStatsMap.get(c.key)));
-      if (matchingCommsForZoom.length > 0) {
-        matchingCommsForZoom.forEach(c => c.ring.forEach(pt => {
-          if (pt[0] < minLon) minLon = pt[0];
-          if (pt[0] > maxLon) maxLon = pt[0];
-          if (pt[1] < minLat) minLat = pt[1];
-          if (pt[1] > maxLat) maxLat = pt[1];
-        }));
-        const padLon = Math.max(0.035, (maxLon - minLon) * 0.28);
-        const padLat = Math.max(0.028, (maxLat - minLat) * 0.28);
-        minLon -= padLon; maxLon += padLon; minLat -= padLat; maxLat += padLat;
-      } else if (isAllMode) {
+      if (isAllMode) {
         minLon = 102.30; maxLon = 107.65; minLat = 10.35; maxLat = 14.72;
       } else {
         const ringsForBox = comms.length ? comms.map(c => c.ring) : dealerObj.rings;
