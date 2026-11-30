@@ -406,6 +406,7 @@ def main() -> None:
                         suggs.append(s)
 
         sku_counts: dict[str, list[Any]] = {}
+        raw_means: dict[str, float] = {}
         for rep_lbl, pfx, is_ncp in REPORT_SKUS:
             c = [0, 0, 0, 0]
             moves: list[int] = []
@@ -430,11 +431,49 @@ def main() -> None:
                         if bbe:
                             bbes.append(bbe)
             avail = sum(c)
-            avg_mv = int(math.floor((sum(moves) / len(moves)) + 0.5)) if moves else None
+            exact_mean = (sum(moves) / len(moves)) if moves else None
+            avg_mv = int(math.floor(exact_mean + 0.5)) if exact_mean is not None else None
             bbe_mode = mode_str(bbes) if bbes else "—"
             ncp_out = (int(round(ncp_vol)) if ncp_vol > 0 else "—") if is_ncp else "—"
             if avail > 0 or avg_mv is not None or ncp_out != "—":
                 sku_counts[rep_lbl] = [c[0], c[1], c[2], c[3], avg_mv, bbe_mode, ncp_out]
+                if exact_mean is not None:
+                    raw_means[rep_lbl] = exact_mean
+
+        # Base-10 No-Tie Normalization per official comparison group:
+        # Exactly ONE leader per active group gets Movement = 10; all others scale proportionally (capped <= 9, never tied!)
+        COMP_GROUPS = [
+            ["CB LITE", "GB SNOW", "HANUMAN LITE", "Krud LITE", "Greet LITE"],
+            ["CBC 4.4", "CB Original", "GB Original"],
+            ["CB BLACK", "Hanuman Black"],
+            ["CAMBODIA COLA", "Coca Cola 330ml"],
+            ["WURKZ", "Boostrong", "King Kong", "Krud ED"],
+            ["Wurkz Ice", "Champion", "King Kong Ice", "Krud Ice"],
+            ["CAMBODIA ED", "Super Boostrong", "AIRA"],
+            ["DAZZ", "BACCHUSE", "Dragon"],
+            ["DAZZ Zero Sugar", "BACCHUSE Sugar Free"],
+            ["IZE PET 300ml Flavour", "POP Z Flavour", "V Cola 350ml"],
+            ["IZE COLA PET 1.5L All SKUs", "Coca 1.5L", "Big Cola 3L"],
+            ["IZE COLA 500ml", "Coca 650ml"],
+            ["EXPREZ Melon", "EXPREZ Can", "Sting Can 330ml", "Idol Can 330ml"],
+            ["CAMBODIA Sport 500ml", "Pocari Sweat", "V-Active Sport"],
+            ["CAMBODIA WATER 500ml", "Vital 500mL", "Provida 500mL", "Ganzberg 500ml", "Hitech 500mL"],
+            ["CAMBODIA WATER 1500ml", "Vital 1500mL", "Provida 1500mL", "Ganzberg 1500ml", "Hitech 1500mL"],
+        ]
+        for grp in COMP_GROUPS:
+            active = [
+                (lbl, raw_means[lbl], sum(sku_counts[lbl][:4]))
+                for lbl in grp
+                if lbl in sku_counts and lbl in raw_means and raw_means[lbl] > 0
+            ]
+            if not active:
+                continue
+            active.sort(key=lambda t: (t[1], t[2]), reverse=True)
+            leader_lbl, leader_mean, _ = active[0]
+            sku_counts[leader_lbl][4] = 10
+            for lbl, mean_val, _ in active[1:]:
+                scaled = int(math.floor((mean_val / leader_mean) * 10.0 + 0.5))
+                sku_counts[lbl][4] = max(1, min(9, scaled))
 
         return {
             "rd": rd_label,
