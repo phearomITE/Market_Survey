@@ -2987,6 +2987,105 @@ def build() -> None:
         "      return applyCustomNotesAndDont(applyCustomComparisonsToReport(base || getTemplateSampleReportData()));",
         "      return applyReportSeverityFilterToData(applyCustomNotesAndDont(applyCustomComparisonsToReport(base || getTemplateSampleReportData())));",
     )
+    # Add Province, District & Commune labels cleanly inside the Generate Report Territory Map!
+    html = html.replace(
+        """      // Bold Outer Dealer Boundary (shared-arc dissolved)
+      if (dealerObj) {
+        ctx.beginPath();
+        dealerObj.rings.forEach(ring => {
+          ring.forEach((pt, idx) => {
+            const [x, y] = proj(pt[0], pt[1]);
+            if (idx === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+          });
+          ctx.closePath();
+        });
+        ctx.strokeStyle = "#0f172a";
+        ctx.lineWidth = Math.max(1.8, W / 750);
+        ctx.stroke();
+      }
+      ctx.restore();""",
+        """      // Bold Outer Dealer Boundary (shared-arc dissolved)
+      if (dealerObj) {
+        ctx.beginPath();
+        dealerObj.rings.forEach(ring => {
+          ring.forEach((pt, idx) => {
+            const [x, y] = proj(pt[0], pt[1]);
+            if (idx === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+          });
+          ctx.closePath();
+        });
+        ctx.strokeStyle = "#0f172a";
+        ctx.lineWidth = Math.max(1.8, W / 750);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // 2b. Clean Province, District & Commune Geographic Labels on Generate Report Map
+      if (!isAllMode && dealerObj) {
+        const sfGeo = Math.max(0.85, W / 1150);
+        const provKh = (typeof PROV_KH_GLOBAL !== "undefined" && PROV_KH_GLOBAL[dealerObj.province]) || dealerObj.province || "";
+        const distList = [...new Set(comms.map(c => c.district).filter(Boolean))];
+        const distStr = distList.slice(0, 3).join(", ") + (distList.length > 3 ? ` (+${distList.length - 3})` : "");
+
+        // Top-Left Province & District Badge
+        const bx = 14 * sfGeo, byBadge = 12 * sfGeo;
+        ctx.save();
+        ctx.font = `800 ${Math.round(12.5 * sfGeo)}px 'Kantumruy Pro', 'Noto Sans Khmer', Inter, system-ui, sans-serif`;
+        const line1 = `${dealerObj.region || ""}-${dealerObj.code} • ${provKh}`;
+        const line2 = distStr ? `District: ${distStr}` : "";
+        const w1 = ctx.measureText(line1).width;
+        ctx.font = `600 ${Math.round(11 * sfGeo)}px 'Kantumruy Pro', 'Noto Sans Khmer', Inter, system-ui, sans-serif`;
+        const w2 = line2 ? ctx.measureText(line2).width : 0;
+        const bw = Math.min(W * 0.56, Math.max(w1, w2) + 26 * sfGeo);
+        const bh = (line2 ? 42 : 26) * sfGeo;
+
+        ctx.fillStyle = "rgba(255, 255, 255, 0.95)";
+        ctx.strokeStyle = "rgba(15, 23, 42, 0.24)";
+        ctx.lineWidth = 1.2 * sfGeo;
+        ctx.beginPath();
+        ctx.roundRect(bx, byBadge, bw, bh, 10 * sfGeo);
+        ctx.fill(); ctx.stroke();
+
+        ctx.textAlign = "left";
+        ctx.fillStyle = "#006837";
+        ctx.font = `800 ${Math.round(12.5 * sfGeo)}px 'Kantumruy Pro', 'Noto Sans Khmer', Inter, system-ui, sans-serif`;
+        ctx.fillText(line1, bx + 12 * sfGeo, byBadge + 17 * sfGeo);
+        if (line2) {
+          ctx.fillStyle = "#334155";
+          ctx.font = `600 ${Math.round(11 * sfGeo)}px 'Kantumruy Pro', 'Noto Sans Khmer', Inter, system-ui, sans-serif`;
+          ctx.fillText(line2.length > 54 ? line2.slice(0, 53) + "…" : line2, bx + 12 * sfGeo, byBadge + 34 * sfGeo);
+        }
+        ctx.restore();
+
+        // Clean Non-Overlapping Khmer Commune Labels Inside Polygons
+        const placedCommLbls = [];
+        comms.forEach(c => {
+          const [lx, ly] = proj(c.label[0], c.label[1]);
+          if (lx < 20 || lx > mapAreaW - 20 || ly < byBadge + bh + 12 || ly > H - 24) return;
+          const [bx0, by1] = proj(c.bbox[0], c.bbox[1]);
+          const [bx1, by0] = proj(c.bbox[2], c.bbox[3]);
+          const polyW = Math.abs(bx1 - bx0), polyH = Math.abs(by1 - by0);
+          if (polyW < 34 * sfGeo || polyH < 16 * sfGeo) return;
+          if (placedCommLbls.some(p => Math.abs(p[0] - lx) < 58 * sfGeo && Math.abs(p[1] - ly) < 18 * sfGeo)) return;
+          placedCommLbls.push([lx, ly]);
+
+          const st = commStatsMap.get(c.key);
+          const isHl = _matchesReportRiskFilter(st);
+          const lbl = c.communeKh || c.commune || "";
+          if (!lbl) return;
+          ctx.save();
+          ctx.textAlign = "center";
+          ctx.lineJoin = "round";
+          ctx.font = `${isHl ? "800" : "600"} ${Math.round((isHl ? 10.5 : 9.2) * sfGeo)}px 'Kantumruy Pro', 'Noto Sans Khmer', Inter, system-ui, sans-serif`;
+          ctx.lineWidth = 3.2 * sfGeo;
+          ctx.strokeStyle = "rgba(255, 255, 255, 0.92)";
+          ctx.strokeText(lbl, lx, ly + 3 * sfGeo);
+          ctx.fillStyle = isHl ? "#0f172a" : "#475569";
+          ctx.fillText(lbl, lx, ly + 3 * sfGeo);
+          ctx.restore();
+        });
+      }""",
+    )
     # Cascade Severity Filter (Multi-Select) into Product Filter (Multi-Select) so ONLY matching products appear with their live movement score!
     html = html.replace(
         """    function renderReportProdList() {
@@ -3429,12 +3528,18 @@ def build() -> None:
             </div>''',
     )
 
-    # Add "Export Data Template (.xlsx)" button right next to "Download PNG (.png)" in Generate Report toolbar
+    # Add "Export Data Template (.xlsx)" + "Export Movement Data (.xlsx)" buttons right next to "Download PNG (.png)" in Generate Report toolbar
     EXPORT_TPL_BTN = f'''            <button type="button" onclick="exportTemplateDataExcel()"
               class="tap-spring px-3.5 py-2 rounded-xl text-xs font-bold border cursor-pointer flex items-center gap-1.5"
               style="background-color: var(--tma-card); border-color: var(--tma-border); color: var(--tma-text);">
               {SVG_FILE_TEXT}
               <span>Export Data Template (.xlsx)</span>
+            </button>
+            <button type="button" onclick="exportMovementRateTemplateExcel()"
+              class="tap-spring px-3.5 py-2 rounded-xl text-xs font-bold border cursor-pointer flex items-center gap-1.5"
+              style="background-color: var(--tma-card); border-color: var(--tma-border); color: #006837;">
+              {SVG_FILE_TEXT}
+              <span>Export Movement Data (.xlsx)</span>
             </button>'''
     html = re.sub(
         r'(<button[^>]*onclick="downloadReportPNG\(\)"[\s\S]*?</button>)',
@@ -3443,6 +3548,81 @@ def build() -> None:
         count=1,
     )
     assert "exportTemplateDataExcel()" in html, "Failed to inject Export Data Template button!"
+
+    # 9-Column Movement Rate Export (Date, Region, Dealer, Province, District, Commune, Outlet Type, Product, Movement Rate)
+    MOVEMENT_EXPORT_JS = r"""
+    function exportMovementRateTemplateExcel() {
+      try {
+        if (typeof XLSX === "undefined") {
+          showToast("Excel library still loading, please try again in 2 seconds");
+          return;
+        }
+        const allOutlets = typeof buildDashOutletsDataset === "function" ? buildDashOutletsDataset() : [];
+        const selectedList = typeof reportSelectedDealers !== "undefined" ? [...reportSelectedDealers] : [];
+        const useSelected = selectedList.length > 0;
+        const selectedDealerCodes = new Set(selectedList.map(rd => rd.includes("-") ? rd.split("-")[1].toUpperCase() : rd.toUpperCase()));
+        const singleDealer = (!useSelected && reportDealerFilter && reportDealerFilter !== "ALL")
+          ? (reportDealerFilter.includes("-") ? reportDealerFilter.split("-")[1].toUpperCase() : reportDealerFilter.toUpperCase())
+          : null;
+
+        const targetOutlets = allOutlets.filter(o => {
+          const d = String(o.dealer || "").toUpperCase();
+          if (useSelected) return selectedDealerCodes.has(d);
+          if (singleDealer) return d === singleDealer;
+          return true;
+        });
+
+        const activeProds = typeof getReportMapActiveProducts === "function" ? getReportMapActiveProducts() : ALL_CMFB_PRODUCTS;
+        const rows = [["Date", "Region", "Dealer", "Province", "District", "Commune", "Outlet Type", "Product", "Movement Rate"]];
+        const oTypeLabels = { wholesale: "Wholesale", drink_shop: "Drink Shop", wet_market: "Wet Market", trolley: "Trolley" };
+
+        targetOutlets.forEach(o => {
+          const dt = o.date || (typeof SURVEY_2026_11_28 !== "undefined" && SURVEY_2026_11_28?.meta?.date) || todayISO();
+          const reg = String(o.region || "").toUpperCase();
+          const dlr = String(o.dealer || "").toUpperCase();
+          const prov = (typeof PROV_KH_GLOBAL !== "undefined" && PROV_KH_GLOBAL[o.province]) || o.province || "";
+          const dist = o.district || "";
+          const comm = o.communeKh || o.commune || "";
+          const rawOt = String(o.outletType || o.ot || o.channel || "Drink Shop");
+          const ot = oTypeLabels[rawOt.toLowerCase()] || rawOt;
+
+          activeProds.forEach(prod => {
+            const pi = prod.idx;
+            if (o.hasData && o.hasData[pi] === false) return;
+            const ownMv = Array.isArray(o.cwMove) ? o.cwMove[pi] : null;
+            if (ownMv !== null && ownMv !== undefined && Number.isFinite(Number(ownMv))) {
+              rows.push([dt, reg, dlr, prov, dist, comm, ot, prod.cmfb, Number(ownMv)]);
+            }
+            const compMv = Array.isArray(o.compCwMove) ? o.compCwMove[pi] : null;
+            const compName = (Array.isArray(o.topCompName) && o.topCompName[pi]) || (prod.comps && prod.comps[0]) || "";
+            if (compName && compMv !== null && compMv !== undefined && Number.isFinite(Number(compMv))) {
+              rows.push([dt, reg, dlr, prov, dist, comm, ot, compName, Number(compMv)]);
+            }
+          });
+        });
+
+        const wb = XLSX.utils.book_new();
+        const ws = XLSX.utils.aoa_to_sheet(rows);
+        ws["!cols"] = [
+          { wch: 13 }, { wch: 9 }, { wch: 10 }, { wch: 20 }, { wch: 22 },
+          { wch: 22 }, { wch: 14 }, { wch: 24 }, { wch: 15 }
+        ];
+        XLSX.utils.book_append_sheet(wb, ws, "Movement Data");
+        const expDate = (targetOutlets[0] && targetOutlets[0].date) || todayISO();
+        const fname = `CMFB_Movement_Data_${expDate}.xlsx`;
+        XLSX.writeFile(wb, fname);
+        if (typeof showToast === "function") showToast(`Exported ${rows.length - 1} movement rows to ${fname}`, "success");
+      } catch (err) {
+        console.error("Export Movement Data failed:", err);
+        if (typeof showToast === "function") showToast("Export failed: " + (err.message || err));
+      }
+    }
+"""
+    html = html.replace(
+        "    function exportTemplateDataExcel() {",
+        MOVEMENT_EXPORT_JS + "\n    function exportTemplateDataExcel() {",
+        1,
+    )
 
     # Multi-Dealer Batch Export for BOTH Excel (.xlsx) and PNG (.png) when 2+ dealers are selected!
     html = html.replace(
