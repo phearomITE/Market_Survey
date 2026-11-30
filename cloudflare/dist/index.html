@@ -9155,6 +9155,74 @@
       });
     }
 
+
+    function exportMovementRateTemplateExcel() {
+      try {
+        if (typeof XLSX === "undefined") {
+          showToast("Excel library still loading, please try again in 2 seconds");
+          return;
+        }
+        const allOutlets = typeof buildDashOutletsDataset === "function" ? buildDashOutletsDataset() : [];
+        const selectedList = typeof reportSelectedDealers !== "undefined" ? [...reportSelectedDealers] : [];
+        const useSelected = selectedList.length > 0;
+        const selectedDealerCodes = new Set(selectedList.map(rd => rd.includes("-") ? rd.split("-")[1].toUpperCase() : rd.toUpperCase()));
+        const singleDealer = (!useSelected && reportDealerFilter && reportDealerFilter !== "ALL")
+          ? (reportDealerFilter.includes("-") ? reportDealerFilter.split("-")[1].toUpperCase() : reportDealerFilter.toUpperCase())
+          : null;
+
+        const targetOutlets = allOutlets.filter(o => {
+          const d = String(o.dealer || "").toUpperCase();
+          if (useSelected) return selectedDealerCodes.has(d);
+          if (singleDealer) return d === singleDealer;
+          return true;
+        });
+
+        const activeProds = typeof getReportMapActiveProducts === "function" ? getReportMapActiveProducts() : ALL_CMFB_PRODUCTS;
+        const rows = [["Date", "Region", "Dealer", "Province", "District", "Commune", "Outlet Type", "Product", "Movement Rate"]];
+        const oTypeLabels = { wholesale: "Wholesale", drink_shop: "Drink Shop", wet_market: "Wet Market", trolley: "Trolley" };
+
+        targetOutlets.forEach(o => {
+          const dt = o.date || (typeof SURVEY_2026_11_28 !== "undefined" && SURVEY_2026_11_28?.meta?.date) || todayISO();
+          const reg = String(o.region || "").toUpperCase();
+          const dlr = String(o.dealer || "").toUpperCase();
+          const prov = (typeof PROV_KH_GLOBAL !== "undefined" && PROV_KH_GLOBAL[o.province]) || o.province || "";
+          const dist = o.district || "";
+          const comm = o.communeKh || o.commune || "";
+          const rawOt = String(o.outletType || o.ot || o.channel || "Drink Shop");
+          const ot = oTypeLabels[rawOt.toLowerCase()] || rawOt;
+
+          activeProds.forEach(prod => {
+            const pi = prod.idx;
+            if (o.hasData && o.hasData[pi] === false) return;
+            const ownMv = Array.isArray(o.cwMove) ? o.cwMove[pi] : null;
+            if (ownMv !== null && ownMv !== undefined && Number.isFinite(Number(ownMv))) {
+              rows.push([dt, reg, dlr, prov, dist, comm, ot, prod.cmfb, Number(ownMv)]);
+            }
+            const compMv = Array.isArray(o.compCwMove) ? o.compCwMove[pi] : null;
+            const compName = (Array.isArray(o.topCompName) && o.topCompName[pi]) || (prod.comps && prod.comps[0]) || "";
+            if (compName && compMv !== null && compMv !== undefined && Number.isFinite(Number(compMv))) {
+              rows.push([dt, reg, dlr, prov, dist, comm, ot, compName, Number(compMv)]);
+            }
+          });
+        });
+
+        const wb = XLSX.utils.book_new();
+        const ws = XLSX.utils.aoa_to_sheet(rows);
+        ws["!cols"] = [
+          { wch: 13 }, { wch: 9 }, { wch: 10 }, { wch: 20 }, { wch: 22 },
+          { wch: 22 }, { wch: 14 }, { wch: 24 }, { wch: 15 }
+        ];
+        XLSX.utils.book_append_sheet(wb, ws, "Movement Data");
+        const expDate = (targetOutlets[0] && targetOutlets[0].date) || todayISO();
+        const fname = `CMFB_Movement_Data_${expDate}.xlsx`;
+        XLSX.writeFile(wb, fname);
+        if (typeof showToast === "function") showToast(`Exported ${rows.length - 1} movement rows to ${fname}`, "success");
+      } catch (err) {
+        console.error("Export Movement Data failed:", err);
+        if (typeof showToast === "function") showToast("Export failed: " + (err.message || err));
+      }
+    }
+
     async function exportTemplateDataExcel() {
       try {
         if (typeof showToast === "function") showToast("Generating 2-sheet Market Survey Excel...", "info");

@@ -3619,8 +3619,8 @@ def build() -> None:
     }
 """
     html = html.replace(
-        "    function exportTemplateDataExcel() {",
-        MOVEMENT_EXPORT_JS + "\n    function exportTemplateDataExcel() {",
+        "    async function exportTemplateDataExcel() {",
+        MOVEMENT_EXPORT_JS + "\n    async function exportTemplateDataExcel() {",
         1,
     )
 
