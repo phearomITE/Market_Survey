@@ -1242,7 +1242,7 @@
               
               </span>
             </div>
-            <span class="text-[10px] font-medium text-slate-400">Top 3 Emergency communes pinned in open margin • Hover any commune for details</span>
+            <span class="text-[10px] font-medium text-slate-400">Hover any commune for details • Click any Risk Note card below to zoom in</span>
           </div>
 
           <div id="dash-map-stage" class="relative w-full overflow-hidden bg-[#e5edf5] select-none" style="height: 84vh; min-height: 760px; max-height: 1020px;">
@@ -1265,10 +1265,7 @@
                 <input type="checkbox" id="dash-opt-points" onchange="renderDashMap()" class="accent-red-600 rounded w-3.5 h-3.5 cursor-pointer" />
                 <span>Points</span>
               </label>
-              <label class="inline-flex items-center gap-1.5 px-2 py-1 text-slate-700 cursor-pointer select-none hover:text-red-600">
-                <input type="checkbox" id="dash-opt-callouts" checked onchange="renderDashMap()" class="accent-red-600 rounded w-3.5 h-3.5 cursor-pointer" />
-                <span>Top 3 Notes</span>
-              </label>
+              
             </div>
 
             <!-- Floating Top-Right Zoom Controls -->
@@ -6558,15 +6555,14 @@
       const canvas = document.getElementById("dash-map-canvas");
       const W = canvas ? (canvas.clientWidth || 1200) : 1200;
       const H = canvas ? (canvas.clientHeight || 760) : 760;
-      const twoSideCards = losingStats.length > 6;
-      const availW = Math.max(320, W - (twoSideCards ? 500 : 280));
-      const availH = Math.max(280, H - 36);
+      const availW = Math.max(360, W - 48);
+      const availH = Math.max(280, H - 48);
       const wxSpan = Math.max(0.00018, Math.abs(lonToWorldX(maxLon, 0) - lonToWorldX(minLon, 0)));
       const wySpan = Math.max(0.00018, Math.abs(latToWorldY(minLat, 0) - latToWorldY(maxLat, 0)));
-      const zX = Math.log2((availW * 0.96) / wxSpan);
-      const zY = Math.log2((availH * 0.96) / wySpan);
+      const zX = Math.log2((availW * 0.94) / wxSpan);
+      const zY = Math.log2((availH * 0.94) / wySpan);
       const minZ = losingStats.length <= 3 ? 10.6 : 8.2;
-      dashMapState.centerLon = twoSideCards ? cLon : (cLon + Math.max(0.02, (maxLon - minLon) * 0.1));
+      dashMapState.centerLon = cLon;
       dashMapState.centerLat = cLat;
       dashMapState.zoomLevel = Math.max(minZ, Math.min(13.6, Math.min(zX, zY)));
     }
@@ -7007,7 +7003,7 @@
           const polyW = Math.abs(bx1 - bx0);
           const polyH = Math.abs(by1 - by0);
           const isRisk = stats.status === "lose" && (stats.severity === "EMERGENCY" || stats.severity === "CRITICAL");
-          if (!isRisk && (polyW < 24 || polyH < 14)) return;
+          if (true) return; // Keep map clean: no movement numbers drawn on top of map polygons!
           const minDx = isRisk ? 34 : 48;
           const minDy = isRisk ? 18 : 22;
           if (placedLabels.some(p => Math.abs(p[0] - lx) < minDx && Math.abs(p[1] - ly) < minDy)) return;
@@ -7166,7 +7162,7 @@
       }
 
       // 6. Top 3 Worst Losing (Emergency) Commune Callout Notes — Placed Close in Open Space with Short Bold Straight Arrows!
-      const showCallouts = document.getElementById("dash-opt-callouts")?.checked ?? true;
+      const showCallouts = false;
       if (showCallouts && renderedCommunes.length > 0) {
         const _maxNotes = (_dashTopN !== "ALL" || dashMapState.riskFilter === "EMERGENCY" || dashMapState.riskFilter === "CRITICAL") ? 16 : 3;
         const losingComms = renderedCommunes
@@ -7417,16 +7413,15 @@
         if (Number.isFinite(minLon) && typeof lonToWorldX === "function" && typeof latToWorldY === "function") {
           const cLon = (minLon + maxLon) / 2;
           const cLat = (minLat + maxLat) / 2;
-          const twoSides = riskNotes.length > 6;
-          const availW = twoSides ? (mapW - 520) : (riskNotes.length > 0 ? (mapW - 300) : (mapW - 60));
-          const availH = mapH - 40;
+          const availW = mapW - 56;
+          const availH = mapH - 56;
           const wxSpan = Math.max(0.00018, Math.abs(lonToWorldX(maxLon, 0) - lonToWorldX(minLon, 0)));
           const wySpan = Math.max(0.00018, Math.abs(latToWorldY(minLat, 0) - latToWorldY(maxLat, 0)));
-          const zX = Math.log2((availW * 0.96) / wxSpan);
-          const zY = Math.log2((availH * 0.96) / wySpan);
+          const zX = Math.log2((availW * 0.94) / wxSpan);
+          const zY = Math.log2((availH * 0.94) / wySpan);
           const minZ = riskNotes.length <= 3 ? 10.8 : 8.4;
           dashMapState.zoomLevel = Math.max(minZ, Math.min(13.8, Math.min(zX, zY)));
-          dashMapState.centerLon = twoSides ? cLon : (riskNotes.length > 0 ? cLon + Math.max(0.02, (maxLon - minLon) * 0.1) : cLon);
+          dashMapState.centerLon = cLon;
           dashMapState.centerLat = cLat;
 
           // Preload slippy map tiles for the exact zoomed-in PNG viewport so basemap is crisp!
