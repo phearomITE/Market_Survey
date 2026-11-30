@@ -1973,34 +1973,99 @@ def build() -> None:
         "      if (_dashTopN !== \"ALL\") { applyDashTopLosingDealersSelection(true); autoFitDashMapToLosingCommunes(); }\n      renderDashMapDashboard();",
         2,
     )
-    # In Map Dashboard: when Top Losing Dealers or Emergency/Critical filter is active,
-    # highlight ONLY Emergency (<5) & Critical (5-7) communes (no green normal fill) and show ALL losing commune notes!
+    # Make Map Dashboard map stage taller & easier to watch on desktop
     html = html.replace(
-        """            if (st) {
+        'id="dash-map-stage" class="relative w-full select-none overflow-hidden" style="height: 540px;"',
+        'id="dash-map-stage" class="relative w-full select-none overflow-hidden" style="height: 680px;"',
+    )
+    html = html.replace(
+        'style="height: 560px;"',
+        'style="height: 680px;"',
+    )
+    # Remove GPS coordinate line from Map Dashboard Risk Notes grid cards
+    html = html.replace(
+        '<div class="text-[9px] text-slate-400 font-mono tabular-nums">${n.lat.toFixed(5)}, ${n.lon.toFixed(5)}</div>',
+        "",
+    )
+
+    # Draw FULL Cambodia map (non-filtered communes in clean simple white; filtered losing dealers' Emergency <5 & Critical 5-7 in bold Crimson/Amber!)
+    html = html.replace(
+        """        activeDealers.forEach(d => {
+          const comms = getDealerCommunes(d.code);
+          comms.forEach(c => {
+            const st = commStatsMap.get(c.key);
+            const isHov = dashMapState.hoveredCommuneKey === c.key;
+            ctx.beginPath();
+            c.ring.forEach((pt, idx) => {
+              const [x, y] = proj(pt[0], pt[1]);
+              if (idx === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+            });
+            ctx.closePath();
+
+            if (st) {
               ctx.fillStyle = st.fillColor;
               ctx.fill();
               renderedCommunes.push({ comm: c, stats: st });
-            } else {""",
-        """            const _loseOnlyMode = (_dashTopN !== "ALL" || dashMapState.riskFilter === "EMERGENCY" || dashMapState.riskFilter === "CRITICAL");
+            } else {
+              ctx.fillStyle = isSat ? "rgba(255,255,255,0.08)" : "rgba(241, 245, 249, 0.55)";
+              ctx.fill();
+            }
+
+            // Crisp, smooth topology-clean internal commune border
+            ctx.strokeStyle = isHov ? "#facc15" : (isSat ? "rgba(255,255,255,0.78)" : "rgba(15, 23, 42, 0.58)");
+            ctx.lineWidth = isHov ? 2.8 : 1.05;
+            ctx.stroke();
+          });
+        });""",
+        """        const _activeDSet = new Set(activeDealers.map(d => d.code));
+        const _loseOnlyMode = (_dashTopN !== "ALL" || dashMapState.riskFilter === "EMERGENCY" || dashMapState.riskFilter === "CRITICAL");
+        dealers.forEach(d => {
+          const inFilter = _activeDSet.has(d.code);
+          const comms = getDealerCommunes(d.code);
+          comms.forEach(c => {
+            const st = inFilter ? commStatsMap.get(c.key) : null;
+            const isHov = dashMapState.hoveredCommuneKey === c.key;
             const _isLoseComm = st && st.status === "lose" && (st.severity === "EMERGENCY" || st.severity === "CRITICAL");
+            ctx.beginPath();
+            c.ring.forEach((pt, idx) => {
+              const [x, y] = proj(pt[0], pt[1]);
+              if (idx === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+            });
+            ctx.closePath();
+
             if (st && (!_loseOnlyMode || _isLoseComm)) {
               ctx.fillStyle = st.fillColor;
               ctx.fill();
               renderedCommunes.push({ comm: c, stats: st });
-            } else {""",
+            } else {
+              // Simple clean white for all communes not in filter (or normal communes in lose-only mode)
+              ctx.fillStyle = isSat ? "rgba(255,255,255,0.12)" : "rgba(255, 255, 255, 0.78)";
+              ctx.fill();
+            }
+
+            ctx.strokeStyle = isHov ? "#facc15" : (inFilter ? (isSat ? "rgba(255,255,255,0.82)" : "rgba(15, 23, 42, 0.52)") : (isSat ? "rgba(255,255,255,0.28)" : "rgba(148, 163, 184, 0.42)"));
+            ctx.lineWidth = isHov ? 2.8 : (inFilter ? 1.0 : 0.65);
+            ctx.stroke();
+          });
+        });""",
     )
     html = html.replace(
-        """        const losingComms = renderedCommunes
+        """        const _maxNotes = (_dashTopN !== "ALL" || dashMapState.riskFilter === "EMERGENCY" || dashMapState.riskFilter === "CRITICAL") ? 12 : 3;
+        const losingComms = renderedCommunes
           .filter(rc => rc.stats.status === "lose" && (rc.stats.severity === "EMERGENCY" || rc.stats.severity === "CRITICAL"))
           .sort((a, b) => a.stats.finalOwn - b.stats.finalOwn || (a.stats.severity === "EMERGENCY" ? -1 : 1) || b.stats.count - a.stats.count)
-          .slice(0, 3);""",
+          .slice(0, _maxNotes);""",
         """        const _maxNotes = (_dashTopN !== "ALL" || dashMapState.riskFilter === "EMERGENCY" || dashMapState.riskFilter === "CRITICAL") ? 12 : 3;
         const losingComms = renderedCommunes
           .filter(rc => rc.stats.status === "lose" && (rc.stats.severity === "EMERGENCY" || rc.stats.severity === "CRITICAL"))
           .sort((a, b) => a.stats.finalOwn - b.stats.finalOwn || (a.stats.severity === "EMERGENCY" ? -1 : 1) || b.stats.count - a.stats.count)
           .slice(0, _maxNotes);""",
     )
-    # Compact right-docked callout layout when showing 4..12 losing commune notes so ALL fit cleanly without overlapping!
+    # Sleek compact callout cards on Map Dashboard: NO "LOSE" word, NO Villages, NO GPS — clean Khmer Commune + Region-Dealer + Movement inside card!
+    html = html.replace(
+        "          const cardW = 282;",
+        "          const cardW = items.length > 3 ? 248 : 272;",
+    )
     html = html.replace(
         """            const prods = s.prodLines.slice(0, 3);
             const cardH = 104 + prods.length * 18;
@@ -2009,18 +2074,75 @@ def build() -> None:
             let cardX = Math.min(W - cardW - 58, Math.max(localMaxX + 64, sx + 88));
             let cardY = Math.max(74, Math.min(H - cardH - 36, sy - cardH / 2 - 20));""",
         """            const _many = items.length > 3;
-            const prods = s.prodLines.slice(0, _many ? 1 : 3);
-            const cardH = _many ? Math.max(66, Math.min(82, Math.floor((H - 110) / Math.ceil(items.length / (items.length > 6 ? 2 : 1))) - 8)) : (104 + prods.length * 18);
+            const prods = s.prodLines.slice(0, _many ? 1 : 2);
+            const cardH = 54 + prods.length * 18;
             const _colIdx = (_many && items.length > 6) ? (placedBoxes.length % 2) : 0;
             const _rowIdx = (_many && items.length > 6) ? Math.floor(placedBoxes.length / 2) : placedBoxes.length;
 
-            // Dock neatly along right (and left if >6) margins when showing all Emergency/Critical losing communes!
             let cardX = _many
-              ? (_colIdx === 0 ? (W - cardW - 18) : 18)
-              : Math.min(W - cardW - 58, Math.max(localMaxX + 64, sx + 88));
+              ? (_colIdx === 0 ? (W - cardW - 14) : 14)
+              : Math.min(W - cardW - 24, Math.max(localMaxX + 54, sx + 78));
             let cardY = _many
-              ? (70 + _rowIdx * (cardH + 8))
-              : Math.max(74, Math.min(H - cardH - 36, sy - cardH / 2 - 20));""",
+              ? (64 + _rowIdx * (cardH + 7))
+              : Math.max(68, Math.min(H - cardH - 28, sy - cardH / 2 - 16));""",
+    )
+    html = html.replace(
+        'const pillTxt = isEm ? "LOSE • EMERGENCY" : "LOSE • CRITICAL";',
+        'const pillTxt = isEm ? "EMERGENCY" : "CRITICAL";',
+    )
+    html = html.replace(
+        """            // Inner Location Box
+            ctx.fillStyle = "rgba(255, 255, 255, 0.06)";
+            ctx.beginPath();
+            ctx.roundRect(cardX + 12, cardY + 34, cardW - 24, 52, 10);
+            ctx.fill();
+
+            ctx.textAlign = "left";
+            ctx.fillStyle = "#cbd5e1";
+            ctx.font = "600 10px 'Kantumruy Pro', 'Noto Sans Khmer', Inter, system-ui, sans-serif";
+            const _rdDash = [s.region, s.dealer || rc.comm.dealer].filter(Boolean).join("-");
+            const _pKhDash = PROV_KH_GLOBAL[s.province] || s.province;
+            ctx.fillText(`${_rdDash ? _rdDash + " • " : ""}${_pKhDash} • ${rc.comm.district}`.slice(0, 46), cardX + 20, cardY + 49);
+            ctx.fillText(`Villages: ${s.villages.slice(0, 2).join(", ")} • Outlets: ${s.count}`.slice(0, 42), cardX + 20, cardY + 64);
+            ctx.fillStyle = "#94a3b8";
+            ctx.font = "500 9.5px ui-monospace, monospace";
+            ctx.fillText(`GPS: ${rc.comm.label[1].toFixed(5)}, ${rc.comm.label[0].toFixed(5)}`, cardX + 20, cardY + 78);
+
+            // Product Movement Rows
+            prods.forEach((pl, pi) => {
+              const py = cardY + 104 + pi * 18;
+              ctx.textAlign = "left";
+              ctx.fillStyle = "#f1f5f9";
+              ctx.font = "700 10.5px Inter, system-ui, sans-serif";
+              ctx.fillText(`${pl.cmfb} vs ${pl.comp}`.slice(0, 30), cardX + 14, py);
+
+              ctx.textAlign = "right";
+              ctx.fillStyle = pl.own >= pl.compScore ? "#34d399" : "#f87171";
+              ctx.font = "900 11.5px Inter, system-ui, sans-serif";
+              ctx.fillText(`${pl.own} : ${pl.compScore}`, cardX + cardW - 14, py);
+            });""",
+        """            // Clean Metadata Line (Region-Dealer • Khmer Province • Khmer District • Outlets — NO Villages, NO GPS)
+            ctx.textAlign = "left";
+            ctx.fillStyle = "#cbd5e1";
+            ctx.font = "600 9.5px 'Kantumruy Pro', 'Noto Sans Khmer', Inter, system-ui, sans-serif";
+            const _rdDash = [s.region, s.dealer || rc.comm.dealer].filter(Boolean).join("-");
+            const _pKhDash = PROV_KH_GLOBAL[s.province] || s.province;
+            const _metaDash = `${_rdDash ? _rdDash + " • " : ""}${_pKhDash} • ${rc.comm.district} • ${s.count} ${s.count === 1 ? "Outlet" : "Outlets"}`;
+            ctx.fillText(_metaDash.length > 44 ? _metaDash.slice(0, 43) + "…" : _metaDash, cardX + 14, cardY + 39);
+
+            // Product Movement Rows neatly INSIDE the card
+            prods.forEach((pl, pi) => {
+              const py = cardY + 58 + pi * 18;
+              ctx.textAlign = "left";
+              ctx.fillStyle = "#f8fafc";
+              ctx.font = "700 10.5px Inter, system-ui, sans-serif";
+              ctx.fillText(`${pl.cmfb} vs ${pl.comp}`.slice(0, 26), cardX + 14, py);
+
+              ctx.textAlign = "right";
+              ctx.fillStyle = isEm ? "#fca5a5" : "#fde68a";
+              ctx.font = "900 11.5px Inter, system-ui, sans-serif";
+              ctx.fillText(`${pl.own} : ${pl.compScore}`, cardX + cardW - 14, py);
+            });""",
     )
     # In Risk Notes Grid below Map Dashboard, when Top Losing Dealers is active, show ONLY Emergency & Critical losing communes!
     html = html.replace(

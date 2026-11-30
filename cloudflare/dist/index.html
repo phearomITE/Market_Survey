@@ -6810,7 +6810,7 @@
                   <div class="min-w-0">
                     <div class="text-xs font-extrabold text-slate-900 truncate">#${rIdx + 1} ${n.communeKh || n.commune}</div>
                     <div class="text-[10px] text-slate-500 truncate"><strong class="text-[#006837]">${[n.region, n.dealer].filter(Boolean).join("-")}</strong> • ${PROV_KH_GLOBAL[n.province] || n.province} • ${n.district} • ${n.count} ${n.count === 1 ? "Outlet" : "Outlets"}</div>
-                    <div class="text-[9px] text-slate-400 font-mono tabular-nums">${n.lat.toFixed(5)}, ${n.lon.toFixed(5)}</div>
+                    
                   </div>
                   <span class="px-2 py-0.5 rounded-full text-[9px] font-extrabold shrink-0 ${sevStyle.badge}">${sevStyle.label}</span>
                 </div>
@@ -6916,11 +6916,15 @@
         ctx.save();
         ctx.lineJoin = "round";
         ctx.lineCap = "round";
-        activeDealers.forEach(d => {
+        const _activeDSet = new Set(activeDealers.map(d => d.code));
+        const _loseOnlyMode = (_dashTopN !== "ALL" || dashMapState.riskFilter === "EMERGENCY" || dashMapState.riskFilter === "CRITICAL");
+        dealers.forEach(d => {
+          const inFilter = _activeDSet.has(d.code);
           const comms = getDealerCommunes(d.code);
           comms.forEach(c => {
-            const st = commStatsMap.get(c.key);
+            const st = inFilter ? commStatsMap.get(c.key) : null;
             const isHov = dashMapState.hoveredCommuneKey === c.key;
+            const _isLoseComm = st && st.status === "lose" && (st.severity === "EMERGENCY" || st.severity === "CRITICAL");
             ctx.beginPath();
             c.ring.forEach((pt, idx) => {
               const [x, y] = proj(pt[0], pt[1]);
@@ -6928,20 +6932,18 @@
             });
             ctx.closePath();
 
-            const _loseOnlyMode = (_dashTopN !== "ALL" || dashMapState.riskFilter === "EMERGENCY" || dashMapState.riskFilter === "CRITICAL");
-            const _isLoseComm = st && st.status === "lose" && (st.severity === "EMERGENCY" || st.severity === "CRITICAL");
             if (st && (!_loseOnlyMode || _isLoseComm)) {
               ctx.fillStyle = st.fillColor;
               ctx.fill();
               renderedCommunes.push({ comm: c, stats: st });
             } else {
-              ctx.fillStyle = isSat ? "rgba(255,255,255,0.08)" : "rgba(241, 245, 249, 0.55)";
+              // Simple clean white for all communes not in filter (or normal communes in lose-only mode)
+              ctx.fillStyle = isSat ? "rgba(255,255,255,0.12)" : "rgba(255, 255, 255, 0.78)";
               ctx.fill();
             }
 
-            // Crisp, smooth topology-clean internal commune border
-            ctx.strokeStyle = isHov ? "#facc15" : (isSat ? "rgba(255,255,255,0.78)" : "rgba(15, 23, 42, 0.58)");
-            ctx.lineWidth = isHov ? 2.8 : 1.05;
+            ctx.strokeStyle = isHov ? "#facc15" : (inFilter ? (isSat ? "rgba(255,255,255,0.82)" : "rgba(15, 23, 42, 0.52)") : (isSat ? "rgba(255,255,255,0.28)" : "rgba(148, 163, 184, 0.42)"));
+            ctx.lineWidth = isHov ? 2.8 : (inFilter ? 1.0 : 0.65);
             ctx.stroke();
           });
         });
@@ -7097,11 +7099,10 @@
       // 6. Top 3 Worst Losing (Emergency) Commune Callout Notes — Placed Close in Open Space with Short Bold Straight Arrows!
       const showCallouts = document.getElementById("dash-opt-callouts")?.checked ?? true;
       if (showCallouts && renderedCommunes.length > 0) {
-        const _maxNotes = (_dashTopN !== "ALL" || dashMapState.riskFilter === "EMERGENCY" || dashMapState.riskFilter === "CRITICAL") ? 12 : 3;
         const losingComms = renderedCommunes
           .filter(rc => rc.stats.status === "lose" && (rc.stats.severity === "EMERGENCY" || rc.stats.severity === "CRITICAL"))
           .sort((a, b) => a.stats.finalOwn - b.stats.finalOwn || (a.stats.severity === "EMERGENCY" ? -1 : 1) || b.stats.count - a.stats.count)
-          .slice(0, _maxNotes);
+          .slice(0, 3);
 
         if (losingComms.length > 0) {
           // Compute screen horizontal bounds of the territory at each vertical band so cards sit CLOSE to their commune without overlapping any polygon!
@@ -7126,24 +7127,23 @@
             return { rc, sx, sy, localMaxX };
           }).sort((a, b) => a.sy - b.sy);
 
-          const cardW = 282;
+          const cardW = items.length > 3 ? 248 : 272;
           const placedBoxes = [];
 
           items.forEach(({ rc, sx, sy, localMaxX }) => {
             const s = rc.stats;
             const _many = items.length > 3;
-            const prods = s.prodLines.slice(0, _many ? 1 : 3);
-            const cardH = _many ? Math.max(66, Math.min(82, Math.floor((H - 110) / Math.ceil(items.length / (items.length > 6 ? 2 : 1))) - 8)) : (104 + prods.length * 18);
+            const prods = s.prodLines.slice(0, _many ? 1 : 2);
+            const cardH = 54 + prods.length * 18;
             const _colIdx = (_many && items.length > 6) ? (placedBoxes.length % 2) : 0;
             const _rowIdx = (_many && items.length > 6) ? Math.floor(placedBoxes.length / 2) : placedBoxes.length;
 
-            // Dock neatly along right (and left if >6) margins when showing all Emergency/Critical losing communes!
             let cardX = _many
-              ? (_colIdx === 0 ? (W - cardW - 18) : 18)
-              : Math.min(W - cardW - 58, Math.max(localMaxX + 64, sx + 88));
+              ? (_colIdx === 0 ? (W - cardW - 14) : 14)
+              : Math.min(W - cardW - 24, Math.max(localMaxX + 54, sx + 78));
             let cardY = _many
-              ? (70 + _rowIdx * (cardH + 8))
-              : Math.max(74, Math.min(H - cardH - 36, sy - cardH / 2 - 20));
+              ? (64 + _rowIdx * (cardH + 7))
+              : Math.max(68, Math.min(H - cardH - 28, sy - cardH / 2 - 16));
 
             // Avoid vertical overlap with any previously placed card
             for (const pb of placedBoxes) {
@@ -7226,7 +7226,7 @@
             const cName = cKh.length > 22 ? cKh.slice(0, 21) + "…" : cKh;
             ctx.fillText(cName, cardX + 14, cardY + 23);
 
-            const pillTxt = isEm ? "LOSE • EMERGENCY" : "LOSE • CRITICAL";
+            const pillTxt = isEm ? "EMERGENCY" : "CRITICAL";
             ctx.font = "800 9px Inter, system-ui, sans-serif";
             const pw = ctx.measureText(pillTxt).width + 14;
             ctx.fillStyle = isEm ? "rgba(220, 38, 38, 0.25)" : "rgba(245, 158, 11, 0.25)";
