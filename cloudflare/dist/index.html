@@ -6301,7 +6301,7 @@
         <div class="text-[10px] text-slate-300 space-y-0.5 mb-2 bg-white/5 rounded-lg p-1.5">
           <div><span class="text-slate-400">Province:</span> <strong>${s.province}</strong> · <span class="text-slate-400">District:</span> ${rc.comm.district}</div>
           <div><span class="text-slate-400">Villages:</span> ${s.villages.slice(0, 3).join(", ")} • <span class="text-slate-400">Outlets:</span> <strong>${s.count}</strong></div>
-          <div class="font-mono text-[9px] text-slate-400">GPS: ${rc.comm.label[1].toFixed(5)}, ${rc.comm.label[0].toFixed(5)}</div>
+          
         </div>
         <div class="space-y-1 border-t border-white/10 pt-1.5">${rows}</div>`;
       tip.classList.remove("hidden");
@@ -6338,7 +6338,7 @@
         <div class="text-[10px] text-slate-300 space-y-0.5 mb-2 bg-white/5 rounded-lg p-1.5">
           <div><span class="text-slate-400">Province:</span> <strong>${o.province}</strong> · <span class="text-slate-400">District:</span> ${o.district}</div>
           <div><span class="text-slate-400">Commune:</span> ${o.commune} · <span class="text-slate-400">Village:</span> ${o.village}</div>
-          <div class="font-mono text-[9px] text-slate-400">GPS: ${o.lat.toFixed(5)}, ${o.lon.toFixed(5)} · ${o.channel}</div>
+          
         </div>
         <div class="space-y-1 border-t border-white/10 pt-1.5">${rows}</div>`;
       tip.classList.remove("hidden");
@@ -7218,7 +7218,7 @@
             ctx.roundRect(cardX, cardY, cardW, cardH, 16);
             ctx.stroke();
 
-            // Card Header: Commune Name + LOSE • EMERGENCY pill
+            // Card Header: Commune Name + EMERGENCY pill
             ctx.fillStyle = "#ffffff";
             ctx.font = "800 12.5px 'Kantumruy Pro', 'Noto Sans Khmer', Inter, system-ui, sans-serif";
             ctx.textAlign = "left";
