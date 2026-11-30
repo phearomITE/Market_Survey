@@ -7627,6 +7627,113 @@
       ctx.lineWidth = 1.5;
       ctx.strokeRect(24, mapTop, mapW, mapH);
 
+      // 3. Sleek Top-Left Floating Executive Summary Table (Region-Dealer | Commune | Movement)
+      if (riskNotes.length > 0) {
+        const tx = 44;
+        const ty = mapTop + 20;
+        const tw = 560;
+        const tHdrH = 44;
+        const colHdrH = 34;
+        const rowH = 34;
+        const maxRows = Math.min(riskNotes.length, Math.floor((mapH - 140) / rowH));
+        const th = tHdrH + colHdrH + maxRows * rowH + 10;
+
+        ctx.save();
+        ctx.shadowColor = "rgba(15, 23, 42, 0.35)";
+        ctx.shadowBlur = 18;
+        ctx.shadowOffsetY = 6;
+        ctx.fillStyle = "rgba(255, 255, 255, 0.95)";
+        ctx.beginPath();
+        ctx.roundRect(tx, ty, tw, th, 14);
+        ctx.fill();
+        ctx.restore();
+
+        ctx.strokeStyle = "rgba(15, 23, 42, 0.18)";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.roundRect(tx, ty, tw, th, 14);
+        ctx.stroke();
+
+        // Table Header Bar (CMFB Green)
+        ctx.fillStyle = "#006837";
+        ctx.beginPath();
+        ctx.roundRect(tx, ty, tw, tHdrH, [14, 14, 0, 0]);
+        ctx.fill();
+
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "800 15px Inter, system-ui, sans-serif";
+        ctx.textAlign = "left";
+        ctx.fillText(`Emergency (<5) & Critical (5–7) Summary (${riskNotes.length})`, tx + 16, ty + 27);
+
+        // Column Header Row
+        const chY = ty + tHdrH;
+        ctx.fillStyle = "#f1f5f9";
+        ctx.fillRect(tx + 1, chY, tw - 2, colHdrH);
+        ctx.strokeStyle = "#cbd5e1";
+        ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(tx, chY + colHdrH); ctx.lineTo(tx + tw, chY + colHdrH); ctx.stroke();
+
+        ctx.fillStyle = "#334155";
+        ctx.font = "800 12px Inter, system-ui, sans-serif";
+        ctx.textAlign = "left";
+        ctx.fillText("#", tx + 14, chY + 22);
+        ctx.fillText("Region - Dealer", tx + 44, chY + 22);
+        ctx.fillText("Commune (Outlets)", tx + 190, chY + 22);
+        ctx.textAlign = "right";
+        ctx.fillText("Movement", tx + tw - 18, chY + 22);
+
+        // Data Rows
+        riskNotes.slice(0, maxRows).forEach((n, idx) => {
+          const ry = chY + colHdrH + idx * rowH;
+          const isEm = n.severity === "EMERGENCY";
+
+          if (idx % 2 === 1) {
+            ctx.fillStyle = "rgba(248, 250, 252, 0.9)";
+            ctx.fillRect(tx + 1, ry, tw - 2, rowH);
+          }
+          ctx.strokeStyle = "rgba(226, 232, 240, 0.85)";
+          ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.moveTo(tx + 8, ry + rowH); ctx.lineTo(tx + tw - 8, ry + rowH); ctx.stroke();
+
+          // Row #
+          ctx.textAlign = "left";
+          ctx.fillStyle = "#64748b";
+          ctx.font = "700 12px Inter, system-ui, sans-serif";
+          ctx.fillText(String(idx + 1), tx + 14, ry + 22);
+
+          // Region-Dealer
+          const rd = [n.region, n.dealer].filter(Boolean).join("-");
+          ctx.fillStyle = "#0f172a";
+          ctx.font = "800 12.5px Inter, system-ui, sans-serif";
+          ctx.fillText(rd || "—", tx + 44, ry + 22);
+
+          // Khmer Commune (Outlets)
+          const cKh = n.communeKh || n.commune || "—";
+          const cLbl = `${cKh} (${n.count})`;
+          ctx.fillStyle = "#1e293b";
+          ctx.font = "700 12.5px 'Kantumruy Pro', 'Noto Sans Khmer', Inter, system-ui, sans-serif";
+          ctx.fillText(cLbl.length > 26 ? cLbl.slice(0, 25) + "…" : cLbl, tx + 190, ry + 22);
+
+          // Movement Pill
+          const pl = (n.prodLines && n.prodLines[0]) || null;
+          const mvTxt = pl ? `${pl.own} : ${pl.compScore}` : `${n.finalOwn} : ${n.finalComp}`;
+          const pillW = 64, pillH = 22;
+          const px = tx + tw - pillW - 14;
+          const py = ry + (rowH - pillH) / 2;
+          ctx.fillStyle = isEm ? "#fef2f2" : "#fffbeb";
+          ctx.strokeStyle = isEm ? "#f87171" : "#fbbf24";
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.roundRect(px, py, pillW, pillH, 11);
+          ctx.fill(); ctx.stroke();
+
+          ctx.textAlign = "center";
+          ctx.fillStyle = isEm ? "#dc2626" : "#d97706";
+          ctx.font = "900 12.5px Inter, system-ui, sans-serif";
+          ctx.fillText(mvTxt, px + pillW / 2, py + 15.5);
+        });
+      }
+
       const a = document.createElement("a");
       a.download = `CMFB_Commune_Risk_Map_${new Date().toISOString().slice(0, 10)}.png`;
       a.href = out.toDataURL("image/png");
