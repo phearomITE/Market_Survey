@@ -1893,15 +1893,36 @@ def build() -> None:
       const W = canvas ? (canvas.clientWidth || 1200) : 1200;
       const H = canvas ? (canvas.clientHeight || 760) : 760;
       const twoSideCards = losingStats.length > 6;
-      const availW = Math.max(320, W - (twoSideCards ? 530 : 320));
-      const availH = Math.max(260, H - 100);
-      const wxSpan = Math.max(0.00025, Math.abs(lonToWorldX(maxLon, 0) - lonToWorldX(minLon, 0)));
-      const wySpan = Math.max(0.00025, Math.abs(latToWorldY(minLat, 0) - latToWorldY(maxLat, 0)));
-      const zX = Math.log2((availW * 0.84) / wxSpan);
-      const zY = Math.log2((availH * 0.84) / wySpan);
-      dashMapState.centerLon = twoSideCards ? cLon : (cLon + Math.max(0.04, (maxLon - minLon) * 0.14));
+      const availW = Math.max(320, W - (twoSideCards ? 500 : 280));
+      const availH = Math.max(280, H - 36);
+      const wxSpan = Math.max(0.00018, Math.abs(lonToWorldX(maxLon, 0) - lonToWorldX(minLon, 0)));
+      const wySpan = Math.max(0.00018, Math.abs(latToWorldY(minLat, 0) - latToWorldY(maxLat, 0)));
+      const zX = Math.log2((availW * 0.96) / wxSpan);
+      const zY = Math.log2((availH * 0.96) / wySpan);
+      const minZ = losingStats.length <= 3 ? 10.6 : 8.2;
+      dashMapState.centerLon = twoSideCards ? cLon : (cLon + Math.max(0.02, (maxLon - minLon) * 0.1));
       dashMapState.centerLat = cLat;
-      dashMapState.zoomLevel = Math.max(7.2, Math.min(13.0, Math.min(zX, zY)));
+      dashMapState.zoomLevel = Math.max(minZ, Math.min(13.6, Math.min(zX, zY)));
+    }
+    function zoomToRiskCommune(commKey, dealerCode) {
+      const comms = typeof getDealerCommunes === "function" ? getDealerCommunes(dealerCode) : [];
+      const match = comms.find(c => c.key === commKey || c.commune === commKey);
+      if (!match || !match.bbox) return;
+      const [minLon, minLat, maxLon, maxLat] = match.bbox;
+      const canvas = document.getElementById("dash-map-canvas");
+      const W = canvas ? (canvas.clientWidth || 1200) : 1200;
+      const H = canvas ? (canvas.clientHeight || 760) : 760;
+      const wxSpan = Math.max(0.00012, Math.abs(lonToWorldX(maxLon, 0) - lonToWorldX(minLon, 0)));
+      const wySpan = Math.max(0.00012, Math.abs(latToWorldY(minLat, 0) - latToWorldY(maxLat, 0)));
+      const zX = Math.log2((W * 0.48) / wxSpan);
+      const zY = Math.log2((H * 0.62) / wySpan);
+      dashMapState.centerLon = (minLon + maxLon) / 2;
+      dashMapState.centerLat = (minLat + maxLat) / 2;
+      dashMapState.zoomLevel = Math.max(11.4, Math.min(13.8, Math.min(zX, zY)));
+      dashMapState.hoveredCommuneKey = match.key;
+      renderDashMap();
+      const stage = document.getElementById("dash-map-stage");
+      if (stage) stage.scrollIntoView({ behavior: "smooth", block: "center" });
     }
     function focusTopLosingDealer(dCode) {
       _dashTopDealerFocus = (_dashTopDealerFocus === dCode) ? null : dCode;
@@ -2085,14 +2106,15 @@ def build() -> None:
           const cLon = (minLon + maxLon) / 2;
           const cLat = (minLat + maxLat) / 2;
           const twoSides = riskNotes.length > 6;
-          const availW = twoSides ? (mapW - 556) : (riskNotes.length > 0 ? (mapW - 336) : (mapW - 80));
-          const availH = mapH - 96;
-          const wxSpan = Math.max(0.00025, Math.abs(lonToWorldX(maxLon, 0) - lonToWorldX(minLon, 0)));
-          const wySpan = Math.max(0.00025, Math.abs(latToWorldY(minLat, 0) - latToWorldY(maxLat, 0)));
-          const zX = Math.log2((availW * 0.88) / wxSpan);
-          const zY = Math.log2((availH * 0.88) / wySpan);
-          dashMapState.zoomLevel = Math.max(7.6, Math.min(13.2, Math.min(zX, zY)));
-          dashMapState.centerLon = twoSides ? cLon : (riskNotes.length > 0 ? cLon + Math.max(0.03, (maxLon - minLon) * 0.12) : cLon);
+          const availW = twoSides ? (mapW - 520) : (riskNotes.length > 0 ? (mapW - 300) : (mapW - 60));
+          const availH = mapH - 40;
+          const wxSpan = Math.max(0.00018, Math.abs(lonToWorldX(maxLon, 0) - lonToWorldX(minLon, 0)));
+          const wySpan = Math.max(0.00018, Math.abs(latToWorldY(minLat, 0) - latToWorldY(maxLat, 0)));
+          const zX = Math.log2((availW * 0.96) / wxSpan);
+          const zY = Math.log2((availH * 0.96) / wySpan);
+          const minZ = riskNotes.length <= 3 ? 10.8 : 8.4;
+          dashMapState.zoomLevel = Math.max(minZ, Math.min(13.8, Math.min(zX, zY)));
+          dashMapState.centerLon = twoSides ? cLon : (riskNotes.length > 0 ? cLon + Math.max(0.02, (maxLon - minLon) * 0.1) : cLon);
           dashMapState.centerLat = cLat;
 
           // Preload slippy map tiles for the exact zoomed-in PNG viewport so basemap is crisp!
@@ -2277,6 +2299,16 @@ def build() -> None:
     )
     assert "Commune Movement Risk Notes (${riskNotes.length} Communes)" in html, "Failed to upgrade downloadDashboardMapPNG!"
 
+    # Move floating + / - zoom controls to bottom-center horizontal pill so they NEVER overlap right-side callout cards!
+    html = html.replace(
+        'class="absolute top-3.5 right-3.5 flex flex-col gap-1 bg-white/94 backdrop-blur-md p-1 rounded-2xl border border-slate-200/80 shadow-lg z-10"',
+        'class="absolute bottom-3.5 left-1/2 -translate-x-1/2 flex flex-row items-center gap-1 bg-white/95 backdrop-blur-md px-1.5 py-1 rounded-2xl border border-slate-200/80 shadow-lg z-10"',
+    )
+    # Make each Emergency/Critical Risk Note card clickable to zoom BIG directly onto that commune!
+    html = html.replace(
+        '<div class="rounded-xl p-3 border ${sevStyle.border} shadow-2xs space-y-1.5">',
+        '<div onclick="zoomToRiskCommune(\'${n.key}\', \'${n.dealer}\')" title="Click to zoom in big to this commune" class="rounded-xl p-3 border ${sevStyle.border} shadow-2xs space-y-1.5 cursor-pointer hover:ring-2 hover:ring-emerald-500/60 transition-all">',
+    )
     # Remove dealer logo pins & controls from Map Dashboard and Generate Report map
     html = html.replace(
         'const showDealers = document.getElementById("dash-opt-dealers")?.checked ?? true;',
@@ -2356,8 +2388,8 @@ def build() -> None:
               ctx.fill();
             }
 
-            ctx.strokeStyle = isHov ? "#facc15" : (inFilter ? (isSat ? "rgba(255,255,255,0.82)" : "rgba(15, 23, 42, 0.52)") : (isSat ? "rgba(255,255,255,0.28)" : "rgba(148, 163, 184, 0.42)"));
-            ctx.lineWidth = isHov ? 2.8 : (inFilter ? 1.0 : 0.65);
+            ctx.strokeStyle = isHov ? "#facc15" : (_isLoseComm ? (st.severity === "EMERGENCY" ? "#991b1b" : "#b45309") : (inFilter ? (isSat ? "rgba(255,255,255,0.82)" : "rgba(15, 23, 42, 0.48)") : (isSat ? "rgba(255,255,255,0.28)" : "rgba(148, 163, 184, 0.42)")));
+            ctx.lineWidth = isHov ? 3.2 : (_isLoseComm ? 2.2 : (inFilter ? 0.95 : 0.6));
             ctx.stroke();
           });
         });""",
