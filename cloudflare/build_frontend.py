@@ -2737,7 +2737,7 @@ def build() -> None:
       const m = new Map();
       if (!base) return m;
       [...(base.leftRows || []), ...(base.rightRows || [])].forEach(r => {
-        if (r && r.isOwn && r.label && r.move !== null && r.move !== undefined) {
+        if (r && r.type === "sku" && r.owner === "Own" && r.label && r.move !== null && r.move !== undefined) {
           m.set(String(r.label).trim().toLowerCase(), Number(r.move));
         }
       });
@@ -2802,7 +2802,7 @@ def build() -> None:
         let curCat = null, curItems = [];
         const flush = () => {
           if (!curItems.length) return;
-          const ownMatch = curItems.some(r => r.isOwn && _matchesSeverityScore(r.move, set));
+          const ownMatch = curItems.some(r => r.type === "sku" && r.owner === "Own" && _matchesSeverityScore(r.move, set));
           if (ownMatch) {
             if (curCat) out.push(curCat);
             curItems.forEach(r => out.push(r));
@@ -2810,7 +2810,7 @@ def build() -> None:
           curCat = null; curItems = [];
         };
         rows.forEach(r => {
-          if (r.isCat) { flush(); curCat = r; }
+          if (r.type === "section") { flush(); curCat = r; }
           else curItems.push(r);
         });
         flush();
@@ -2937,7 +2937,16 @@ def build() -> None:
         if (!filterBySev) return true;
         const mv = ownMoves.get(String(p.cmfb || "").trim().toLowerCase());
         return _matchesSeverityScore(mv, sevSet);
+      }).sort((a, b) => {
+        const ma = ownMoves.get(String(a.cmfb || "").trim().toLowerCase());
+        const mb = ownMoves.get(String(b.cmfb || "").trim().toLowerCase());
+        return (ma !== undefined ? ma : 99) - (mb !== undefined ? mb : 99);
       });
+      // Update Product Filter button label when no individual products checked so it reflects filtered count
+      const pLblEl = document.getElementById("report-prod-lbl");
+      if (pLblEl && (!reportProductFilter || reportProductFilter.size === 0)) {
+        pLblEl.textContent = filterBySev ? `Filtered Products (${sevFiltered.length})` : `All Products (${ALL_CMFB_PRODUCTS.length})`;
+      }
       // Prune selected product IDs that don't belong to the active severity
       if (filterBySev && typeof reportProductFilter !== "undefined" && reportProductFilter.size > 0) {
         const allowed = new Set(sevFiltered.map(p => String(p.idx)));
