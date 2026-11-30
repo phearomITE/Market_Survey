@@ -2277,6 +2277,30 @@ def build() -> None:
     )
     assert "Commune Movement Risk Notes (${riskNotes.length} Communes)" in html, "Failed to upgrade downloadDashboardMapPNG!"
 
+    # Remove dealer logo pins & controls from Map Dashboard and Generate Report map
+    html = html.replace(
+        'const showDealers = document.getElementById("dash-opt-dealers")?.checked ?? true;',
+        'const showDealers = false;',
+    )
+    html = html.replace(
+        """      // 5. Chip Mong Dealer Logo Pin (when single dealer is focused)
+      if (dealerObj) {""",
+        """      // 5. Chip Mong Dealer Logo Pin (removed per user request)
+      if (false && dealerObj) {""",
+    )
+    html = re.sub(
+        r'<label[^>]*>\s*<input type="checkbox" id="dash-opt-dealers"[\s\S]*?</label>',
+        "",
+        html,
+        count=1,
+    )
+    html = re.sub(
+        r'<span class="text-slate-200">\|</span>\s*<span class="inline-flex items-center gap-1\.5">\s*<img id="dash-legend-dealer-logo"[\s\S]*?</span>',
+        "",
+        html,
+        count=1,
+    )
+
     # Draw FULL Cambodia map (non-filtered communes in clean simple white; filtered losing dealers' Emergency <5 & Critical 5-7 in bold Crimson/Amber!)
     html = html.replace(
         """        activeDealers.forEach(d => {
