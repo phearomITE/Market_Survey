@@ -4451,8 +4451,8 @@
       const winRatePct = nMapped > 0 ? Math.round((nWin / nMapped) * 100) : 0;
 
       const _maxNotes = Math.max((data.dontRules || []).length, (data.issues || []).length, (data.suggestions || []).length, 4);
-      const _dynBh = Math.max(480, 76 + _maxNotes * 46);
-      const W = 3980, H = Math.max(2120, 1564 + _dynBh + 28);
+      const _dynBh = Math.max(460, 82 + _maxNotes * 48);
+      const W = 4100, H = Math.max(2306, 1836 + _dynBh + 28);
       const canvas = document.createElement("canvas");
       canvas.width = W;
       canvas.height = H;
@@ -4464,7 +4464,7 @@
 
       // Banner
       ctx.fillStyle = "#0d6832";
-      ctx.fillRect(0, 0, W, 118);
+      ctx.fillRect(0, 0, W, 130);
       ctx.fillStyle = "#ffffff";
       roundRectPath(ctx, 18, 12, 230, 94, 14);
       ctx.fill();
@@ -4505,7 +4505,7 @@
         ctx.font = `bold 44px ${fontFamily}`;
         ctx.fillText(val, kx + kw / 2, ky + 78);
         ctx.fillStyle = "#64748b";
-        ctx.font = `500 17px ${fontFamily}`;
+        ctx.font = `600 20px ${fontFamily}`;
         ctx.fillText(sub, kx + kw / 2, ky + 108);
       });
       ctx.textAlign = "left";
@@ -4573,7 +4573,7 @@
       ctx.fillStyle = "#e2e8f0";
       ctx.fillRect(rx, py + 44, rw, 34);
       ctx.fillStyle = "#1e293b";
-      ctx.font = `bold 16px ${fontFamily}`;
+      ctx.font = `bold 18.5px ${fontFamily}`;
       ctx.fillText("Province", rx + 14, py + 67);
       ctx.textAlign = "center";
       ["Win", "Lose", "Tie", "Outlets", "Win Rate"].forEach((h, i) => {
@@ -4599,7 +4599,7 @@
         ctx.fillRect(rx, ry, rw, 40);
         ctx.textAlign = "left";
         ctx.fillStyle = p.tot > 0 ? "#0f172a" : "#94a3b8";
-        ctx.font = `600 16px ${fontFamily}`;
+        ctx.font = `700 18.5px ${fontFamily}`;
         ctx.fillText(p.name, rx + 14, ry + 26);
         ctx.textAlign = "center";
         ctx.fillStyle = "#0b8043"; ctx.fillText(String(p.w), rx + 425, ry + 26);
@@ -4656,8 +4656,8 @@
       const data = getActiveReportData();
       if (activeReportSheet === 'sheet2') { downloadSheet2MapPNG(data); return; }
       const _maxNotes = Math.max((data.dontRules || []).length, (data.issues || []).length, (data.suggestions || []).length, 4);
-      const _dynBh = Math.max(480, 76 + _maxNotes * 46);
-      const W = 3980, H = Math.max(2120, 1564 + _dynBh + 28);
+      const _dynBh = Math.max(460, 82 + _maxNotes * 48);
+      const W = 4100, H = Math.max(2306, 1836 + _dynBh + 28);
       const canvas = document.createElement("canvas");
       canvas.width = W;
       canvas.height = H;
@@ -4670,26 +4670,29 @@
 
       // Top Header Banner
       ctx.fillStyle = "#0d6832";
-      ctx.fillRect(0, 0, W, 118);
+      ctx.fillRect(0, 0, W, 130);
       ctx.fillStyle = "#ffffff";
-      roundRectPath(ctx, 18, 8, 256, 102, 14);
+      roundRectPath(ctx, 16, 8, 286, 114, 14);
       ctx.fill();
 
       const logoImg = document.getElementById("cmfb-logo-img");
       if (logoImg && logoImg.complete && logoImg.naturalWidth > 0) {
         const aspect = logoImg.naturalWidth / logoImg.naturalHeight;
-        const lh = 94;
-        const lw = Math.min(242, lh * aspect);
-        const finalH = lw / aspect;
-        ctx.drawImage(logoImg, 18 + (256 - lw) / 2, 8 + (102 - finalH) / 2, lw, finalH);
+        const lh = 148;
+        const lw = lh * aspect;
+        ctx.save();
+        roundRectPath(ctx, 16, 8, 286, 114, 14);
+        ctx.clip();
+        ctx.drawImage(logoImg, 16 + (286 - lw) / 2, 8 + (114 - lh) / 2, lw, lh);
+        ctx.restore();
       }
 
       ctx.fillStyle = "#ffffff";
       ctx.font = `bold 34px ${fontFamily}`;
-      ctx.fillText(`Market Improvement Report: ${data.regionDealer}  |  Location of Visit: ${data.location}`, 296, 52);
+      ctx.fillText(`Market Improvement Report: ${data.regionDealer}  |  Location of Visit: ${data.location}`, 322, 56);
       ctx.fillStyle = "#d1fae5";
       ctx.font = `600 24px ${fontFamily}`;
-      ctx.fillText(`Report date: ${fmtReportDateNice(data.reportDate)}    Report type: ${data.reportType}    Group: ${data.groupNo}    Members: ${data.memberNo}`, 296, 92);
+      ctx.fillText(`Report date: ${fmtReportDateNice(data.reportDate)}    Report type: ${data.reportType}    Group: ${data.groupNo}    Members: ${data.memberNo}`, 322, 100);
 
       // Card 1: Outlet Visit By Outlet Type
       ctx.fillStyle = "#f4fbf7";
@@ -4804,19 +4807,19 @@
       const drawTableBlock = (rows, startX, startY) => {
         const tw = 1160;
         ctx.fillStyle = "#0d6832";
-        roundRectPath(ctx, startX, startY, tw, 36, 8);
+        roundRectPath(ctx, startX, startY, tw, 42, 8);
         ctx.fill();
         ctx.fillStyle = "#ffffff";
-        ctx.font = `bold 20px ${fontFamily}`;
-        ctx.fillText("Summary Performance By Product", startX + 14, startY + 25);
+        ctx.font = `bold 24px ${fontFamily}`;
+        ctx.fillText("Summary Performance By Product", startX + 14, startY + 29);
 
-        const hy = startY + 38;
+        const hy = startY + 44;
         ctx.fillStyle = "#e2e8f0";
-        ctx.fillRect(startX, hy, tw, 32);
+        ctx.fillRect(startX, hy, tw, 36);
         const cols = [0, 265, 375, 455, 515, 575, 635, 695, 825, 945, 1055];
         const hdrs = ["Product", "Ownership", "BBE", bShorts[0], bShorts[1], bShorts[2], bShorts[3], "Avail / Vis", "Availability", "Move /10", "NCP"];
         ctx.fillStyle = "#1e293b";
-        ctx.font = `bold 16px ${fontFamily}`;
+        ctx.font = `bold 18.5px ${fontFamily}`;
         hdrs.forEach((h, i) => {
           if (i === 0) {
             ctx.textAlign = "left";
@@ -4829,15 +4832,15 @@
         });
         ctx.textAlign = "left";
 
-        let curY = hy + 34;
-        const rowH = 29;
+        let curY = hy + 38;
+        const rowH = 35;
         rows.forEach((row, idx) => {
           if (row.type === "section") {
             ctx.fillStyle = "#e9f5ee";
             ctx.fillRect(startX, curY, tw, rowH);
             ctx.fillStyle = "#0d6832";
-            ctx.font = `bold 16px ${fontFamily}`;
-            ctx.fillText(row.label, startX + 10, curY + 20);
+            ctx.font = `bold 18.5px ${fontFamily}`;
+            ctx.fillText(row.label, startX + 10, curY + 24);
           } else {
             ctx.fillStyle = idx % 2 === 0 ? "#ffffff" : "#f8fafc";
             ctx.fillRect(startX, curY, tw, rowH);
@@ -4846,21 +4849,21 @@
             ctx.strokeRect(startX, curY, tw, rowH);
 
             ctx.fillStyle = "#0f172a";
-            ctx.font = `600 16px ${fontFamily}`;
-            ctx.fillText(row.label, startX + 10, curY + 20);
+            ctx.font = `700 18.5px ${fontFamily}`;
+            ctx.fillText(row.label, startX + 10, curY + 24);
 
             ctx.textAlign = "center";
             ctx.fillStyle = row.owner === "Own" ? "#0d6832" : "#64748b";
-            ctx.font = `600 15px ${fontFamily}`;
-            ctx.fillText(row.owner, startX + 320, curY + 20);
+            ctx.font = `700 17.5px ${fontFamily}`;
+            ctx.fillText(row.owner, startX + 320, curY + 24);
 
             ctx.fillStyle = "#334155";
-            ctx.fillText(String(row.bbe), startX + 415, curY + 20);
-            ctx.fillText(String(row.c1), startX + 485, curY + 20);
-            ctx.fillText(String(row.c2), startX + 545, curY + 20);
-            ctx.fillText(String(row.c3), startX + 605, curY + 20);
-            ctx.fillText(String(row.c4), startX + 665, curY + 20);
-            ctx.fillText(`${row.avail} / ${tot}`, startX + 760, curY + 20);
+            ctx.fillText(String(row.bbe), startX + 415, curY + 24);
+            ctx.fillText(String(row.c1), startX + 485, curY + 24);
+            ctx.fillText(String(row.c2), startX + 545, curY + 24);
+            ctx.fillText(String(row.c3), startX + 605, curY + 24);
+            ctx.fillText(String(row.c4), startX + 665, curY + 24);
+            ctx.fillText(`${row.avail} / ${tot}`, startX + 760, curY + 24);
 
             // Availability bar
             const pctInt = Math.round((row.pct || 0) * 100);
@@ -4872,7 +4875,7 @@
             }
             ctx.fillStyle = "#0f172a";
             ctx.font = `bold 14px ${fontFamily}`;
-            ctx.fillText(`${pctInt}%`, startX + 885, curY + 19);
+            ctx.fillText(`${pctInt}%`, startX + 885, curY + 24);
 
             // Move /10 bar
             if (row.move !== null && row.move !== undefined) {
@@ -4881,14 +4884,14 @@
               ctx.fillStyle = "#F2B735";
               ctx.fillRect(startX + 955, curY + 5, (row.move / 10) * 90, 19);
               ctx.fillStyle = "#0f172a";
-              ctx.fillText(String(row.move), startX + 1000, curY + 19);
+              ctx.fillText(String(row.move), startX + 1000, curY + 24);
             } else {
               ctx.fillStyle = "#94a3b8";
-              ctx.fillText("—", startX + 1000, curY + 19);
+              ctx.fillText("—", startX + 1000, curY + 24);
             }
 
             ctx.fillStyle = "#475569";
-            ctx.fillText(String(row.ncp), startX + 1107, curY + 20);
+            ctx.fillText(String(row.ncp), startX + 1107, curY + 24);
             ctx.textAlign = "left";
           }
           curY += rowH;
@@ -4899,7 +4902,7 @@
       drawTableBlock(data.rightRows, 1216, 446);
 
       // Combined Compact Auto-Fitted Territory Choropleth Map Card
-      const mapBoxX = 2404, mapBoxY = 138, mapBoxW = 1552, mapBoxH = H - 166, mapHdrH = 48;
+      const mapBoxX = 2404, mapBoxY = 142, mapBoxW = 1672, mapBoxH = H - 170, mapHdrH = 48;
       ctx.fillStyle = "#f7fbf9";
       ctx.strokeStyle = "#b7dfc8";
       ctx.lineWidth = 2;
@@ -4925,7 +4928,7 @@
       }
 
       // Bottom 3 Khmer Note Boxes
-      const by = 1564, bh = H - 1564 - 28;
+      const by = 1836, bh = H - 1836 - 28;
       const drawBottomBox = (x, w, title, lines) => {
         ctx.fillStyle = "#f7fbf9";
         ctx.strokeStyle = "#b7dfc8";
@@ -4942,7 +4945,7 @@
         ctx.fillText(title, x + 16, by + 27);
 
         ctx.fillStyle = "#1e293b";
-        ctx.font = `500 17px ${fontFamily}`;
+        ctx.font = `600 20px ${fontFamily}`;
         lines.slice(0, 7).forEach((ln, idx) => {
           const text = ln.length > 74 ? ln.slice(0, 71) + "..." : ln;
           ctx.fillText(text, x + 16, by + 68 + idx * 28);

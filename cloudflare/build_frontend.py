@@ -519,10 +519,14 @@ def build() -> None:
     # Flexible unlimited Key Issues & Suggestions (remove fixed 4-line cap in live report & auto-expand PNG height!)
     html = html.replace("const issues = rawIssues.slice(0, 4);", "const issues = rawIssues;")
     html = html.replace("const suggestions = rawSugg.slice(0, 4);", "const suggestions = rawSugg;")
-    # 16:9 Widescreen PowerPoint Export PNG: Territory Map on RIGHT panel (Map left + 3 Callouts right, matching user's exact PowerPoint mockup!) + Bigger Chip Mong Logo!
+    # 16:9 Widescreen PowerPoint Export PNG: Territory Map on RIGHT panel + BIGGER Summary Performance Table Text + BIG Chip Mong Logo!
     html = html.replace(
         "const W = 2400, H = 2420;",
-        "const _maxNotes = Math.max((data.dontRules || []).length, (data.issues || []).length, (data.suggestions || []).length, 4);\n      const _dynBh = Math.max(480, 76 + _maxNotes * 46);\n      const W = 3980, H = Math.max(2120, 1564 + _dynBh + 28);",
+        "const _maxNotes = Math.max((data.dontRules || []).length, (data.issues || []).length, (data.suggestions || []).length, 4);\n      const _dynBh = Math.max(460, 82 + _maxNotes * 48);\n      const W = 4100, H = Math.max(2306, 1836 + _dynBh + 28);",
+    )
+    html = html.replace(
+        "ctx.fillRect(0, 0, W, 118);",
+        "ctx.fillRect(0, 0, W, 130);",
     )
     html = html.replace(
         """      roundRectPath(ctx, 18, 12, 230, 94, 14);
@@ -535,33 +539,48 @@ def build() -> None:
         const lw = lh * aspect;
         ctx.drawImage(logoImg, 18 + (230 - lw) / 2, 21, lw, lh);
       }""",
-        """      roundRectPath(ctx, 18, 8, 256, 102, 14);
+        """      roundRectPath(ctx, 16, 8, 286, 114, 14);
       ctx.fill();
 
       const logoImg = document.getElementById("cmfb-logo-img");
       if (logoImg && logoImg.complete && logoImg.naturalWidth > 0) {
         const aspect = logoImg.naturalWidth / logoImg.naturalHeight;
-        const lh = 94;
-        const lw = Math.min(242, lh * aspect);
-        const finalH = lw / aspect;
-        ctx.drawImage(logoImg, 18 + (256 - lw) / 2, 8 + (102 - finalH) / 2, lw, finalH);
+        const lh = 148;
+        const lw = lh * aspect;
+        ctx.save();
+        roundRectPath(ctx, 16, 8, 286, 114, 14);
+        ctx.clip();
+        ctx.drawImage(logoImg, 16 + (286 - lw) / 2, 8 + (114 - lh) / 2, lw, lh);
+        ctx.restore();
       }""",
     )
     html = html.replace(
         "ctx.fillText(`Market Improvement Report: ${data.regionDealer}  |  Location of Visit: ${data.location}`, 275, 52);",
-        "ctx.fillText(`Market Improvement Report: ${data.regionDealer}  |  Location of Visit: ${data.location}`, 296, 52);",
+        "ctx.fillText(`Market Improvement Report: ${data.regionDealer}  |  Location of Visit: ${data.location}`, 322, 56);",
     )
     html = html.replace(
         "ctx.fillText(`Report date: ${fmtReportDateNice(data.reportDate)}    Report type: ${data.reportType}    Group: ${data.groupNo}    Members: ${data.memberNo}`, 275, 92);",
-        "ctx.fillText(`Report date: ${fmtReportDateNice(data.reportDate)}    Report type: ${data.reportType}    Group: ${data.groupNo}    Members: ${data.memberNo}`, 296, 92);",
+        "ctx.fillText(`Report date: ${fmtReportDateNice(data.reportDate)}    Report type: ${data.reportType}    Group: ${data.groupNo}    Members: ${data.memberNo}`, 322, 100);",
     )
+    # Bigger, crisp fonts in Summary Performance By Product tables & bottom Khmer notes on Export PNG
+    html = html.replace("roundRectPath(ctx, startX, startY, tw, 36, 8);", "roundRectPath(ctx, startX, startY, tw, 42, 8);")
+    html = html.replace("ctx.font = `bold 20px ${fontFamily}`;", "ctx.font = `bold 24px ${fontFamily}`;")
+    html = html.replace('ctx.fillText("Summary Performance By Product", startX + 14, startY + 25);', 'ctx.fillText("Summary Performance By Product", startX + 14, startY + 29);')
+    html = html.replace("const hy = startY + 38;\n        ctx.fillStyle = \"#e2e8f0\";\n        ctx.fillRect(startX, hy, tw, 32);", "const hy = startY + 44;\n        ctx.fillStyle = \"#e2e8f0\";\n        ctx.fillRect(startX, hy, tw, 36);")
+    html = html.replace("ctx.font = `bold 16px ${fontFamily}`;", "ctx.font = `bold 18.5px ${fontFamily}`;")
+    html = html.replace("ctx.font = `600 16px ${fontFamily}`;", "ctx.font = `700 18.5px ${fontFamily}`;")
+    html = html.replace("ctx.font = `600 15px ${fontFamily}`;", "ctx.font = `700 17.5px ${fontFamily}`;")
+    html = html.replace("let curY = hy + 34;\n        const rowH = 29;", "let curY = hy + 38;\n        const rowH = 35;")
+    html = html.replace("curY + 20);", "curY + 24);")
+    html = html.replace("curY + 19);", "curY + 24);")
+    html = html.replace("ctx.font = `500 17px ${fontFamily}`;", "ctx.font = `600 20px ${fontFamily}`;")
     html = html.replace(
         "const mapBoxX = 24, mapBoxY = 1558, mapBoxW = 2352, mapBoxH = 540, mapHdrH = 44;",
-        "const mapBoxX = 2404, mapBoxY = 138, mapBoxW = 1552, mapBoxH = H - 166, mapHdrH = 48;",
+        "const mapBoxX = 2404, mapBoxY = 142, mapBoxW = 1672, mapBoxH = H - 170, mapHdrH = 48;",
     )
     html = html.replace(
         "const by = 2116, bh = 278;",
-        "const by = 1564, bh = H - 1564 - 28;",
+        "const by = 1836, bh = H - 1836 - 28;",
     )
     html = html.replace('width="1150" height="350" class="w-full block" style="height: 315px;"', 'width="1260" height="430" class="w-full block" style="height: 390px;"')
 
