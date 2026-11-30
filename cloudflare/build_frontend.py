@@ -519,12 +519,50 @@ def build() -> None:
     # Flexible unlimited Key Issues & Suggestions (remove fixed 4-line cap in live report & auto-expand PNG height!)
     html = html.replace("const issues = rawIssues.slice(0, 4);", "const issues = rawIssues;")
     html = html.replace("const suggestions = rawSugg.slice(0, 4);", "const suggestions = rawSugg;")
+    # 16:9 Widescreen PowerPoint Export PNG: Territory Map on RIGHT panel (Map left + 3 Callouts right, matching user's exact PowerPoint mockup!) + Bigger Chip Mong Logo!
     html = html.replace(
         "const W = 2400, H = 2420;",
-        "const _maxNotes = Math.max((data.dontRules || []).length, (data.issues || []).length, (data.suggestions || []).length, 4);\n      const _dynBh = Math.max(278, 72 + _maxNotes * 42);\n      const W = 2400, H = 2196 + _dynBh + 28;",
+        "const _maxNotes = Math.max((data.dontRules || []).length, (data.issues || []).length, (data.suggestions || []).length, 4);\n      const _dynBh = Math.max(480, 76 + _maxNotes * 46);\n      const W = 3980, H = Math.max(2120, 1564 + _dynBh + 28);",
     )
-    html = html.replace("const mapBoxX = 24, mapBoxY = 1558, mapBoxW = 2352, mapBoxH = 540, mapHdrH = 44;", "const mapBoxX = 24, mapBoxY = 1558, mapBoxW = 2352, mapBoxH = 620, mapHdrH = 44;")
-    html = html.replace("const by = 2116, bh = 278;", "const by = 2196, bh = _dynBh;")
+    html = html.replace(
+        """      roundRectPath(ctx, 18, 12, 230, 94, 14);
+      ctx.fill();
+
+      const logoImg = document.getElementById("cmfb-logo-img");
+      if (logoImg && logoImg.complete && logoImg.naturalWidth > 0) {
+        const aspect = logoImg.naturalWidth / logoImg.naturalHeight;
+        const lh = 76;
+        const lw = lh * aspect;
+        ctx.drawImage(logoImg, 18 + (230 - lw) / 2, 21, lw, lh);
+      }""",
+        """      roundRectPath(ctx, 18, 8, 256, 102, 14);
+      ctx.fill();
+
+      const logoImg = document.getElementById("cmfb-logo-img");
+      if (logoImg && logoImg.complete && logoImg.naturalWidth > 0) {
+        const aspect = logoImg.naturalWidth / logoImg.naturalHeight;
+        const lh = 94;
+        const lw = Math.min(242, lh * aspect);
+        const finalH = lw / aspect;
+        ctx.drawImage(logoImg, 18 + (256 - lw) / 2, 8 + (102 - finalH) / 2, lw, finalH);
+      }""",
+    )
+    html = html.replace(
+        "ctx.fillText(`Market Improvement Report: ${data.regionDealer}  |  Location of Visit: ${data.location}`, 275, 52);",
+        "ctx.fillText(`Market Improvement Report: ${data.regionDealer}  |  Location of Visit: ${data.location}`, 296, 52);",
+    )
+    html = html.replace(
+        "ctx.fillText(`Report date: ${fmtReportDateNice(data.reportDate)}    Report type: ${data.reportType}    Group: ${data.groupNo}    Members: ${data.memberNo}`, 275, 92);",
+        "ctx.fillText(`Report date: ${fmtReportDateNice(data.reportDate)}    Report type: ${data.reportType}    Group: ${data.groupNo}    Members: ${data.memberNo}`, 296, 92);",
+    )
+    html = html.replace(
+        "const mapBoxX = 24, mapBoxY = 1558, mapBoxW = 2352, mapBoxH = 540, mapHdrH = 44;",
+        "const mapBoxX = 2404, mapBoxY = 138, mapBoxW = 1552, mapBoxH = H - 166, mapHdrH = 48;",
+    )
+    html = html.replace(
+        "const by = 2116, bh = 278;",
+        "const by = 1564, bh = H - 1564 - 28;",
+    )
     html = html.replace('width="1150" height="350" class="w-full block" style="height: 315px;"', 'width="1260" height="430" class="w-full block" style="height: 390px;"')
 
     # Multi-Select Dealer Filter + Multi-Dealer Export + Editable CMFB vs Competitor Movement Table

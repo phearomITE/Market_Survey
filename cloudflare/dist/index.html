@@ -4436,8 +4436,8 @@
       const winRatePct = nMapped > 0 ? Math.round((nWin / nMapped) * 100) : 0;
 
       const _maxNotes = Math.max((data.dontRules || []).length, (data.issues || []).length, (data.suggestions || []).length, 4);
-      const _dynBh = Math.max(278, 72 + _maxNotes * 42);
-      const W = 2400, H = 2196 + _dynBh + 28;
+      const _dynBh = Math.max(480, 76 + _maxNotes * 46);
+      const W = 3980, H = Math.max(2120, 1564 + _dynBh + 28);
       const canvas = document.createElement("canvas");
       canvas.width = W;
       canvas.height = H;
@@ -4641,8 +4641,8 @@
       const data = getActiveReportData();
       if (activeReportSheet === 'sheet2') { downloadSheet2MapPNG(data); return; }
       const _maxNotes = Math.max((data.dontRules || []).length, (data.issues || []).length, (data.suggestions || []).length, 4);
-      const _dynBh = Math.max(278, 72 + _maxNotes * 42);
-      const W = 2400, H = 2196 + _dynBh + 28;
+      const _dynBh = Math.max(480, 76 + _maxNotes * 46);
+      const W = 3980, H = Math.max(2120, 1564 + _dynBh + 28);
       const canvas = document.createElement("canvas");
       canvas.width = W;
       canvas.height = H;
@@ -4657,23 +4657,24 @@
       ctx.fillStyle = "#0d6832";
       ctx.fillRect(0, 0, W, 118);
       ctx.fillStyle = "#ffffff";
-      roundRectPath(ctx, 18, 12, 230, 94, 14);
+      roundRectPath(ctx, 18, 8, 256, 102, 14);
       ctx.fill();
 
       const logoImg = document.getElementById("cmfb-logo-img");
       if (logoImg && logoImg.complete && logoImg.naturalWidth > 0) {
         const aspect = logoImg.naturalWidth / logoImg.naturalHeight;
-        const lh = 76;
-        const lw = lh * aspect;
-        ctx.drawImage(logoImg, 18 + (230 - lw) / 2, 21, lw, lh);
+        const lh = 94;
+        const lw = Math.min(242, lh * aspect);
+        const finalH = lw / aspect;
+        ctx.drawImage(logoImg, 18 + (256 - lw) / 2, 8 + (102 - finalH) / 2, lw, finalH);
       }
 
       ctx.fillStyle = "#ffffff";
       ctx.font = `bold 34px ${fontFamily}`;
-      ctx.fillText(`Market Improvement Report: ${data.regionDealer}  |  Location of Visit: ${data.location}`, 275, 52);
+      ctx.fillText(`Market Improvement Report: ${data.regionDealer}  |  Location of Visit: ${data.location}`, 296, 52);
       ctx.fillStyle = "#d1fae5";
       ctx.font = `600 24px ${fontFamily}`;
-      ctx.fillText(`Report date: ${fmtReportDateNice(data.reportDate)}    Report type: ${data.reportType}    Group: ${data.groupNo}    Members: ${data.memberNo}`, 275, 92);
+      ctx.fillText(`Report date: ${fmtReportDateNice(data.reportDate)}    Report type: ${data.reportType}    Group: ${data.groupNo}    Members: ${data.memberNo}`, 296, 92);
 
       // Card 1: Outlet Visit By Outlet Type
       ctx.fillStyle = "#f4fbf7";
@@ -4883,7 +4884,7 @@
       drawTableBlock(data.rightRows, 1216, 446);
 
       // Combined Compact Auto-Fitted Territory Choropleth Map Card
-      const mapBoxX = 24, mapBoxY = 1558, mapBoxW = 2352, mapBoxH = 620, mapHdrH = 44;
+      const mapBoxX = 2404, mapBoxY = 138, mapBoxW = 1552, mapBoxH = H - 166, mapHdrH = 48;
       ctx.fillStyle = "#f7fbf9";
       ctx.strokeStyle = "#b7dfc8";
       ctx.lineWidth = 2;
@@ -4909,7 +4910,7 @@
       }
 
       // Bottom 3 Khmer Note Boxes
-      const by = 2196, bh = _dynBh;
+      const by = 1564, bh = H - 1564 - 28;
       const drawBottomBox = (x, w, title, lines) => {
         ctx.fillStyle = "#f7fbf9";
         ctx.strokeStyle = "#b7dfc8";
