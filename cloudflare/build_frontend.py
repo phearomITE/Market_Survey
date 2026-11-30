@@ -1758,6 +1758,123 @@ def build() -> None:
         '      onReportTypeChange("gt");',
     )
 
+    # 1. Add Region-Dealer (e.g. R3-TPG2) to Generate Report Map Note Callouts
+    html = html.replace(
+        'const metaTxt = `${provKh} • ${s.district} • ${s.count} ${s.count === 1 ? "Outlet" : "Outlets"}`;\n          ctx.fillText(metaTxt.length > 44 ? metaTxt.slice(0, 43) + "…" : metaTxt, cardX + 12 * sf, cardY + 38 * sf);',
+        'const rdTxt = [s.region, s.dealer || (rc.comm && rc.comm.dealer)].filter(Boolean).join("-");\n          const metaTxt = `${rdTxt ? rdTxt + " • " : ""}${provKh} • ${s.district} • ${s.count} ${s.count === 1 ? "Outlet" : "Outlets"}`;\n          ctx.fillText(metaTxt.length > 58 ? metaTxt.slice(0, 57) + "…" : metaTxt, cardX + 12 * sf, cardY + 38 * sf);',
+    )
+
+    # 2. Upgrade Map Dashboard: Add Top N filter (Top 3, Top 5, Top 10, Top 20, Top 30, All) by selected Product
+    TOPN_FILTER_HTML = '''          <div class="min-w-[116px]">
+            <label for="dash-topn-sel" class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Top Rank</label>
+            <select id="dash-topn-sel" onchange="onDashTopNChange(this.value)"
+              class="w-full h-[34px] rounded-xl bg-slate-50/90 hover:bg-white border border-slate-200/90 px-2.5 text-xs font-semibold text-slate-800 focus:outline-none focus:border-emerald-600 cursor-pointer">
+              <option value="ALL">All Communes</option>
+              <option value="3">Top 3</option>
+              <option value="5">Top 5</option>
+              <option value="10">Top 10</option>
+              <option value="20">Top 20</option>
+              <option value="30">Top 30</option>
+            </select>
+          </div>
+          <button type="button" onclick="resetDashAllFilters()"'''
+    html = html.replace(
+        '          <button type="button" onclick="resetDashAllFilters()"',
+        TOPN_FILTER_HTML,
+        1,
+    )
+    # Match Generate Report map cleanliness: default Points checkbox OFF on Map Dashboard (user can still toggle on)
+    html = html.replace(
+        '<input type="checkbox" id="dash-opt-points" checked onchange="renderDashMap()"',
+        '<input type="checkbox" id="dash-opt-points" onchange="renderDashMap()"',
+    )
+    # Add dashTopN state + handler + Khmer province lookup helper
+    DASH_TOPN_JS = """    let _dashTopN = "ALL";
+    const PROV_KH_GLOBAL = {
+      "Phnom Penh": "រាជធានីភ្នំពេញ", "Kandal": "ខេត្តកណ្តាល", "Kampong Cham": "ខេត្តកំពង់ចាម",
+      "Tboung Khmum": "ខេត្តត្បូងឃ្មុំ", "Prey Veng": "ខេត្តព្រៃវែង", "Svay Rieng": "ខេត្តស្វាយរៀង",
+      "Takeo": "ខេត្តតាកែវ", "Kampong Speu": "ខេត្តកំពង់ស្ពឺ", "Kampong Thom": "ខេត្តកំពង់ធំ",
+      "Siem Reap": "ខេត្តសៀមរាប", "Banteay Meanchey": "ខេត្តបន្ទាយមានជ័យ", "Battambang": "ខេត្តបាត់ដំបង",
+      "Pailin": "ខេត្តប៉ៃលិន", "Pursat": "ខេត្តពោធិ៍សាត់", "Kampong Chhnang": "ខេត្តកំពង់ឆ្នាំង",
+      "Preah Sihanouk": "ខេត្តព្រះសីហនុ", "Kampot": "ខេត្តកំពត", "Kep": "ខេត្តកែប",
+      "Koh Kong": "ខេត្តកោះកុង", "Kratie": "ខេត្តក្រចេះ", "Stung Treng": "ខេត្តស្ទឹងត្រែង",
+      "Ratanakiri": "ខេត្តរតនគិរី", "Mondulkiri": "ខេត្តមណ្ឌលគិរី", "Preah Vihear": "ខេត្តព្រះវិហារ",
+      "Oddar Meanchey": "ខេត្តឧត្តរមានជ័យ"
+    };
+    function onDashTopNChange(val) {
+      _dashTopN = val || "ALL";
+      renderDashMapDashboard();
+    }
+    function _getDashTopNLimit() {
+      const n = Number(_dashTopN);
+      return Number.isFinite(n) && n > 0 ? n : 9999;
+    }
+"""
+    html = html.replace(
+        "    function initMapDashboardTab() {",
+        DASH_TOPN_JS + "\n    function initMapDashboardTab() {",
+        1,
+    )
+    # Reset _dashTopN inside resetDashAllFilters()
+    html = html.replace(
+        "    function resetDashAllFilters() {",
+        "    function resetDashAllFilters() {\n      _dashTopN = \"ALL\";\n      const _tn = document.getElementById(\"dash-topn-sel\");\n      if (_tn) _tn.value = \"ALL\";",
+        1,
+    )
+    # Apply Top N limit + Khmer Commune/Province + Region-Dealer badge to Map Dashboard Risk Notes Grid
+    html = html.replace(
+        "          riskHost.innerHTML = visibleRiskNotes.slice(0, 36).map(n => {",
+        "          const _lim = _dashTopN === \"ALL\" ? 36 : _getDashTopNLimit();\n          riskHost.innerHTML = visibleRiskNotes.slice(0, _lim).map((n, rIdx) => {",
+    )
+    html = html.replace(
+        '                    <div class="text-xs font-extrabold text-slate-900 truncate">${n.commune} · ${n.villages[0] || "Phum 1"}</div>\n                    <div class="text-[10px] text-slate-500 truncate">${n.district} • ${n.province} (${n.dealer}) • ${n.count} Outlets</div>',
+        '                    <div class="text-xs font-extrabold text-slate-900 truncate">#${rIdx + 1} ${n.communeKh || n.commune}</div>\n                    <div class="text-[10px] text-slate-500 truncate"><strong class="text-[#006837]">${[n.region, n.dealer].filter(Boolean).join("-")}</strong> • ${PROV_KH_GLOBAL[n.province] || n.province} • ${n.district} • ${n.count} ${n.count === 1 ? "Outlet" : "Outlets"}</div>',
+    )
+    # Upgrade Map Dashboard canvas callout cards to Khmer Commune + Region-Dealer + Khmer Province/District (exact Generate Report style!)
+    html = html.replace(
+        '            ctx.font = "800 12.5px Inter, system-ui, sans-serif";\n            ctx.textAlign = "left";\n            const cName = rc.comm.commune.length > 18 ? rc.comm.commune.slice(0, 17) + "…" : rc.comm.commune;\n            ctx.fillText(cName, cardX + 14, cardY + 23);',
+        '            ctx.font = "800 12.5px \'Kantumruy Pro\', \'Noto Sans Khmer\', Inter, system-ui, sans-serif";\n            ctx.textAlign = "left";\n            const cKh = (rc.comm && rc.comm.communeKh) ? rc.comm.communeKh : rc.comm.commune;\n            const cName = cKh.length > 22 ? cKh.slice(0, 21) + "…" : cKh;\n            ctx.fillText(cName, cardX + 14, cardY + 23);',
+    )
+    html = html.replace(
+        '            ctx.font = "600 10px Inter, system-ui, sans-serif";\n            ctx.fillText(`Province: ${s.province} · Dist: ${rc.comm.district}`.slice(0, 42), cardX + 20, cardY + 49);',
+        '            ctx.font = "600 10px \'Kantumruy Pro\', \'Noto Sans Khmer\', Inter, system-ui, sans-serif";\n            const _rdDash = [s.region, s.dealer || rc.comm.dealer].filter(Boolean).join("-");\n            const _pKhDash = PROV_KH_GLOBAL[s.province] || s.province;\n            ctx.fillText(`${_rdDash ? _rdDash + " • " : ""}${_pKhDash} • ${rc.comm.district}`.slice(0, 46), cardX + 20, cardY + 49);',
+    )
+    # Apply Top N filter to Map Dashboard rendered polygons when Top 3 / 5 / 10 / 20 is active (highlights Top N worst communes for selected product!)
+    html = html.replace(
+        "      const commStatsMap = computeCommuneChoroplethStats(filtered, activeProds);",
+        """      const _rawCommMap = computeCommuneChoroplethStats(filtered, activeProds);
+      let commStatsMap = _rawCommMap;
+      if (_dashTopN !== "ALL") {
+        const _nLim = _getDashTopNLimit();
+        const _rk = { EMERGENCY: 0, CRITICAL: 1, NORMAL: 2 };
+        const _topKeys = new Set(
+          [..._rawCommMap.entries()]
+            .sort((a, b) => _rk[a[1].severity] - _rk[b[1].severity] || a[1].finalOwn - b[1].finalOwn || b[1].count - a[1].count)
+            .slice(0, _nLim)
+            .map(([k]) => k)
+        );
+        commStatsMap = new Map([..._rawCommMap.entries()].filter(([k]) => _topKeys.has(k)));
+      }""",
+    )
+    # Store communeKh on commStatsMap entries so Risk Note cards also show official Khmer commune names!
+    html = html.replace(
+        "            commune: o.commune, district: o.district, province: o.province,",
+        "            commune: o.commune, communeKh: (typeof getCommuneKhName === 'function' ? getCommuneKhName(o.dealer, o.commune) : o.commune), district: o.district, province: o.province,",
+    )
+    html = html.replace(
+        "    function initMapDashboardTab() {",
+        """    function getCommuneKhName(dealerCode, commName) {
+      try {
+        const list = (typeof KML_COMMUNES_BY_DEALER !== "undefined" && KML_COMMUNES_BY_DEALER) ? (KML_COMMUNES_BY_DEALER[dealerCode] || []) : [];
+        const low = String(commName || "").toLowerCase();
+        const hit = list.find(c => String(c[0] || "").toLowerCase() === low);
+        return (hit && hit[4]) ? hit[4] : commName;
+      } catch (_) { return commName; }
+    }
+    function initMapDashboardTab() {""",
+        1,
+    )
+
     # Enforce exact official CMFB vs Competitor matchup mapping across ALL_CMFB_PRODUCTS (CB LITE, WURKZ, CAMBODIA ED)
     html = html.replace(
         'comps: ["GB SNOW", "HANUMAN LITE", "Krud LITE"]',

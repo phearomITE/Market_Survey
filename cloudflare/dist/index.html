@@ -1135,6 +1135,18 @@
             </div>
           </div>
 
+          <div class="min-w-[116px]">
+            <label for="dash-topn-sel" class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Top Rank</label>
+            <select id="dash-topn-sel" onchange="onDashTopNChange(this.value)"
+              class="w-full h-[34px] rounded-xl bg-slate-50/90 hover:bg-white border border-slate-200/90 px-2.5 text-xs font-semibold text-slate-800 focus:outline-none focus:border-emerald-600 cursor-pointer">
+              <option value="ALL">All Communes</option>
+              <option value="3">Top 3</option>
+              <option value="5">Top 5</option>
+              <option value="10">Top 10</option>
+              <option value="20">Top 20</option>
+              <option value="30">Top 30</option>
+            </select>
+          </div>
           <button type="button" onclick="resetDashAllFilters()"
             class="tap-spring h-[34px] px-3.5 rounded-xl bg-slate-100 hover:bg-emerald-50 text-slate-600 hover:text-emerald-700 border border-slate-200/90 hover:border-emerald-200 text-xs font-bold transition-colors cursor-pointer shrink-0 flex items-center gap-1">
             <span>↺</span>
@@ -1256,7 +1268,7 @@
                 <span>Dealers</span>
               </label>
               <label class="inline-flex items-center gap-1.5 px-2 py-1 text-slate-700 cursor-pointer select-none hover:text-red-600">
-                <input type="checkbox" id="dash-opt-points" checked onchange="renderDashMap()" class="accent-red-600 rounded w-3.5 h-3.5 cursor-pointer" />
+                <input type="checkbox" id="dash-opt-points" onchange="renderDashMap()" class="accent-red-600 rounded w-3.5 h-3.5 cursor-pointer" />
                 <span>Points</span>
               </label>
               <label class="inline-flex items-center gap-1.5 px-2 py-1 text-slate-700 cursor-pointer select-none hover:text-red-600">
@@ -5776,6 +5788,9 @@
     }
 
     function resetDashAllFilters() {
+      _dashTopN = "ALL";
+      const _tn = document.getElementById("dash-topn-sel");
+      if (_tn) _tn.value = "ALL";
       dashMapState.regions.clear();
       dashMapState.dealers.clear();
       dashMapState.provinces.clear();
@@ -6447,6 +6462,35 @@
       return result;
     }
 
+    let _dashTopN = "ALL";
+    const PROV_KH_GLOBAL = {
+      "Phnom Penh": "រាជធានីភ្នំពេញ", "Kandal": "ខេត្តកណ្តាល", "Kampong Cham": "ខេត្តកំពង់ចាម",
+      "Tboung Khmum": "ខេត្តត្បូងឃ្មុំ", "Prey Veng": "ខេត្តព្រៃវែង", "Svay Rieng": "ខេត្តស្វាយរៀង",
+      "Takeo": "ខេត្តតាកែវ", "Kampong Speu": "ខេត្តកំពង់ស្ពឺ", "Kampong Thom": "ខេត្តកំពង់ធំ",
+      "Siem Reap": "ខេត្តសៀមរាប", "Banteay Meanchey": "ខេត្តបន្ទាយមានជ័យ", "Battambang": "ខេត្តបាត់ដំបង",
+      "Pailin": "ខេត្តប៉ៃលិន", "Pursat": "ខេត្តពោធិ៍សាត់", "Kampong Chhnang": "ខេត្តកំពង់ឆ្នាំង",
+      "Preah Sihanouk": "ខេត្តព្រះសីហនុ", "Kampot": "ខេត្តកំពត", "Kep": "ខេត្តកែប",
+      "Koh Kong": "ខេត្តកោះកុង", "Kratie": "ខេត្តក្រចេះ", "Stung Treng": "ខេត្តស្ទឹងត្រែង",
+      "Ratanakiri": "ខេត្តរតនគិរី", "Mondulkiri": "ខេត្តមណ្ឌលគិរី", "Preah Vihear": "ខេត្តព្រះវិហារ",
+      "Oddar Meanchey": "ខេត្តឧត្តរមានជ័យ"
+    };
+    function onDashTopNChange(val) {
+      _dashTopN = val || "ALL";
+      renderDashMapDashboard();
+    }
+    function _getDashTopNLimit() {
+      const n = Number(_dashTopN);
+      return Number.isFinite(n) && n > 0 ? n : 9999;
+    }
+
+    function getCommuneKhName(dealerCode, commName) {
+      try {
+        const list = (typeof KML_COMMUNES_BY_DEALER !== "undefined" && KML_COMMUNES_BY_DEALER) ? (KML_COMMUNES_BY_DEALER[dealerCode] || []) : [];
+        const low = String(commName || "").toLowerCase();
+        const hit = list.find(c => String(c[0] || "").toLowerCase() === low);
+        return (hit && hit[4]) ? hit[4] : commName;
+      } catch (_) { return commName; }
+    }
     function initMapDashboardTab() {
       autoFitDashMapToSelection();
       renderDashMapDashboard();
@@ -6485,7 +6529,19 @@
       const catStats = rotatedCatProds.map(p => computeProductStats(filtered, p));
       const bestStat = [...prodStats].sort((a, b) => b.winPct - a.winPct || b.cwAvg - a.cwAvg)[0];
 
-      const commStatsMap = computeCommuneChoroplethStats(filtered, activeProds);
+      const _rawCommMap = computeCommuneChoroplethStats(filtered, activeProds);
+      let commStatsMap = _rawCommMap;
+      if (_dashTopN !== "ALL") {
+        const _nLim = _getDashTopNLimit();
+        const _rk = { EMERGENCY: 0, CRITICAL: 1, NORMAL: 2 };
+        const _topKeys = new Set(
+          [..._rawCommMap.entries()]
+            .sort((a, b) => _rk[a[1].severity] - _rk[b[1].severity] || a[1].finalOwn - b[1].finalOwn || b[1].count - a[1].count)
+            .slice(0, _nLim)
+            .map(([k]) => k)
+        );
+        commStatsMap = new Map([..._rawCommMap.entries()].filter(([k]) => _topKeys.has(k)));
+      }
       const commStatsList = [...commStatsMap.values()];
 
       const dealerCount = getKmlDealersList().filter(d =>
@@ -6598,7 +6654,8 @@
         if (!visibleRiskNotes.length) {
           riskHost.innerHTML = `<div class="col-span-full py-6 text-center text-xs text-slate-400">No communes match this severity level.</div>`;
         } else {
-          riskHost.innerHTML = visibleRiskNotes.slice(0, 36).map(n => {
+          const _lim = _dashTopN === "ALL" ? 36 : _getDashTopNLimit();
+          riskHost.innerHTML = visibleRiskNotes.slice(0, _lim).map((n, rIdx) => {
             const sevStyle = n.severity === "EMERGENCY"
               ? { border: "border-red-200 bg-red-50/45", badge: "bg-red-600 text-white", label: "EMERGENCY (<5)" }
               : (n.severity === "CRITICAL"
@@ -6613,8 +6670,8 @@
               <div class="rounded-xl p-3 border ${sevStyle.border} shadow-2xs space-y-1.5">
                 <div class="flex items-start justify-between gap-2">
                   <div class="min-w-0">
-                    <div class="text-xs font-extrabold text-slate-900 truncate">${n.commune} · ${n.villages[0] || "Phum 1"}</div>
-                    <div class="text-[10px] text-slate-500 truncate">${n.district} • ${n.province} (${n.dealer}) • ${n.count} Outlets</div>
+                    <div class="text-xs font-extrabold text-slate-900 truncate">#${rIdx + 1} ${n.communeKh || n.commune}</div>
+                    <div class="text-[10px] text-slate-500 truncate"><strong class="text-[#006837]">${[n.region, n.dealer].filter(Boolean).join("-")}</strong> • ${PROV_KH_GLOBAL[n.province] || n.province} • ${n.district} • ${n.count} ${n.count === 1 ? "Outlet" : "Outlets"}</div>
                     <div class="text-[9px] text-slate-400 font-mono tabular-nums">${n.lat.toFixed(5)}, ${n.lon.toFixed(5)}</div>
                   </div>
                   <span class="px-2 py-0.5 rounded-full text-[9px] font-extrabold shrink-0 ${sevStyle.badge}">${sevStyle.label}</span>
@@ -6640,7 +6697,19 @@
       const allOutlets = buildDashOutletsDataset();
       const filtered = getDashFilteredOutlets(allOutlets);
       const activeProds = getActiveProducts();
-      const commStatsMap = computeCommuneChoroplethStats(filtered, activeProds);
+      const _rawCommMap = computeCommuneChoroplethStats(filtered, activeProds);
+      let commStatsMap = _rawCommMap;
+      if (_dashTopN !== "ALL") {
+        const _nLim = _getDashTopNLimit();
+        const _rk = { EMERGENCY: 0, CRITICAL: 1, NORMAL: 2 };
+        const _topKeys = new Set(
+          [..._rawCommMap.entries()]
+            .sort((a, b) => _rk[a[1].severity] - _rk[b[1].severity] || a[1].finalOwn - b[1].finalOwn || b[1].count - a[1].count)
+            .slice(0, _nLim)
+            .map(([k]) => k)
+        );
+        commStatsMap = new Map([..._rawCommMap.entries()].filter(([k]) => _topKeys.has(k)));
+      }
 
       const z = dashMapState.zoomLevel;
       const centerWX = lonToWorldX(dashMapState.centerLon, z);
@@ -7015,9 +7084,10 @@
 
             // Card Header: Commune Name + LOSE • EMERGENCY pill
             ctx.fillStyle = "#ffffff";
-            ctx.font = "800 12.5px Inter, system-ui, sans-serif";
+            ctx.font = "800 12.5px 'Kantumruy Pro', 'Noto Sans Khmer', Inter, system-ui, sans-serif";
             ctx.textAlign = "left";
-            const cName = rc.comm.commune.length > 18 ? rc.comm.commune.slice(0, 17) + "…" : rc.comm.commune;
+            const cKh = (rc.comm && rc.comm.communeKh) ? rc.comm.communeKh : rc.comm.commune;
+            const cName = cKh.length > 22 ? cKh.slice(0, 21) + "…" : cKh;
             ctx.fillText(cName, cardX + 14, cardY + 23);
 
             const pillTxt = isEm ? "LOSE • EMERGENCY" : "LOSE • CRITICAL";
@@ -7041,8 +7111,10 @@
 
             ctx.textAlign = "left";
             ctx.fillStyle = "#cbd5e1";
-            ctx.font = "600 10px Inter, system-ui, sans-serif";
-            ctx.fillText(`Province: ${s.province} · Dist: ${rc.comm.district}`.slice(0, 42), cardX + 20, cardY + 49);
+            ctx.font = "600 10px 'Kantumruy Pro', 'Noto Sans Khmer', Inter, system-ui, sans-serif";
+            const _rdDash = [s.region, s.dealer || rc.comm.dealer].filter(Boolean).join("-");
+            const _pKhDash = PROV_KH_GLOBAL[s.province] || s.province;
+            ctx.fillText(`${_rdDash ? _rdDash + " • " : ""}${_pKhDash} • ${rc.comm.district}`.slice(0, 46), cardX + 20, cardY + 49);
             ctx.fillText(`Villages: ${s.villages.slice(0, 2).join(", ")} • Outlets: ${s.count}`.slice(0, 42), cardX + 20, cardY + 64);
             ctx.fillStyle = "#94a3b8";
             ctx.font = "500 9.5px ui-monospace, monospace";
@@ -7533,8 +7605,9 @@
           ctx.textAlign = "left";
           ctx.fillStyle = "#cbd5e1";
           ctx.font = `600 ${Math.round(9.5 * sf)}px 'Kantumruy Pro', 'Noto Sans Khmer', Inter, system-ui, sans-serif`;
-          const metaTxt = `${provKh} • ${s.district} • ${s.count} ${s.count === 1 ? "Outlet" : "Outlets"}`;
-          ctx.fillText(metaTxt.length > 44 ? metaTxt.slice(0, 43) + "…" : metaTxt, cardX + 12 * sf, cardY + 38 * sf);
+          const rdTxt = [s.region, s.dealer || (rc.comm && rc.comm.dealer)].filter(Boolean).join("-");
+          const metaTxt = `${rdTxt ? rdTxt + " • " : ""}${provKh} • ${s.district} • ${s.count} ${s.count === 1 ? "Outlet" : "Outlets"}`;
+          ctx.fillText(metaTxt.length > 58 ? metaTxt.slice(0, 57) + "…" : metaTxt, cardX + 12 * sf, cardY + 38 * sf);
 
           const prods = s.prodLines.slice(0, 3);
           prods.forEach((pl, pi) => {
