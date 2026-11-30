@@ -1857,6 +1857,49 @@ def build() -> None:
       losing.sort((a, b) => a.normOwn - b.normOwn || b.loseOutlets - a.loseOutlets || a.avgOwn - b.avgOwn);
       return losing.slice(0, limitN);
     }
+    function autoFitDashMapToLosingCommunes() {
+      const allOutlets = buildDashOutletsDataset();
+      const filtered = getDashFilteredOutlets(allOutlets);
+      const activeProds = getActiveProducts();
+      const cMap = computeCommuneChoroplethStats(filtered, activeProds);
+      const losingStats = [...cMap.values()].filter(s => s.status === "lose" && (s.severity === "EMERGENCY" || s.severity === "CRITICAL"));
+      if (!losingStats.length) {
+        if (typeof autoFitDashMapToSelection === "function") autoFitDashMapToSelection();
+        return;
+      }
+      let minLon = Infinity, maxLon = -Infinity, minLat = Infinity, maxLat = -Infinity;
+      losingStats.forEach(s => {
+        const comms = getDealerCommunes(s.dealer);
+        const match = comms.find(c => c.key === s.key || c.commune === s.commune);
+        if (match && match.bbox) {
+          minLon = Math.min(minLon, match.bbox[0]);
+          minLat = Math.min(minLat, match.bbox[1]);
+          maxLon = Math.max(maxLon, match.bbox[2]);
+          maxLat = Math.max(maxLat, match.bbox[3]);
+        } else if (Number.isFinite(s.lon) && Number.isFinite(s.lat)) {
+          minLon = Math.min(minLon, s.lon - 0.06);
+          maxLon = Math.max(maxLon, s.lon + 0.06);
+          minLat = Math.min(minLat, s.lat - 0.05);
+          maxLat = Math.max(maxLat, s.lat + 0.05);
+        }
+      });
+      if (!Number.isFinite(minLon)) {
+        if (typeof autoFitDashMapToSelection === "function") autoFitDashMapToSelection();
+        return;
+      }
+      const cLon = (minLon + maxLon) / 2;
+      const cLat = (minLat + maxLat) / 2;
+      const spanLon = Math.max(0.14, (maxLon - minLon) * 1.65);
+      const spanLat = Math.max(0.11, (maxLat - minLat) * 1.65);
+      const canvas = document.getElementById("dash-map-canvas");
+      const W = canvas ? (canvas.clientWidth || 1000) : 1000;
+      const H = canvas ? (canvas.clientHeight || 560) : 560;
+      const zLon = Math.log2((W * 0.62 * 360) / (256 * spanLon));
+      const zLat = Math.log2((H * 0.72 * 180) / (256 * spanLat));
+      dashMapState.centerLon = cLon + spanLon * 0.14;
+      dashMapState.centerLat = cLat;
+      dashMapState.zoomLevel = Math.max(6.8, Math.min(12.2, Math.min(zLon, zLat)));
+    }
     function focusTopLosingDealer(dCode) {
       _dashTopDealerFocus = (_dashTopDealerFocus === dCode) ? null : dCode;
       if (_dashTopDealerFocus) {
@@ -1866,7 +1909,7 @@ def build() -> None:
         applyDashTopLosingDealersSelection(false);
       }
       if (typeof updateMsButtonLabels === "function") updateMsButtonLabels();
-      if (typeof autoFitDashMapToSelection === "function") autoFitDashMapToSelection();
+      autoFitDashMapToLosingCommunes();
       renderDashMapDashboard();
     }
     function applyDashTopLosingDealersSelection(resetFocus = true) {
@@ -1914,7 +1957,8 @@ def build() -> None:
       _dashTopN = val || "ALL";
       applyDashTopLosingDealersSelection(true);
       if (typeof updateMsButtonLabels === "function") updateMsButtonLabels();
-      if (typeof autoFitDashMapToSelection === "function") autoFitDashMapToSelection();
+      if (_dashTopN !== "ALL") autoFitDashMapToLosingCommunes();
+      else if (typeof autoFitDashMapToSelection === "function") autoFitDashMapToSelection();
       renderDashMapDashboard();
     }
 """
@@ -1923,11 +1967,69 @@ def build() -> None:
         DASH_TOPN_JS + "\n    function initMapDashboardTab() {",
         1,
     )
-    # Re-compute Top Losing Dealers & auto-zoom whenever user changes Product selection on Map Dashboard!
+    # Re-compute Top Losing Dealers & auto-zoom down to Emergency/Critical communes whenever user changes Product selection!
     html = html.replace(
         "      renderDashMapDashboard();",
-        "      if (_dashTopN !== \"ALL\") { applyDashTopLosingDealersSelection(true); autoFitDashMapToSelection(); }\n      renderDashMapDashboard();",
+        "      if (_dashTopN !== \"ALL\") { applyDashTopLosingDealersSelection(true); autoFitDashMapToLosingCommunes(); }\n      renderDashMapDashboard();",
         2,
+    )
+    # In Map Dashboard: when Top Losing Dealers or Emergency/Critical filter is active,
+    # highlight ONLY Emergency (<5) & Critical (5-7) communes (no green normal fill) and show ALL losing commune notes!
+    html = html.replace(
+        """            if (st) {
+              ctx.fillStyle = st.fillColor;
+              ctx.fill();
+              renderedCommunes.push({ comm: c, stats: st });
+            } else {""",
+        """            const _loseOnlyMode = (_dashTopN !== "ALL" || dashMapState.riskFilter === "EMERGENCY" || dashMapState.riskFilter === "CRITICAL");
+            const _isLoseComm = st && st.status === "lose" && (st.severity === "EMERGENCY" || st.severity === "CRITICAL");
+            if (st && (!_loseOnlyMode || _isLoseComm)) {
+              ctx.fillStyle = st.fillColor;
+              ctx.fill();
+              renderedCommunes.push({ comm: c, stats: st });
+            } else {""",
+    )
+    html = html.replace(
+        """        const losingComms = renderedCommunes
+          .filter(rc => rc.stats.status === "lose" && (rc.stats.severity === "EMERGENCY" || rc.stats.severity === "CRITICAL"))
+          .sort((a, b) => a.stats.finalOwn - b.stats.finalOwn || (a.stats.severity === "EMERGENCY" ? -1 : 1) || b.stats.count - a.stats.count)
+          .slice(0, 3);""",
+        """        const _maxNotes = (_dashTopN !== "ALL" || dashMapState.riskFilter === "EMERGENCY" || dashMapState.riskFilter === "CRITICAL") ? 12 : 3;
+        const losingComms = renderedCommunes
+          .filter(rc => rc.stats.status === "lose" && (rc.stats.severity === "EMERGENCY" || rc.stats.severity === "CRITICAL"))
+          .sort((a, b) => a.stats.finalOwn - b.stats.finalOwn || (a.stats.severity === "EMERGENCY" ? -1 : 1) || b.stats.count - a.stats.count)
+          .slice(0, _maxNotes);""",
+    )
+    # Compact right-docked callout layout when showing 4..12 losing commune notes so ALL fit cleanly without overlapping!
+    html = html.replace(
+        """            const prods = s.prodLines.slice(0, 3);
+            const cardH = 104 + prods.length * 18;
+
+            // Place card CLOSE to its commune (just 64px past the local polygon edge, keeping arrows short & punchy!)
+            let cardX = Math.min(W - cardW - 58, Math.max(localMaxX + 64, sx + 88));
+            let cardY = Math.max(74, Math.min(H - cardH - 36, sy - cardH / 2 - 20));""",
+        """            const _many = items.length > 3;
+            const prods = s.prodLines.slice(0, _many ? 1 : 3);
+            const cardH = _many ? Math.max(66, Math.min(82, Math.floor((H - 110) / Math.ceil(items.length / (items.length > 6 ? 2 : 1))) - 8)) : (104 + prods.length * 18);
+            const _colIdx = (_many && items.length > 6) ? (placedBoxes.length % 2) : 0;
+            const _rowIdx = (_many && items.length > 6) ? Math.floor(placedBoxes.length / 2) : placedBoxes.length;
+
+            // Dock neatly along right (and left if >6) margins when showing all Emergency/Critical losing communes!
+            let cardX = _many
+              ? (_colIdx === 0 ? (W - cardW - 18) : 18)
+              : Math.min(W - cardW - 58, Math.max(localMaxX + 64, sx + 88));
+            let cardY = _many
+              ? (70 + _rowIdx * (cardH + 8))
+              : Math.max(74, Math.min(H - cardH - 36, sy - cardH / 2 - 20));""",
+    )
+    # In Risk Notes Grid below Map Dashboard, when Top Losing Dealers is active, show ONLY Emergency & Critical losing communes!
+    html = html.replace(
+        """      const visibleRiskNotes = dashMapState.riskFilter === "ALL"
+        ? sortedNotes
+        : sortedNotes.filter(n => n.severity === dashMapState.riskFilter);""",
+        """      const visibleRiskNotes = dashMapState.riskFilter === "ALL"
+        ? (_dashTopN !== "ALL" ? sortedNotes.filter(n => n.status === "lose" && (n.severity === "EMERGENCY" || n.severity === "CRITICAL")) : sortedNotes)
+        : sortedNotes.filter(n => n.severity === dashMapState.riskFilter);""",
     )
     # Reset _dashTopN & strip inside resetDashAllFilters()
     html = html.replace(
