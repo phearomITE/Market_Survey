@@ -7925,6 +7925,173 @@
         if (pending.length) await Promise.race([Promise.all(pending), new Promise(r => setTimeout(r, 2600))]);
       } catch (_) {}
     }
+    window._reportSeveritySet = window._reportSeveritySet || new Set(["EMERGENCY", "CRITICAL"]);
+    document.addEventListener("click", (e) => {
+      const root = document.getElementById("report-sev-root");
+      if (root && !root.contains(e.target)) {
+        const pop = document.getElementById("report-sev-pop");
+        if (pop) pop.classList.add("hidden");
+      }
+      const mRoot = document.getElementById("rmap-prod-root");
+      if (mRoot && !mRoot.contains(e.target)) {
+        const mPop = document.getElementById("rmap-prod-pop");
+        if (mPop) mPop.classList.add("hidden");
+      }
+    });
+    function toggleRmapProdDropdown(e) {
+      if (e) e.stopPropagation();
+      const pop = document.getElementById("rmap-prod-pop");
+      if (pop) {
+        const willShow = pop.classList.contains("hidden");
+        pop.classList.toggle("hidden");
+        if (willShow) renderRmapProdList();
+      }
+    }
+    function renderRmapProdList() {
+      const host = document.getElementById("rmap-prod-list");
+      const lbl = document.getElementById("rmap-prod-lbl");
+      if (lbl && typeof reportProductFilter !== "undefined") {
+        lbl.textContent = reportProductFilter.size > 0
+          ? `Products (${reportProductFilter.size})`
+          : "Filter Products";
+      }
+      if (!host || typeof ALL_CMFB_PRODUCTS === "undefined") return;
+      const sevSet = typeof _getActiveSevSet === "function" ? _getActiveSevSet() : new Set();
+      const ownMoves = typeof _getUnfilteredReportOwnMoves === "function" ? _getUnfilteredReportOwnMoves() : new Map();
+      const filterBySev = sevSet.size > 0 && sevSet.size < 3 && ownMoves.size > 0;
+      const list = ALL_CMFB_PRODUCTS.filter(p => {
+        if (!filterBySev) return true;
+        const mv = ownMoves.get(String(p.cmfb || "").trim().toLowerCase());
+        return _matchesSeverityScore(mv, sevSet);
+      }).sort((a, b) => {
+        const ma = ownMoves.get(String(a.cmfb || "").trim().toLowerCase());
+        const mb = ownMoves.get(String(b.cmfb || "").trim().toLowerCase());
+        return (ma !== undefined ? ma : 99) - (mb !== undefined ? mb : 99);
+      });
+      if (!list.length) {
+        host.innerHTML = `<div class="py-2 text-center text-[10px] text-slate-400">No products match Severity</div>`;
+        return;
+      }
+      host.innerHTML = list.map(p => {
+        const k = String(p.idx);
+        const checked = typeof reportProductFilter !== "undefined" && reportProductFilter.has(k);
+        const mv = ownMoves.get(String(p.cmfb || "").trim().toLowerCase());
+        const mvBadge = mv !== undefined
+          ? `<span class="px-1.5 py-0.5 rounded text-[9px] font-extrabold shrink-0 ${mv < 5 ? "bg-red-100 text-red-700" : (mv <= 7 ? "bg-amber-100 text-amber-800" : "bg-emerald-100 text-emerald-700")}">${mv}/10</span>`
+          : "";
+        return `
+          <label class="flex items-center justify-between gap-2 px-2 py-1 rounded-lg text-[11px] cursor-pointer ${checked ? "bg-emerald-50 text-[#006837] font-bold" : "text-slate-700 hover:bg-slate-50"}">
+            <span class="flex items-center gap-2 min-w-0">
+              <input type="checkbox" ${checked ? "checked" : ""} onchange="toggleReportProdItem('${k}'); renderRmapProdList();"
+                class="accent-emerald-600 rounded w-3.5 h-3.5 cursor-pointer shrink-0" />
+              <span class="truncate">${p.cmfb}</span>
+            </span>
+            ${mvBadge}
+          </label>`;
+      }).join("");
+    }
+    function toggleReportSevDropdown(e) {
+      if (e) e.stopPropagation();
+      const pop = document.getElementById("report-sev-pop");
+      if (pop) pop.classList.toggle("hidden");
+      _syncReportRiskFilterUI();
+    }
+    function _getActiveSevSet() {
+      if (!(window._reportSeveritySet instanceof Set)) window._reportSeveritySet = new Set(["EMERGENCY", "CRITICAL"]);
+      return window._reportSeveritySet;
+    }
+    function _matchesSeverityScore(mv, sevSet) {
+      if (mv === null || mv === undefined || !Number.isFinite(Number(mv))) return false;
+      const v = Number(mv);
+      const set = sevSet instanceof Set ? sevSet : _getActiveSevSet();
+      if (!set.size || set.size >= 3) return true;
+      if (set.has("EMERGENCY") && v < 5) return true;
+      if (set.has("CRITICAL") && v >= 5 && v <= 7) return true;
+      if (set.has("NORMAL") && v >= 8) return true;
+      return false;
+    }
+    function _getUnfilteredReportOwnMoves() {
+      let base = null;
+      if (reportSource === "s20261128" && typeof computeSurvey20261128ReportData === "function") {
+        base = computeSurvey20261128ReportData(reportDealerFilter);
+      } else if (reportSource === "template" && typeof getTemplateSampleReportData === "function") {
+        base = getTemplateSampleReportData();
+      } else if (typeof computeLiveReportData === "function") {
+        base = computeLiveReportData(reportDealerFilter) || (typeof computeSurvey20261128ReportData === "function" ? computeSurvey20261128ReportData("ALL") : null);
+      }
+      const m = new Map();
+      if (!base) return m;
+      [...(base.leftRows || []), ...(base.rightRows || [])].forEach(r => {
+        if (r && r.type === "sku" && r.owner === "Own" && r.label && r.move !== null && r.move !== undefined) {
+          m.set(String(r.label).trim().toLowerCase(), Number(r.move));
+        }
+      });
+      return m;
+    }
+    function _syncReportRiskFilterUI() {
+      const set = _getActiveSevSet();
+      ["EMERGENCY", "CRITICAL", "NORMAL"].forEach(k => {
+        const chk = document.getElementById("chk-rsev-" + k);
+        if (chk) chk.checked = set.has(k);
+      });
+      const lbl = document.getElementById("report-sev-lbl");
+      if (lbl) {
+        if (!set.size || set.size >= 3) lbl.textContent = "All Severities (3)";
+        else if (set.size === 2 && set.has("EMERGENCY") && set.has("CRITICAL")) lbl.textContent = "Emergency & Critical";
+        else {
+          const names = { EMERGENCY: "Emergency (<5)", CRITICAL: "Critical (5–7)", NORMAL: "Normal (8–10)" };
+          lbl.textContent = [...set].map(k => names[k] || k).join(" + ");
+        }
+      }
+      const isRiskOnly = set.size === 2 && set.has("EMERGENCY") && set.has("CRITICAL");
+      document.querySelectorAll("[data-rmap-filter]").forEach(btn => {
+        const code = btn.getAttribute("data-rmap-filter");
+        const active = code === "RISK" ? isRiskOnly : (set.size === 1 && set.has(code));
+        btn.className = active
+          ? "inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold cursor-pointer transition-colors bg-white text-[#006837] shadow-2xs"
+          : "inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold cursor-pointer transition-colors text-white/90 hover:bg-white/15";
+      });
+    }
+    function _afterSeverityFilterChanged() {
+      _syncReportRiskFilterUI();
+      if (typeof renderReportProdList === "function") renderReportProdList();
+      if (typeof updateReportProdButtonLabel === "function") updateReportProdButtonLabel();
+      if (typeof refreshReportPreview === "function") {
+        refreshReportPreview();
+        _syncReportRiskFilterUI();
+      } else {
+        const cv = document.getElementById("report-inline-map-canvas");
+        if (cv && window._lastReportDataForMap) renderCompactReportMap(cv, window._lastReportDataForMap, false);
+      }
+    }
+    function toggleReportSevItem(code) {
+      const set = _getActiveSevSet();
+      if (set.has(code)) set.delete(code); else set.add(code);
+      if (set.size === 0) { set.add("EMERGENCY"); set.add("CRITICAL"); set.add("NORMAL"); }
+      _afterSeverityFilterChanged();
+    }
+    function setReportMapRiskFilter(mode) {
+      const set = _getActiveSevSet();
+      set.clear();
+      if (mode === "ALL") { set.add("EMERGENCY"); set.add("CRITICAL"); set.add("NORMAL"); }
+      else if (mode === "EMERGENCY" || mode === "CRITICAL" || mode === "NORMAL") set.add(mode);
+      else { set.add("EMERGENCY"); set.add("CRITICAL"); }
+      _afterSeverityFilterChanged();
+    }
+    function applyReportSeverityFilterToData(data) {
+      // Keep Summary Performance By Product and CMFB vs Competitor Product Movement always showing ALL products!
+      // Severity Filter links to Product Filter (Multi-Select) and the Generate Report Territory Map only.
+      return data;
+    }
+    function _matchesReportRiskFilter(st) {
+      if (!st) return false;
+      const set = _getActiveSevSet();
+      if (!set.size || set.size >= 3) return true;
+      if (set.has("EMERGENCY") && st.status === "lose" && st.severity === "EMERGENCY") return true;
+      if (set.has("CRITICAL") && st.status === "lose" && st.severity === "CRITICAL") return true;
+      if (set.has("NORMAL") && (st.severity === "NORMAL" || st.status === "win")) return true;
+      return false;
+    }
     function renderCompactReportMap(canvas, reportData, forceOfflineVector = false, useSatellite = false) {
       if (!canvas) return;
       const ctx = canvas.getContext("2d");

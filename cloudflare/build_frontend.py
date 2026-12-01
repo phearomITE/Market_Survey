@@ -2894,7 +2894,7 @@ def build() -> None:
               </div>""",
     )
     html = html.replace(
-        "    function renderCompactReportMap(canvas, reportData, forceOfflineVector = false) {",
+        "    function renderCompactReportMap(canvas, reportData, forceOfflineVector = false, useSatellite = false) {",
         """    window._reportSeveritySet = window._reportSeveritySet || new Set(["EMERGENCY", "CRITICAL"]);
     document.addEventListener("click", (e) => {
       const root = document.getElementById("report-sev-root");
@@ -3062,7 +3062,7 @@ def build() -> None:
       if (set.has("NORMAL") && (st.severity === "NORMAL" || st.status === "win")) return true;
       return false;
     }
-    function renderCompactReportMap(canvas, reportData, forceOfflineVector = false) {""",
+    function renderCompactReportMap(canvas, reportData, forceOfflineVector = false, useSatellite = false) {""",
     )
     html = html.replace(
         """      // Compute tight geographic bounding box
