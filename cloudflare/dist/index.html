@@ -4453,8 +4453,9 @@
       const winRatePct = nMapped > 0 ? Math.round((nWin / nMapped) * 100) : 0;
 
       const _maxNotes = Math.max((data.dontRules || []).length, (data.issues || []).length, (data.suggestions || []).length, 4);
-      const _dynBh = Math.max(460, 82 + _maxNotes * 48);
-      const W = 4100, H = Math.max(2306, 1836 + _dynBh + 28);
+      const _dynBh = Math.max(460, 86 + _maxNotes * 38);
+      const H = Math.max(2306, 1836 + _dynBh + 28);
+      const W = Math.round((H * 16) / 9);
       const canvas = document.createElement("canvas");
       canvas.width = W;
       canvas.height = H;
@@ -4507,7 +4508,7 @@
         ctx.font = `bold 44px ${fontFamily}`;
         ctx.fillText(val, kx + kw / 2, ky + 78);
         ctx.fillStyle = "#64748b";
-        ctx.font = `600 20px ${fontFamily}`;
+        ctx.font = `600 21px ${fontFamily}`;
         ctx.fillText(sub, kx + kw / 2, ky + 108);
       });
       ctx.textAlign = "left";
@@ -4528,7 +4529,7 @@
       roundRectPath(ctx, rx, 282, rw, 42, 8);
       ctx.fill();
       ctx.fillStyle = "#ffffff";
-      ctx.font = `bold 21px ${fontFamily}`;
+      ctx.font = `bold 24px ${fontFamily}`;
       ctx.fillText("Win / Lose by Product (Head-to-Head Movement)", rx + 16, 310);
 
       ctx.fillStyle = "#e2e8f0";
@@ -4569,7 +4570,7 @@
       roundRectPath(ctx, rx, py, rw, 42, 8);
       ctx.fill();
       ctx.fillStyle = "#ffffff";
-      ctx.font = `bold 21px ${fontFamily}`;
+      ctx.font = `bold 24px ${fontFamily}`;
       ctx.fillText("Win / Lose by Province (Top Active Provinces)", rx + 16, py + 28);
 
       ctx.fillStyle = "#e2e8f0";
@@ -4654,12 +4655,13 @@
       return new Uint8Array(await blob.arrayBuffer());
     }
 
-    function downloadReportPNG() {
+    async function downloadReportPNG() {
       const data = getActiveReportData();
       if (activeReportSheet === 'sheet2') { downloadSheet2MapPNG(data); return; }
       const _maxNotes = Math.max((data.dontRules || []).length, (data.issues || []).length, (data.suggestions || []).length, 4);
-      const _dynBh = Math.max(460, 82 + _maxNotes * 48);
-      const W = 4100, H = Math.max(2306, 1836 + _dynBh + 28);
+      const _dynBh = Math.max(460, 86 + _maxNotes * 38);
+      const H = Math.max(2306, 1836 + _dynBh + 28);
+      const W = Math.round((H * 16) / 9);
       const canvas = document.createElement("canvas");
       canvas.width = W;
       canvas.height = H;
@@ -4766,7 +4768,7 @@
       roundRectPath(ctx, 1244, 198, 1104, 44, 8);
       ctx.fill();
       ctx.fillStyle = "#ffffff";
-      ctx.font = `bold 21px ${fontFamily}`;
+      ctx.font = `bold 24px ${fontFamily}`;
       ctx.textAlign = "left";
       ctx.fillText("CMFB", 1265, 227);
       ctx.textAlign = "center";
@@ -4903,7 +4905,7 @@
       drawTableBlock(data.rightRows, 1216, 446);
 
       // Combined Compact Auto-Fitted Territory Choropleth Map Card
-      const mapBoxX = 2404, mapBoxY = 142, mapBoxW = 1672, mapBoxH = H - 170, mapHdrH = 48;
+      const mapBoxX = 2404, mapBoxY = 142, mapBoxW = W - 2404 - 24, mapBoxH = H - 170, mapHdrH = 48;
       ctx.fillStyle = "#f7fbf9";
       ctx.strokeStyle = "#b7dfc8";
       ctx.lineWidth = 2;
@@ -4915,7 +4917,7 @@
       roundRectPath(ctx, mapBoxX, mapBoxY, mapBoxW, mapHdrH, 16);
       ctx.fill();
       ctx.fillStyle = "#ffffff";
-      ctx.font = `bold 21px ${fontFamily}`;
+      ctx.font = `bold 24px ${fontFamily}`;
       ctx.textAlign = "left";
       const mapDCode = typeof resolveReportDealerCode === "function" ? resolveReportDealerCode(data) : data.regionDealer;
       ctx.fillText(`Territory Win / Lose Choropleth Map — Auto-Fit: ${mapDCode}`, mapBoxX + 18, mapBoxY + 29);
@@ -4924,8 +4926,17 @@
         const mc = document.createElement("canvas");
         mc.width = mapBoxW - 4;
         mc.height = mapBoxH - mapHdrH - 4;
-        renderCompactReportMap(mc, data, true);
-        ctx.drawImage(mc, mapBoxX + 2, mapBoxY + mapHdrH + 2);
+        if (typeof preloadCompactReportSatTiles === "function") {
+          await preloadCompactReportSatTiles(mc.width, mc.height, data);
+        }
+        renderCompactReportMap(mc, data, false, true);
+        try {
+          ctx.drawImage(mc, mapBoxX + 2, mapBoxY + mapHdrH + 2);
+          canvas.toDataURL("image/png");
+        } catch (_) {
+          renderCompactReportMap(mc, data, true, false);
+          ctx.drawImage(mc, mapBoxX + 2, mapBoxY + mapHdrH + 2);
+        }
       }
 
       // Bottom 3 Khmer Note Boxes
@@ -4942,14 +4953,14 @@
         roundRectPath(ctx, x, by, w, 40, 14);
         ctx.fill();
         ctx.fillStyle = "#0d6832";
-        ctx.font = `bold 21px ${fontFamily}`;
+        ctx.font = `bold 24px ${fontFamily}`;
         ctx.fillText(title, x + 16, by + 27);
 
         ctx.fillStyle = "#1e293b";
-        ctx.font = `600 20px ${fontFamily}`;
-        lines.slice(0, 7).forEach((ln, idx) => {
-          const text = ln.length > 74 ? ln.slice(0, 71) + "..." : ln;
-          ctx.fillText(text, x + 16, by + 68 + idx * 28);
+        ctx.font = `600 21px ${fontFamily}`;
+        lines.forEach((ln, idx) => {
+          const text = ln.length > 68 ? ln.slice(0, 65) + "..." : ln;
+          ctx.fillText(text, x + 16, by + 72 + idx * 36);
         });
       };
 
@@ -7378,14 +7389,14 @@
           }).sort((a, b) => (a.rc.stats.severity === "EMERGENCY" ? 0 : 1) - (b.rc.stats.severity === "EMERGENCY" ? 0 : 1) || a.rc.stats.finalOwn - b.rc.stats.finalOwn || a.sy - b.sy);
 
           const _pngBoost = W >= 2000;
-          const cardW = _pngBoost ? 286 : (items.length > 3 ? 228 : 254);
-          const placedBoxes = (W >= 2000 && items.length > 0) ? [{ x: 12, y: 12, w: 458, h: Math.min(H - 120, 74 + items.length * 26) }] : [];
+          const cardW = _pngBoost ? 344 : (items.length > 3 ? 228 : 254);
+          const placedBoxes = (W >= 2000 && items.length > 0) ? [{ x: 12, y: 12, w: 604, h: Math.min(H - 100, 96 + items.length * 34) }] : [];
 
           items.forEach(({ rc, sx, sy, localMaxX }) => {
             const s = rc.stats;
             const _many = items.length > 3;
             const prods = s.prodLines.slice(0, 1);
-            const cardH = _pngBoost ? 82 : 66;
+            const cardH = _pngBoost ? 98 : 66;
             const allPts = items.map(it => [it.sx, it.sy]);
             const padM = 12;
             const overlapsBox = (x, y) => placedBoxes.some(pb =>
@@ -7493,14 +7504,14 @@
 
             // Card Header: Commune Name + EMERGENCY pill
             ctx.fillStyle = "#ffffff";
-            ctx.font = _pngBoost ? "800 13.5px 'Kantumruy Pro', 'Noto Sans Khmer', Inter, system-ui, sans-serif" : "800 11px 'Kantumruy Pro', 'Noto Sans Khmer', Inter, system-ui, sans-serif";
+            ctx.font = _pngBoost ? "800 16px 'Kantumruy Pro', 'Noto Sans Khmer', Inter, system-ui, sans-serif" : "800 11px 'Kantumruy Pro', 'Noto Sans Khmer', Inter, system-ui, sans-serif";
             ctx.textAlign = "left";
             const cKh = (rc.comm && rc.comm.communeKh) ? rc.comm.communeKh : rc.comm.commune;
             const _outTag = ` • ${s.count} ${s.count === 1 ? "Outlet" : "Outlets"}`;
             let cName = cKh + _outTag;
-            const _maxTitW = cardW - (_pngBoost ? 106 : 96);
+            const _maxTitW = cardW - (_pngBoost ? 114 : 96);
             while (cName.length > 8 && ctx.measureText(cName).width > _maxTitW) { const _tk = Math.max(4, cName.length - _outTag.length - 2); cName = cKh.slice(0, _tk) + "…" + _outTag; if (_tk <= 4) break; }
-            ctx.fillText(cName, cardX + 14, cardY + (_pngBoost ? 26 : 23));
+            ctx.fillText(cName, cardX + 16, cardY + (_pngBoost ? 30 : 23));
 
             const pillTxt = isEm ? "EMERGENCY" : "CRITICAL";
             ctx.font = "800 9px Inter, system-ui, sans-serif";
@@ -7518,24 +7529,24 @@
             // Clean Metadata Line (Region-Dealer • Khmer Province • Khmer District — NO Villages, NO GPS)
             ctx.textAlign = "left";
             ctx.fillStyle = "#cbd5e1";
-            ctx.font = _pngBoost ? "600 11.5px 'Kantumruy Pro', 'Noto Sans Khmer', Inter, system-ui, sans-serif" : "600 9.5px 'Kantumruy Pro', 'Noto Sans Khmer', Inter, system-ui, sans-serif";
+            ctx.font = _pngBoost ? "600 13.5px 'Kantumruy Pro', 'Noto Sans Khmer', Inter, system-ui, sans-serif" : "600 9.5px 'Kantumruy Pro', 'Noto Sans Khmer', Inter, system-ui, sans-serif";
             const _rdDash = [s.region, s.dealer || rc.comm.dealer].filter(Boolean).join("-");
             const _pKhDash = PROV_KH_GLOBAL[s.province] || s.province;
             const _metaDash = `${_rdDash ? _rdDash + " • " : ""}${_pKhDash} • ${rc.comm.district}`;
-            ctx.fillText(_metaDash.length > 48 ? _metaDash.slice(0, 47) + "…" : _metaDash, cardX + 14, cardY + (_pngBoost ? 48 : 39));
+            ctx.fillText(_metaDash.length > 48 ? _metaDash.slice(0, 47) + "…" : _metaDash, cardX + 16, cardY + (_pngBoost ? 56 : 39));
 
             // Product Movement Rows neatly INSIDE the card
             prods.forEach((pl, pi) => {
-              const py = cardY + (_pngBoost ? 71 : 58) + pi * (_pngBoost ? 20 : 18);
+              const py = cardY + (_pngBoost ? 84 : 58) + pi * (_pngBoost ? 22 : 18);
               ctx.textAlign = "left";
               ctx.fillStyle = "#f8fafc";
-              ctx.font = _pngBoost ? "700 13px Inter, system-ui, sans-serif" : "700 10.5px Inter, system-ui, sans-serif";
-              ctx.fillText(`${pl.cmfb} vs ${pl.comp}`.slice(0, 26), cardX + 14, py);
+              ctx.font = _pngBoost ? "700 15px Inter, system-ui, sans-serif" : "700 10.5px Inter, system-ui, sans-serif";
+              ctx.fillText(`${pl.cmfb} vs ${pl.comp}`.slice(0, 28), cardX + 16, py);
 
               ctx.textAlign = "right";
               ctx.fillStyle = isEm ? "#fca5a5" : "#fde68a";
-              ctx.font = _pngBoost ? "900 14.5px Inter, system-ui, sans-serif" : "900 11.5px Inter, system-ui, sans-serif";
-              ctx.fillText(`${pl.own} : ${pl.compScore}`, cardX + cardW - 14, py);
+              ctx.font = _pngBoost ? "900 17px Inter, system-ui, sans-serif" : "900 11.5px Inter, system-ui, sans-serif";
+              ctx.fillText(`${pl.own} : ${pl.compScore}`, cardX + cardW - 16, py);
             });
           });
         }
@@ -7666,18 +7677,32 @@
       ctx.fillStyle = "#f8fafc";
       ctx.fillRect(0, 0, W, H);
 
-      // 1. Clean Executive Header Banner (Title centered vertically, no verbose subtitle line)
+      // 1. Clean Executive Header Banner with Chip Mong FoodBev Logo (Uncut, Fitted Cleanly!)
       ctx.fillStyle = "#006837";
       ctx.fillRect(0, 0, W, headerH);
+
+      // White Logo Badge on Left
       ctx.fillStyle = "#ffffff";
-      ctx.font = "800 28px Inter, system-ui, sans-serif";
+      ctx.beginPath();
+      ctx.roundRect(22, 10, 210, 80, 12);
+      ctx.fill();
+      const _dashLogo = document.getElementById("cmfb-logo-img");
+      if (_dashLogo && _dashLogo.complete && _dashLogo.naturalWidth > 0) {
+        const _la = _dashLogo.naturalWidth / _dashLogo.naturalHeight;
+        let _lh = 72, _lw = _lh * _la;
+        if (_lw > 194) { _lw = 194; _lh = _lw / _la; }
+        ctx.drawImage(_dashLogo, 22 + (210 - _lw) / 2, 10 + (80 - _lh) / 2, _lw, _lh);
+      }
+
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "800 32px Inter, system-ui, sans-serif";
       ctx.textAlign = "left";
-      ctx.fillText("CMFB Commune Choropleth Win / Lose Map", 32, 58);
+      ctx.fillText("CMFB Commune Choropleth Win / Lose Map", 256, 61);
       ctx.textAlign = "right";
-      ctx.font = "700 17px Inter, system-ui, sans-serif";
+      ctx.font = "700 20px Inter, system-ui, sans-serif";
       const emCnt = riskNotes.filter(n => n.severity === "EMERGENCY").length;
       const crCnt = riskNotes.filter(n => n.severity === "CRITICAL").length;
-      ctx.fillText(`Outlets: ${snap.total}  |  Emergency (<5): ${emCnt}  •  Critical (5–7): ${crCnt}`, W - 32, 56);
+      ctx.fillText(`Outlets: ${snap.total}  |  Emergency (<5): ${emCnt}  •  Critical (5–7): ${crCnt}`, W - 36, 58);
 
       // 2. Large, Crisp, Tightly Zoomed Commune Choropleth Map Frame
       const mapCanvas = document.createElement("canvas");
@@ -7700,45 +7725,45 @@
       ctx.lineWidth = 1.5;
       ctx.strokeRect(24, mapTop, mapW, mapH);
 
-      // 3. Compact Top-Left Floating Executive Summary Table (Region-Dealer | Commune | Movement)
+      // 3. Bigger, Crisp Top-Left Floating Executive Summary Table (Region-Dealer | Commune | Movement)
       if (riskNotes.length > 0) {
-        const tx = 40;
-        const ty = mapTop + 16;
-        const tw = 436;
-        const tHdrH = 34;
-        const colHdrH = 26;
-        const rowH = 26;
-        const maxRows = Math.min(riskNotes.length, Math.floor((mapH - 120) / rowH));
-        const th = tHdrH + colHdrH + maxRows * rowH + 8;
+        const tx = 44;
+        const ty = mapTop + 18;
+        const tw = 580;
+        const tHdrH = 44;
+        const colHdrH = 34;
+        const rowH = 34;
+        const maxRows = Math.min(riskNotes.length, Math.floor((mapH - 100) / rowH));
+        const th = tHdrH + colHdrH + maxRows * rowH + 10;
 
         ctx.save();
-        ctx.shadowColor = "rgba(15, 23, 42, 0.32)";
-        ctx.shadowBlur = 14;
-        ctx.shadowOffsetY = 4;
+        ctx.shadowColor = "rgba(15, 23, 42, 0.34)";
+        ctx.shadowBlur = 16;
+        ctx.shadowOffsetY = 5;
         ctx.fillStyle = "rgba(255, 255, 255, 0.96)";
         ctx.beginPath();
-        ctx.roundRect(tx, ty, tw, th, 12);
+        ctx.roundRect(tx, ty, tw, th, 14);
         ctx.fill();
         ctx.restore();
 
-        ctx.strokeStyle = "rgba(15, 23, 42, 0.18)";
-        ctx.lineWidth = 1.2;
+        ctx.strokeStyle = "rgba(15, 23, 42, 0.20)";
+        ctx.lineWidth = 1.4;
         ctx.beginPath();
-        ctx.roundRect(tx, ty, tw, th, 12);
+        ctx.roundRect(tx, ty, tw, th, 14);
         ctx.stroke();
 
-        // Compact Table Header Bar (CMFB Green)
+        // Table Header Bar (CMFB Green)
         ctx.fillStyle = "#006837";
         ctx.beginPath();
-        ctx.roundRect(tx, ty, tw, tHdrH, [12, 12, 0, 0]);
+        ctx.roundRect(tx, ty, tw, tHdrH, [14, 14, 0, 0]);
         ctx.fill();
 
         ctx.fillStyle = "#ffffff";
-        ctx.font = "800 12.5px Inter, system-ui, sans-serif";
+        ctx.font = "800 16px Inter, system-ui, sans-serif";
         ctx.textAlign = "left";
-        ctx.fillText(`Emergency (<5) & Critical (5–7) Summary (${riskNotes.length})`, tx + 13, ty + 21);
+        ctx.fillText(`Emergency (<5) & Critical (5–7) Summary (${riskNotes.length})`, tx + 16, ty + 28);
 
-        // Compact Column Header Row
+        // Column Header Row
         const chY = ty + tHdrH;
         ctx.fillStyle = "#f1f5f9";
         ctx.fillRect(tx + 1, chY, tw - 2, colHdrH);
@@ -7747,15 +7772,15 @@
         ctx.beginPath(); ctx.moveTo(tx, chY + colHdrH); ctx.lineTo(tx + tw, chY + colHdrH); ctx.stroke();
 
         ctx.fillStyle = "#334155";
-        ctx.font = "800 10.5px Inter, system-ui, sans-serif";
+        ctx.font = "800 13.5px Inter, system-ui, sans-serif";
         ctx.textAlign = "left";
-        ctx.fillText("#", tx + 11, chY + 17);
-        ctx.fillText("Region-Dealer", tx + 34, chY + 17);
-        ctx.fillText("Commune (Outlets)", tx + 142, chY + 17);
+        ctx.fillText("#", tx + 14, chY + 22);
+        ctx.fillText("Region-Dealer", tx + 46, chY + 22);
+        ctx.fillText("Commune (Outlets)", tx + 196, chY + 22);
         ctx.textAlign = "right";
-        ctx.fillText("Movement", tx + tw - 12, chY + 17);
+        ctx.fillText("Movement", tx + tw - 16, chY + 22);
 
-        // Compact Data Rows
+        // Data Rows
         riskNotes.slice(0, maxRows).forEach((n, idx) => {
           const ry = chY + colHdrH + idx * rowH;
           const isEm = n.severity === "EMERGENCY";
@@ -7765,45 +7790,45 @@
             ctx.fillRect(tx + 1, ry, tw - 2, rowH);
           }
           ctx.strokeStyle = "rgba(226, 232, 240, 0.85)";
-          ctx.lineWidth = 0.8;
-          ctx.beginPath(); ctx.moveTo(tx + 6, ry + rowH); ctx.lineTo(tx + tw - 6, ry + rowH); ctx.stroke();
+          ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.moveTo(tx + 8, ry + rowH); ctx.lineTo(tx + tw - 8, ry + rowH); ctx.stroke();
 
           // Row #
           ctx.textAlign = "left";
           ctx.fillStyle = "#64748b";
-          ctx.font = "700 10.5px Inter, system-ui, sans-serif";
-          ctx.fillText(String(idx + 1), tx + 11, ry + 17);
+          ctx.font = "700 13.5px Inter, system-ui, sans-serif";
+          ctx.fillText(String(idx + 1), tx + 14, ry + 22);
 
           // Region-Dealer
           const rd = [n.region, n.dealer].filter(Boolean).join("-");
           ctx.fillStyle = "#0f172a";
-          ctx.font = "800 11px Inter, system-ui, sans-serif";
-          ctx.fillText(rd || "—", tx + 34, ry + 17);
+          ctx.font = "800 14.5px Inter, system-ui, sans-serif";
+          ctx.fillText(rd || "—", tx + 46, ry + 22);
 
           // Khmer Commune (Outlets)
           const cKh = n.communeKh || n.commune || "—";
           const cLbl = `${cKh} (${n.count})`;
           ctx.fillStyle = "#1e293b";
-          ctx.font = "700 11px 'Kantumruy Pro', 'Noto Sans Khmer', Inter, system-ui, sans-serif";
-          ctx.fillText(cLbl.length > 24 ? cLbl.slice(0, 23) + "…" : cLbl, tx + 142, ry + 17);
+          ctx.font = "700 14.5px 'Kantumruy Pro', 'Noto Sans Khmer', Inter, system-ui, sans-serif";
+          ctx.fillText(cLbl.length > 26 ? cLbl.slice(0, 25) + "…" : cLbl, tx + 196, ry + 22);
 
-          // Compact Movement Pill
+          // Movement Pill
           const pl = (n.prodLines && n.prodLines[0]) || null;
           const mvTxt = pl ? `${pl.own} : ${pl.compScore}` : `${n.finalOwn} : ${n.finalComp}`;
-          const pillW = 54, pillH = 18;
-          const px = tx + tw - pillW - 10;
+          const pillW = 70, pillH = 24;
+          const px = tx + tw - pillW - 14;
           const py = ry + (rowH - pillH) / 2;
           ctx.fillStyle = isEm ? "#fef2f2" : "#fffbeb";
           ctx.strokeStyle = isEm ? "#f87171" : "#fbbf24";
-          ctx.lineWidth = 1.1;
+          ctx.lineWidth = 1.3;
           ctx.beginPath();
-          ctx.roundRect(px, py, pillW, pillH, 9);
+          ctx.roundRect(px, py, pillW, pillH, 12);
           ctx.fill(); ctx.stroke();
 
           ctx.textAlign = "center";
           ctx.fillStyle = isEm ? "#dc2626" : "#d97706";
-          ctx.font = "900 11px Inter, system-ui, sans-serif";
-          ctx.fillText(mvTxt, px + pillW / 2, py + 12.8);
+          ctx.font = "900 14px Inter, system-ui, sans-serif";
+          ctx.fillText(mvTxt, px + pillW / 2, py + 16.5);
         });
       }
 
@@ -7863,174 +7888,44 @@
       return ALL_CMFB_PRODUCTS;
     }
 
-    window._reportSeveritySet = window._reportSeveritySet || new Set(["EMERGENCY", "CRITICAL"]);
-    document.addEventListener("click", (e) => {
-      const root = document.getElementById("report-sev-root");
-      if (root && !root.contains(e.target)) {
-        const pop = document.getElementById("report-sev-pop");
-        if (pop) pop.classList.add("hidden");
-      }
-      const mRoot = document.getElementById("rmap-prod-root");
-      if (mRoot && !mRoot.contains(e.target)) {
-        const mPop = document.getElementById("rmap-prod-pop");
-        if (mPop) mPop.classList.add("hidden");
-      }
-    });
-    function toggleRmapProdDropdown(e) {
-      if (e) e.stopPropagation();
-      const pop = document.getElementById("rmap-prod-pop");
-      if (pop) {
-        const willShow = pop.classList.contains("hidden");
-        pop.classList.toggle("hidden");
-        if (willShow) renderRmapProdList();
-      }
-    }
-    function renderRmapProdList() {
-      const host = document.getElementById("rmap-prod-list");
-      const lbl = document.getElementById("rmap-prod-lbl");
-      if (lbl && typeof reportProductFilter !== "undefined") {
-        lbl.textContent = reportProductFilter.size > 0
-          ? `Products (${reportProductFilter.size})`
-          : "Filter Products";
-      }
-      if (!host || typeof ALL_CMFB_PRODUCTS === "undefined") return;
-      const sevSet = typeof _getActiveSevSet === "function" ? _getActiveSevSet() : new Set();
-      const ownMoves = typeof _getUnfilteredReportOwnMoves === "function" ? _getUnfilteredReportOwnMoves() : new Map();
-      const filterBySev = sevSet.size > 0 && sevSet.size < 3 && ownMoves.size > 0;
-      const list = ALL_CMFB_PRODUCTS.filter(p => {
-        if (!filterBySev) return true;
-        const mv = ownMoves.get(String(p.cmfb || "").trim().toLowerCase());
-        return _matchesSeverityScore(mv, sevSet);
-      }).sort((a, b) => {
-        const ma = ownMoves.get(String(a.cmfb || "").trim().toLowerCase());
-        const mb = ownMoves.get(String(b.cmfb || "").trim().toLowerCase());
-        return (ma !== undefined ? ma : 99) - (mb !== undefined ? mb : 99);
-      });
-      if (!list.length) {
-        host.innerHTML = `<div class="py-2 text-center text-[10px] text-slate-400">No products match Severity</div>`;
-        return;
-      }
-      host.innerHTML = list.map(p => {
-        const k = String(p.idx);
-        const checked = typeof reportProductFilter !== "undefined" && reportProductFilter.has(k);
-        const mv = ownMoves.get(String(p.cmfb || "").trim().toLowerCase());
-        const mvBadge = mv !== undefined
-          ? `<span class="px-1.5 py-0.5 rounded text-[9px] font-extrabold shrink-0 ${mv < 5 ? "bg-red-100 text-red-700" : (mv <= 7 ? "bg-amber-100 text-amber-800" : "bg-emerald-100 text-emerald-700")}">${mv}/10</span>`
-          : "";
-        return `
-          <label class="flex items-center justify-between gap-2 px-2 py-1 rounded-lg text-[11px] cursor-pointer ${checked ? "bg-emerald-50 text-[#006837] font-bold" : "text-slate-700 hover:bg-slate-50"}">
-            <span class="flex items-center gap-2 min-w-0">
-              <input type="checkbox" ${checked ? "checked" : ""} onchange="toggleReportProdItem('${k}'); renderRmapProdList();"
-                class="accent-emerald-600 rounded w-3.5 h-3.5 cursor-pointer shrink-0" />
-              <span class="truncate">${p.cmfb}</span>
-            </span>
-            ${mvBadge}
-          </label>`;
-      }).join("");
-    }
-    function toggleReportSevDropdown(e) {
-      if (e) e.stopPropagation();
-      const pop = document.getElementById("report-sev-pop");
-      if (pop) pop.classList.toggle("hidden");
-      _syncReportRiskFilterUI();
-    }
-    function _getActiveSevSet() {
-      if (!(window._reportSeveritySet instanceof Set)) window._reportSeveritySet = new Set(["EMERGENCY", "CRITICAL"]);
-      return window._reportSeveritySet;
-    }
-    function _matchesSeverityScore(mv, sevSet) {
-      if (mv === null || mv === undefined || !Number.isFinite(Number(mv))) return false;
-      const v = Number(mv);
-      const set = sevSet instanceof Set ? sevSet : _getActiveSevSet();
-      if (!set.size || set.size >= 3) return true;
-      if (set.has("EMERGENCY") && v < 5) return true;
-      if (set.has("CRITICAL") && v >= 5 && v <= 7) return true;
-      if (set.has("NORMAL") && v >= 8) return true;
-      return false;
-    }
-    function _getUnfilteredReportOwnMoves() {
-      let base = null;
-      if (reportSource === "s20261128" && typeof computeSurvey20261128ReportData === "function") {
-        base = computeSurvey20261128ReportData(reportDealerFilter);
-      } else if (reportSource === "template" && typeof getTemplateSampleReportData === "function") {
-        base = getTemplateSampleReportData();
-      } else if (typeof computeLiveReportData === "function") {
-        base = computeLiveReportData(reportDealerFilter) || (typeof computeSurvey20261128ReportData === "function" ? computeSurvey20261128ReportData("ALL") : null);
-      }
-      const m = new Map();
-      if (!base) return m;
-      [...(base.leftRows || []), ...(base.rightRows || [])].forEach(r => {
-        if (r && r.type === "sku" && r.owner === "Own" && r.label && r.move !== null && r.move !== undefined) {
-          m.set(String(r.label).trim().toLowerCase(), Number(r.move));
+    async function preloadCompactReportSatTiles(W, H, reportData) {
+      try {
+        if (typeof requestSlippyTile !== "function") return;
+        const dCode = resolveReportDealerCode(reportData);
+        const isAllMode = (dCode === "ALL");
+        const dealers = getKmlDealersList();
+        const dealerObj = isAllMode ? null : (dealers.find(d => d.code === dCode) || dealers[0]);
+        const comms = isAllMode ? [] : (dealerObj ? getDealerCommunes(dealerObj.code) : []);
+        let minLon = Infinity, minLat = Infinity, maxLon = -Infinity, maxLat = -Infinity;
+        if (isAllMode) { minLon = 102.30; maxLon = 107.65; minLat = 10.35; maxLat = 14.72; }
+        else if (dealerObj) {
+          const rings = comms.length ? comms.map(c => c.ring) : dealerObj.rings;
+          rings.forEach(r => r.forEach(pt => { if (pt[0]<minLon) minLon=pt[0]; if (pt[0]>maxLon) maxLon=pt[0]; if (pt[1]<minLat) minLat=pt[1]; if (pt[1]>maxLat) maxLat=pt[1]; }));
         }
-      });
-      return m;
-    }
-    function _syncReportRiskFilterUI() {
-      const set = _getActiveSevSet();
-      ["EMERGENCY", "CRITICAL", "NORMAL"].forEach(k => {
-        const chk = document.getElementById("chk-rsev-" + k);
-        if (chk) chk.checked = set.has(k);
-      });
-      const lbl = document.getElementById("report-sev-lbl");
-      if (lbl) {
-        if (!set.size || set.size >= 3) lbl.textContent = "All Severities (3)";
-        else if (set.size === 2 && set.has("EMERGENCY") && set.has("CRITICAL")) lbl.textContent = "Emergency & Critical";
-        else {
-          const names = { EMERGENCY: "Emergency (<5)", CRITICAL: "Critical (5–7)", NORMAL: "Normal (8–10)" };
-          lbl.textContent = [...set].map(k => names[k] || k).join(" + ");
+        if (!isFinite(minLon)) return;
+        const mapAreaW = W * 0.60, padX = Math.max(20, W * 0.025), padY = Math.max(16, H * 0.055);
+        const fitW = Math.max(160, mapAreaW - padX * 2), fitH = Math.max(150, H - padY * 2 - 20);
+        let z = 11.5;
+        for (let tzTest = 15.2; tzTest >= 6.5; tzTest -= 0.1) {
+          if (Math.abs(lonToWorldX(maxLon, tzTest) - lonToWorldX(minLon, tzTest)) <= fitW && Math.abs(latToWorldY(minLat, tzTest) - latToWorldY(maxLat, tzTest)) <= fitH) { z = tzTest; break; }
         }
-      }
-      const isRiskOnly = set.size === 2 && set.has("EMERGENCY") && set.has("CRITICAL");
-      document.querySelectorAll("[data-rmap-filter]").forEach(btn => {
-        const code = btn.getAttribute("data-rmap-filter");
-        const active = code === "RISK" ? isRiskOnly : (set.size === 1 && set.has(code));
-        btn.className = active
-          ? "inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold cursor-pointer transition-colors bg-white text-[#006837] shadow-2xs"
-          : "inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold cursor-pointer transition-colors text-white/90 hover:bg-white/15";
-      });
+        const tz = Math.max(6, Math.min(15, Math.round(z))), scale = Math.pow(2, z - tz), tileSize = 256 * scale, maxTile = Math.pow(2, tz);
+        const cWX = lonToWorldX((minLon + maxLon) / 2, z), cWY = latToWorldY((minLat + maxLat) / 2, z);
+        const tlWX = cWX - (padX + fitW / 2), tlWY = cWY - (padY + fitH / 2);
+        const pending = [];
+        for (let tx = Math.floor(tlWX / tileSize); tx <= Math.floor((tlWX + W) / tileSize); tx++) {
+          for (let ty = Math.floor(tlWY / tileSize); ty <= Math.floor((tlWY + H) / tileSize); ty++) {
+            if (ty < 0 || ty >= maxTile) continue;
+            const entry = requestSlippyTile("satellite", tz, ((tx % maxTile) + maxTile) % maxTile, ty);
+            if (entry && entry.status === "loading" && entry.img) {
+              pending.push(new Promise(res => { entry.img.addEventListener("load", res, { once: true }); entry.img.addEventListener("error", res, { once: true }); }));
+            }
+          }
+        }
+        if (pending.length) await Promise.race([Promise.all(pending), new Promise(r => setTimeout(r, 2600))]);
+      } catch (_) {}
     }
-    function _afterSeverityFilterChanged() {
-      _syncReportRiskFilterUI();
-      if (typeof renderReportProdList === "function") renderReportProdList();
-      if (typeof updateReportProdButtonLabel === "function") updateReportProdButtonLabel();
-      if (typeof refreshReportPreview === "function") {
-        refreshReportPreview();
-        _syncReportRiskFilterUI();
-      } else {
-        const cv = document.getElementById("report-inline-map-canvas");
-        if (cv && window._lastReportDataForMap) renderCompactReportMap(cv, window._lastReportDataForMap, false);
-      }
-    }
-    function toggleReportSevItem(code) {
-      const set = _getActiveSevSet();
-      if (set.has(code)) set.delete(code); else set.add(code);
-      if (set.size === 0) { set.add("EMERGENCY"); set.add("CRITICAL"); set.add("NORMAL"); }
-      _afterSeverityFilterChanged();
-    }
-    function setReportMapRiskFilter(mode) {
-      const set = _getActiveSevSet();
-      set.clear();
-      if (mode === "ALL") { set.add("EMERGENCY"); set.add("CRITICAL"); set.add("NORMAL"); }
-      else if (mode === "EMERGENCY" || mode === "CRITICAL" || mode === "NORMAL") set.add(mode);
-      else { set.add("EMERGENCY"); set.add("CRITICAL"); }
-      _afterSeverityFilterChanged();
-    }
-    function applyReportSeverityFilterToData(data) {
-      // Keep Summary Performance By Product and CMFB vs Competitor Product Movement always showing ALL products!
-      // Severity Filter links to Product Filter (Multi-Select) and the Generate Report Territory Map only.
-      return data;
-    }
-    function _matchesReportRiskFilter(st) {
-      if (!st) return false;
-      const set = _getActiveSevSet();
-      if (!set.size || set.size >= 3) return true;
-      if (set.has("EMERGENCY") && st.status === "lose" && st.severity === "EMERGENCY") return true;
-      if (set.has("CRITICAL") && st.status === "lose" && st.severity === "CRITICAL") return true;
-      if (set.has("NORMAL") && (st.severity === "NORMAL" || st.status === "win")) return true;
-      return false;
-    }
-    function renderCompactReportMap(canvas, reportData, forceOfflineVector = false) {
+    function renderCompactReportMap(canvas, reportData, forceOfflineVector = false, useSatellite = false) {
       if (!canvas) return;
       const ctx = canvas.getContext("2d");
       const W = canvas.width, H = canvas.height;
@@ -8111,7 +8006,7 @@
           for (let ty = yStart; ty <= yEnd; ty++) {
             if (ty < 0 || ty >= maxTile) continue;
             const wrapX = ((tx % maxTile) + maxTile) % maxTile;
-            const entry = requestSlippyTile("street", tz, wrapX, ty);
+            const entry = requestSlippyTile(useSatellite ? "satellite" : "street", tz, wrapX, ty);
             if (entry.status === "ok") {
               ctx.drawImage(entry.img, Math.floor(tx * tileSize - topLeftWX), Math.floor(ty * tileSize - topLeftWY), Math.ceil(tileSize) + 1, Math.ceil(tileSize) + 1);
               tilesDrawn++;
@@ -8119,7 +8014,7 @@
           }
         }
         if (tilesDrawn > 0) {
-          ctx.fillStyle = "rgba(255, 255, 255, 0.42)";
+          ctx.fillStyle = useSatellite ? "rgba(15, 23, 42, 0.14)" : "rgba(255, 255, 255, 0.42)";
           ctx.fillRect(0, 0, W, H);
         }
       }
