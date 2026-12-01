@@ -2491,6 +2491,7 @@ def build() -> None:
             html,
         )
     html = html.replace('placeholder="Use GPS as Location of Visit (lat lon alt acc)"', 'placeholder=""')
+    html = html.replace('<span>Use GPS as Location of Visit</span>', '')
     html = html.replace('placeholder="Write outlet Key Issue or leave blank (for final summary outlet name, write up to 4 combined Key Issues)..."', 'placeholder=""')
     html = html.replace('placeholder="Write outlet Initiative/Suggestion or leave blank (for final summary outlet name, write up to 4 combined actions)..."', 'placeholder=""')
     # Clean up live Risk Notes subtitle (remove Village & GPS Lat/Lon)
