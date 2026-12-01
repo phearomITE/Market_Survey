@@ -545,13 +545,12 @@ def build() -> None:
       const logoImg = document.getElementById("cmfb-logo-img");
       if (logoImg && logoImg.complete && logoImg.naturalWidth > 0) {
         const aspect = logoImg.naturalWidth / logoImg.naturalHeight;
-        const lh = 148;
-        const lw = lh * aspect;
-        ctx.save();
-        roundRectPath(ctx, 16, 8, 286, 114, 14);
-        ctx.clip();
+        const maxH = 104;
+        const maxW = 264;
+        let lh = maxH;
+        let lw = lh * aspect;
+        if (lw > maxW) { lw = maxW; lh = lw / aspect; }
         ctx.drawImage(logoImg, 16 + (286 - lw) / 2, 8 + (114 - lh) / 2, lw, lh);
-        ctx.restore();
       }""",
     )
     html = html.replace(
