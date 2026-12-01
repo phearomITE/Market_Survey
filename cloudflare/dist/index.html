@@ -487,7 +487,7 @@
             style="background-color: var(--tma-accent);">1</div>
           <div>
             <h2 class="text-sm sm:text-base font-bold leading-snug" style="color: var(--tma-text);">1. OUTLET INFORMATION</h2>
-            <p class="text-[11px]" style="color: var(--tma-muted);">Select Region, Dealer, and Report Type to unlock matching fields</p>
+            
           </div>
         </div>
 
@@ -507,7 +507,7 @@
               <option value="r7">R7</option>
               <option value="r8">R8</option>
             </select>
-            <p class="text-[10px] mt-1" style="color: var(--tma-subtle);">ជ្រើសរើស Region</p>
+            
           </div>
 
           <div>
@@ -517,16 +517,14 @@
             <select id="dealer" onchange="state.dealer = this.value" class="tma-input w-full rounded-xl px-3 py-2.5 text-xs font-medium">
               <option value="">-- Select Region First --</option>
             </select>
-            <p class="text-[10px] mt-1" style="color: var(--tma-subtle);">Dealer list filters by Region</p>
+            
           </div>
 
           <div class="sm:col-span-2">
             <label class="block text-xs font-bold mb-1" style="color: var(--tma-danger-text);">
               ប្រភេទរបាយការណ៍ / Report Type *
             </label>
-            <p class="text-[11px] mb-2" style="color: var(--tma-muted);">
-              ប្រភេទរបាយការណ៍ General Trade (GT)។
-            </p>
+            
             <div class="grid grid-cols-1 gap-2.5">
               <div id="btn-rt-gt"
                 class="py-2.5 px-4 rounded-xl text-xs font-bold border flex items-center justify-between"
@@ -598,7 +596,7 @@
                       </button>
                     </div>
                     <input type="text" id="gps_location" oninput="onGpsManualInput(this.value)"
-                      placeholder="Use GPS as Location of Visit (lat lon alt acc)"
+                      placeholder=""
                       class="tma-input w-full rounded-xl px-3 py-2.5 text-xs font-mono" />
                     <div class="flex items-center justify-between text-[10px] mt-1" style="color: var(--tma-subtle);">
                       <span>Use GPS as Location of Visit</span>
@@ -628,7 +626,7 @@
                       class="tma-input w-full rounded-xl px-3 py-2.5 text-xs font-medium">
                       <option value="">-- Select Outlet Type --</option>
                     </select>
-                    <p class="text-[10px] mt-1" style="color: var(--tma-subtle);">Select outlet type for report count</p>
+                    
                   </div>
 
                   <div>
@@ -639,7 +637,7 @@
                       <option value="yes">Yes</option>
                       <option value="no">No</option>
                     </select>
-                    <p class="text-[10px] mt-1" style="color: var(--tma-subtle);">Select Yes for newly opened or newly purchased outlet</p>
+                    
                   </div>
                 </div>
               </div>
@@ -660,7 +658,7 @@
                   <h2 class="text-sm sm:text-base font-bold leading-snug" style="color: var(--tma-danger-text);">
                     2. PRODUCT CHECK BY TYPE / ផលិតផលតាមប្រភេទ
                   </h2>
-                  <p class="text-[11px]" style="color: var(--tma-muted);">Complete every product for the selected report type. Select sale status first (អត់មានលក់ / មានលក់ / លក់ដាច់); follow-up fields appear only for មានលក់ / លក់ដាច់.</p>
+                  
                 </div>
               </div>
               <span id="sku-progress-badge" class="shrink-0 px-2.5 py-1 rounded-full text-[11px] font-bold border"
@@ -702,9 +700,7 @@
                 <h2 class="text-sm sm:text-base font-bold leading-snug" style="color: var(--tma-danger-text);">
                   3. FINAL KEY ISSUES &amp; INITIATIVE IDEA / SUGGESTION
                 </h2>
-                <p class="text-[11px] leading-relaxed" style="color: var(--tma-muted);">
-                  សម្រាប់សរុបចុងក្រោយ Outlet Name អាចមាន សរុបរួម, បូកសរុបរួម ឬ សរុបចុងក្រោយ ទោះមានឈ្មោះ និងលេខបន្ថែមក៏បាន។ បញ្ចូល Key Issues និង Initiative / Suggestion រហូតដល់ 4 ចំណុច។
-                </p>
+                
               </div>
             </div>
 
@@ -714,7 +710,7 @@
                   Key Issues Detail <span id="req-key-issues" class="hidden" style="color: var(--tma-danger-text);">*</span>
                 </label>
                 <textarea id="key_issues_detail" rows="3" oninput="state.key_issues_detail = this.value"
-                  placeholder="Write outlet Key Issue or leave blank (for final summary outlet name, write up to 4 combined Key Issues)..."
+                  placeholder=""
                   class="tma-input w-full rounded-xl p-3 text-xs font-medium"></textarea>
                 
               </div>
@@ -724,7 +720,7 @@
                   Initiative Idea / Suggestion <span id="req-initiative" class="hidden" style="color: var(--tma-danger-text);">*</span>
                 </label>
                 <textarea id="initiative_idea_suggestion" rows="3" oninput="state.initiative_idea_suggestion = this.value"
-                  placeholder="Write outlet Initiative/Suggestion or leave blank (for final summary outlet name, write up to 4 combined actions)..."
+                  placeholder=""
                   class="tma-input w-full rounded-xl p-3 text-xs font-medium"></textarea>
                 
               </div>
@@ -7584,10 +7580,10 @@
         .filter(n => n.status === "lose" && (n.severity === "EMERGENCY" || n.severity === "CRITICAL"))
         .sort((a, b) => rk[a.severity] - rk[b.severity] || a.finalOwn - b.finalOwn || b.count - a.count);
 
-      const W = 2400;
-      const headerH = 96;
-      const mapH = 1720;
-      const H = headerH + mapH + 36;
+      const W = 3200;
+      const headerH = 100;
+      const mapH = 1668;
+      const H = 1800;
 
       const mapTop = headerH + 18;
       const mapW = W - 48;

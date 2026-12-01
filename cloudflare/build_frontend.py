@@ -2232,10 +2232,10 @@ def build() -> None:
         .filter(n => n.status === "lose" && (n.severity === "EMERGENCY" || n.severity === "CRITICAL"))
         .sort((a, b) => rk[a.severity] - rk[b.severity] || a.finalOwn - b.finalOwn || b.count - a.count);
 
-      const W = 2400;
-      const headerH = 96;
-      const mapH = 1720;
-      const H = headerH + mapH + 36;
+      const W = 3200;
+      const headerH = 100;
+      const mapH = 1668;
+      const H = 1800;
 
       const mapTop = headerH + 18;
       const mapW = W - 48;
@@ -2472,8 +2472,27 @@ def build() -> None:
         html,
         count=1,
     )
-    assert "const mapH = 1720;" in html, "Failed to upgrade downloadDashboardMapPNG!"
+    assert "const mapH = 1668;" in html, "Failed to upgrade downloadDashboardMapPNG!"
 
+    # Remove cluttered helper notes & verbose placeholders on New Survey field form per user request
+    for _p_txt in [
+        "Select Region, Dealer, and Report Type to unlock matching fields",
+        "ជ្រើសរើស Region",
+        "Dealer list filters by Region",
+        "ប្រភេទរបាយការណ៍ General Trade (GT)។",
+        "Select outlet type for report count",
+        "Select Yes for newly opened or newly purchased outlet",
+        "Complete every product for the selected report type.",
+        "សម្រាប់សរុបចុងក្រោយ Outlet Name អាចមាន សរុបរួម",
+    ]:
+        html = re.sub(
+            r'<p\b[^>]*>[^<]*' + re.escape(_p_txt) + r'[^<]*</p>',
+            "",
+            html,
+        )
+    html = html.replace('placeholder="Use GPS as Location of Visit (lat lon alt acc)"', 'placeholder=""')
+    html = html.replace('placeholder="Write outlet Key Issue or leave blank (for final summary outlet name, write up to 4 combined Key Issues)..."', 'placeholder=""')
+    html = html.replace('placeholder="Write outlet Initiative/Suggestion or leave blank (for final summary outlet name, write up to 4 combined actions)..."', 'placeholder=""')
     # Clean up live Risk Notes subtitle (remove Village & GPS Lat/Lon)
     html = html.replace(
         'Province · District · Commune · Village · GPS Lat/Lon • <strong class="text-red-600">&lt;5 Emergency</strong> • <strong class="text-amber-600">5–7 Critical</strong> • <strong style="color:#008445">8–10 Normal / Win</strong>',
