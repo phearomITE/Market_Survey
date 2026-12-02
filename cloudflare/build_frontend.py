@@ -2836,17 +2836,14 @@ def build() -> None:
       // 3. Bigger, Crisp Top-Left Floating Executive Summary Table (18px rows, sorted by Region-Dealer)
       if (riskNotes.length > 0) {
         const sortedTblNotes = [...riskNotes].sort((a, b) => {
-          const rA = String(a.region || "");
-          const rB = String(b.region || "");
-          const regCmp = rA.localeCompare(rB, undefined, { numeric: true, sensitivity: "base" });
-          if (regCmp !== 0) return regCmp;
+          const rdA = [a.region, a.dealer].filter(Boolean).join("-");
+          const rdB = [b.region, b.dealer].filter(Boolean).join("-");
+          const rdCmp = rdA.localeCompare(rdB, undefined, { numeric: true, sensitivity: "base" });
+          if (rdCmp !== 0) return rdCmp;
           const mvA = (a.prodLines && a.prodLines[0] && Number.isFinite(a.prodLines[0].own)) ? a.prodLines[0].own : Number(a.finalOwn ?? 99);
           const mvB = (b.prodLines && b.prodLines[0] && Number.isFinite(b.prodLines[0].own)) ? b.prodLines[0].own : Number(b.finalOwn ?? 99);
           if (mvA !== mvB) return mvA - mvB;
-          const dA = String(a.dealer || "");
-          const dB = String(b.dealer || "");
-          return dA.localeCompare(dB, undefined, { numeric: true, sensitivity: "base" })
-            || String(a.communeKh || a.commune || "").localeCompare(String(b.communeKh || b.commune || ""));
+          return String(a.communeKh || a.commune || "").localeCompare(String(b.communeKh || b.commune || ""));
         });
         const tx = 44;
         const ty = mapTop + 18;
