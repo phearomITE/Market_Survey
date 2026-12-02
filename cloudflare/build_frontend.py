@@ -575,8 +575,8 @@ def build() -> None:
     )
     # Full-width desktop Admin Dashboard (Generate Report, Map Dashboard, Summary Status) — zero wasted side margins!
     html = html.replace(
-        '        el.classList.remove("max-w-3xl", "max-w-6xl", "max-w-7xl");\n        el.classList.add(tab === "map" ? "max-w-7xl" : (isWide ? "max-w-6xl" : "max-w-3xl"));',
-        '        el.classList.remove("max-w-3xl", "max-w-6xl", "max-w-7xl", "max-w-none");\n        el.classList.add((tab === "map" || isWide) ? "max-w-none" : "max-w-3xl");',
+        '      const isWide = tab === "report" || tab === "map";\n      [hInner, nInner, mainEl].forEach(el => {\n        el.classList.remove("max-w-3xl", "max-w-6xl", "max-w-7xl");\n        el.classList.add(tab === "map" ? "max-w-7xl" : (isWide ? "max-w-6xl" : "max-w-3xl"));\n      });',
+        '      const isWide = tab === "report" || tab === "map" || tab === "summary";\n      [hInner, nInner, mainEl].forEach(el => {\n        el.classList.remove("max-w-3xl", "max-w-6xl", "max-w-7xl", "max-w-none");\n        el.classList.add(isWide ? "max-w-none" : "max-w-3xl");\n        el.style.maxWidth = isWide ? "100%" : "";\n      });',
     )
 
     # Enlarge Card 1 (Outlet Visit) & Card 2 (CMFB vs Competitor with full 'Outlet* Competitor Win') for crisp PowerPoint readability
@@ -4412,9 +4412,9 @@ def build() -> None:
         _activeView.classList.add("cmfb-view-anim");
       }
       if (tab === "summary") {
-        if (hInner) hInner.style.maxWidth = "84rem";
-        if (nInner) nInner.style.maxWidth = "84rem";
-        if (mainEl) mainEl.style.maxWidth = "84rem";
+        if (hInner) hInner.style.maxWidth = "100%";
+        if (nInner) nInner.style.maxWidth = "100%";
+        if (mainEl) mainEl.style.maxWidth = "100%";
         if (footer) footer.classList.add("hidden");
         if (util) util.classList.add("hidden");
         requestAnimationFrame(() => ensureCloudflareAdminDataLoaded().then(() => renderSummaryStatusPage()));
