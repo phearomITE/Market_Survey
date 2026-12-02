@@ -3315,7 +3315,9 @@ def build() -> None:
     )
     # Filter product rows inside Generate Report map callout cards to ONLY Emergency (<5) & Critical (5-7) (hide 8-10 Normal like 9:10 unless Normal is selected!)
     html = html.replace(
-        "          const prods = s.prodLines.slice(0, 3);",
+        """          const prods = s.prodLines.slice(0, 3);
+          prods.forEach((pl, pi) => {
+            const py = cardY + 56 * sf + pi * (18 * sf);""",
         """          const _pSev = typeof _getActiveSevSet === "function" ? _getActiveSevSet() : new Set(["EMERGENCY", "CRITICAL"]);
           const prods = s.prodLines.filter(pl => {
             if (!_pSev.has("NORMAL") && pl.own >= 8) return false;
@@ -3323,7 +3325,9 @@ def build() -> None:
             if (_pSev.size === 1 && _pSev.has("CRITICAL")) return pl.own >= 5 && pl.own <= 7 && pl.own < pl.compScore;
             if (_pSev.size === 1 && _pSev.has("NORMAL")) return pl.own >= 8;
             return pl.own < pl.compScore && pl.own <= 7;
-          }).slice(0, 3);""",
+          }).slice(0, 3);
+          prods.forEach((pl, pi) => {
+            const py = cardY + 56 * sf + pi * (18 * sf);""",
         1,
     )
     # Reorder IV · ENERGY DRINK in Summary Performance By Product by exact Comparison Group:
