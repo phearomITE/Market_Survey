@@ -573,6 +573,221 @@ def build() -> None:
         "ctx.fillText(`Report date: ${fmtReportDateNice(data.reportDate)}    Report type: ${data.reportType}    Group: ${data.groupNo}    Members: ${data.memberNo}`, 275, 92);",
         "ctx.fillText(`Report date: ${fmtReportDateNice(data.reportDate)}    Report type: ${data.reportType}    Group: ${data.groupNo}    Members: ${data.memberNo}`, 322, 100);",
     )
+    # Full-width desktop Admin Dashboard (Generate Report, Map Dashboard, Summary Status) — zero wasted side margins!
+    html = html.replace(
+        '        el.classList.remove("max-w-3xl", "max-w-6xl", "max-w-7xl");\n        el.classList.add(tab === "map" ? "max-w-7xl" : (isWide ? "max-w-6xl" : "max-w-3xl"));',
+        '        el.classList.remove("max-w-3xl", "max-w-6xl", "max-w-7xl", "max-w-none");\n        el.classList.add((tab === "map" || isWide) ? "max-w-none" : "max-w-3xl");',
+    )
+
+    # Widen left report tables & bottom notes to ~62% of 16:9 PNG so right-hand Satellite Map occupies exact ~37% right panel!
+    html = html.replace(
+        "      const _maxNotes = Math.max((data.dontRules || []).length, (data.issues || []).length, (data.suggestions || []).length, 4);\n      const _dynBh = Math.max(480, 96 + _maxNotes * 38);\n      const H = Math.max(2480, 1954 + _dynBh + 28);\n      const W = Math.round((H * 16) / 9);",
+        "      const _maxNotes = Math.max((data.dontRules || []).length, (data.issues || []).length, (data.suggestions || []).length, 4);\n      const _dynBh = Math.max(480, 96 + _maxNotes * 38);\n      const H = Math.max(2480, 1954 + _dynBh + 28);\n      const W = Math.round((H * 16) / 9);\n      const leftEnd = Math.round(W * 0.618);\n      const leftTotalW = leftEnd - 24;\n      const colGap = 28;\n      const halfW = Math.floor((leftTotalW - colGap) / 2);\n      const rightColX = 24 + halfW + colGap;",
+    )
+    html = html.replace(
+        "roundRectPath(ctx, 24, 138, 1160, 290, 20);",
+        "roundRectPath(ctx, 24, 142, halfW, 290, 20);",
+    )
+    html = html.replace(
+        """      // Card 2: CMFB vs Competitor Product Movement
+      ctx.fillStyle = "#f4fbf7";
+      ctx.strokeStyle = "#b7dfc8";
+      roundRectPath(ctx, 1216, 138, 1160, 290, 20);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = "#0d6832";
+      ctx.font = `bold 28px ${fontFamily}`;
+      ctx.textAlign = "center";
+      ctx.fillText("CMFB vs Competitor Product Movement", 1796, 180);
+
+      // Table Header
+      ctx.fillStyle = "#0d6832";
+      roundRectPath(ctx, 1244, 198, 1104, 44, 8);
+      ctx.fill();
+      ctx.fillStyle = "#ffffff";
+      ctx.font = `bold 21px ${fontFamily}`;
+      ctx.textAlign = "left";
+      ctx.fillText("CMFB", 1265, 227);
+      ctx.textAlign = "center";
+      ctx.fillText("Movement", 1630, 227);
+      ctx.fillText("Competitor", 1915, 227);
+      ctx.fillText("Outlet* Win", 2225, 227);
+
+      data.comparisons.forEach((c, i) => {
+        const ry = 244 + i * 44;
+        ctx.fillStyle = i % 2 === 0 ? "#ffffff" : "#f8fafc";
+        ctx.fillRect(1244, ry, 1104, 42);
+        ctx.fillStyle = "#0f172a";
+        ctx.font = `600 21px ${fontFamily}`;
+        ctx.textAlign = "left";
+        ctx.fillText(c.own, 1265, ry + 28);
+
+        const om = c.ownMove === null ? "—" : String(c.ownMove);
+        const cm = c.compMove === null ? "—" : String(c.compMove);
+        let oc = "#334155", cc = "#334155";
+        if (c.ownMove !== null && c.compMove !== null) {
+          if (c.ownMove > c.compMove) { oc = "#0b8043"; cc = "#e53935"; }
+          else if (c.ownMove < c.compMove) { oc = "#e53935"; cc = "#0b8043"; }
+        }
+        ctx.textAlign = "center";
+        ctx.font = `bold 22px ${fontFamily}`;
+        ctx.fillStyle = oc; ctx.fillText(om, 1590, ry + 28);
+        ctx.fillStyle = "#64748b"; ctx.fillText(":", 1630, ry + 28);
+        ctx.fillStyle = cc; ctx.fillText(cm, 1670, ry + 28);
+
+        ctx.fillStyle = "#1e293b";
+        ctx.font = `600 21px ${fontFamily}`;
+        ctx.fillText(c.comp, 1915, ry + 28);
+        ctx.fillText(String(c.win), 2225, ry + 28);
+      });""",
+        """      // Card 2: CMFB vs Competitor Product Movement
+      ctx.fillStyle = "#f4fbf7";
+      ctx.strokeStyle = "#b7dfc8";
+      roundRectPath(ctx, rightColX, 142, halfW, 290, 20);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = "#0d6832";
+      ctx.font = `bold 28px ${fontFamily}`;
+      ctx.textAlign = "center";
+      ctx.fillText("CMFB vs Competitor Product Movement", rightColX + halfW / 2, 184);
+
+      const cmpPad = 26, cmpTW = halfW - cmpPad * 2;
+      const cmpX = rightColX + cmpPad;
+      const cmpMoveX = cmpX + Math.round(cmpTW * 0.42);
+      const cmpCompX = cmpX + Math.round(cmpTW * 0.67);
+      const cmpWinX = cmpX + Math.round(cmpTW * 0.90);
+
+      // Table Header
+      ctx.fillStyle = "#0d6832";
+      roundRectPath(ctx, cmpX, 200, cmpTW, 44, 8);
+      ctx.fill();
+      ctx.fillStyle = "#ffffff";
+      ctx.font = `bold 22px ${fontFamily}`;
+      ctx.textAlign = "left";
+      ctx.fillText("CMFB", cmpX + 20, 229);
+      ctx.textAlign = "center";
+      ctx.fillText("Movement", cmpMoveX, 229);
+      ctx.fillText("Competitor", cmpCompX, 229);
+      ctx.fillText("Outlet* Win", cmpWinX, 229);
+
+      data.comparisons.forEach((c, i) => {
+        const ry = 246 + i * 44;
+        ctx.fillStyle = i % 2 === 0 ? "#ffffff" : "#f8fafc";
+        ctx.fillRect(cmpX, ry, cmpTW, 42);
+        ctx.fillStyle = "#0f172a";
+        ctx.font = `700 22px ${fontFamily}`;
+        ctx.textAlign = "left";
+        ctx.fillText(c.own, cmpX + 20, ry + 28);
+
+        const om = c.ownMove === null ? "—" : String(c.ownMove);
+        const cm = c.compMove === null ? "—" : String(c.compMove);
+        let oc = "#334155", cc = "#334155";
+        if (c.ownMove !== null && c.compMove !== null) {
+          if (c.ownMove > c.compMove) { oc = "#0b8043"; cc = "#e53935"; }
+          else if (c.ownMove < c.compMove) { oc = "#e53935"; cc = "#0b8043"; }
+        }
+        ctx.textAlign = "center";
+        ctx.font = `bold 23px ${fontFamily}`;
+        ctx.fillStyle = oc; ctx.fillText(om, cmpMoveX - 42, ry + 28);
+        ctx.fillStyle = "#64748b"; ctx.fillText(":", cmpMoveX, ry + 28);
+        ctx.fillStyle = cc; ctx.fillText(cm, cmpMoveX + 42, ry + 28);
+
+        ctx.fillStyle = "#1e293b";
+        ctx.font = `600 22px ${fontFamily}`;
+        ctx.fillText(c.comp, cmpCompX, ry + 28);
+        ctx.fillText(String(c.win), cmpWinX, ry + 28);
+      });""",
+    )
+    html = html.replace(
+        "const tw = 1160;",
+        "const tw = halfW;\n        const _sx = tw / 1160;",
+    )
+    html = html.replace(
+        "const cols = [0, 265, 375, 455, 515, 575, 635, 695, 825, 945, 1055];",
+        "const cols = [0, 265, 375, 455, 515, 575, 635, 695, 825, 945, 1055].map(v => Math.round(v * _sx));",
+    )
+    html = html.replace("startX + 320,", "startX + (cols[1] + cols[2]) / 2,")
+    html = html.replace("startX + 415,", "startX + (cols[2] + cols[3]) / 2,")
+    html = html.replace("startX + 485,", "startX + (cols[3] + cols[4]) / 2,")
+    html = html.replace("startX + 545,", "startX + (cols[4] + cols[5]) / 2,")
+    html = html.replace("startX + 605,", "startX + (cols[5] + cols[6]) / 2,")
+    html = html.replace("startX + 665,", "startX + (cols[6] + cols[7]) / 2,")
+    html = html.replace("startX + 760,", "startX + (cols[7] + cols[8]) / 2,")
+    html = html.replace(
+        """            // Availability bar
+            const pctInt = Math.round((row.pct || 0) * 100);
+            ctx.fillStyle = "#f1f5f9";
+            ctx.fillRect(startX + 835, curY + 5, 100, 19);
+            if (pctInt > 0) {
+              ctx.fillStyle = "#5CB874";
+              ctx.fillRect(startX + 835, curY + 5, pctInt, 19);
+            }
+            ctx.fillStyle = "#0f172a";
+            ctx.font = `bold 14px ${fontFamily}`;
+            ctx.fillText(`${pctInt}%`, startX + 885, curY + 19);
+
+            // Move /10 bar
+            if (row.move !== null && row.move !== undefined) {
+              ctx.fillStyle = "#f1f5f9";
+              ctx.fillRect(startX + 955, curY + 5, 90, 19);
+              ctx.fillStyle = "#F2B735";
+              ctx.fillRect(startX + 955, curY + 5, (row.move / 10) * 90, 19);
+              ctx.fillStyle = "#0f172a";
+              ctx.fillText(String(row.move), startX + 1000, curY + 19);
+            } else {
+              ctx.fillStyle = "#94a3b8";
+              ctx.fillText("—", startX + 1000, curY + 19);
+            }
+
+            ctx.fillStyle = "#475569";
+            ctx.fillText(String(row.ncp), startX + 1107, curY + 20);""",
+        """            // Availability bar
+            const pctInt = Math.round((row.pct || 0) * 100);
+            const avBarX = startX + cols[8] + 10, avBarW = Math.max(80, (cols[9] - cols[8]) - 20);
+            ctx.fillStyle = "#f1f5f9";
+            ctx.fillRect(avBarX, curY + 6, avBarW, 24);
+            if (pctInt > 0) {
+              ctx.fillStyle = "#5CB874";
+              ctx.fillRect(avBarX, curY + 6, (pctInt / 100) * avBarW, 24);
+            }
+            ctx.fillStyle = "#0f172a";
+            ctx.font = `bold 18px ${fontFamily}`;
+            ctx.fillText(`${pctInt}%`, avBarX + avBarW / 2, curY + 24);
+
+            // Move /10 bar
+            const mvBarX = startX + cols[9] + 10, mvBarW = Math.max(76, (cols[10] - cols[9]) - 20);
+            if (row.move !== null && row.move !== undefined) {
+              ctx.fillStyle = "#f1f5f9";
+              ctx.fillRect(mvBarX, curY + 6, mvBarW, 24);
+              ctx.fillStyle = "#F2B735";
+              ctx.fillRect(mvBarX, curY + 6, (row.move / 10) * mvBarW, 24);
+              ctx.fillStyle = "#0f172a";
+              ctx.fillText(String(row.move), mvBarX + mvBarW / 2, curY + 24);
+            } else {
+              ctx.fillStyle = "#94a3b8";
+              ctx.fillText("—", mvBarX + mvBarW / 2, curY + 24);
+            }
+
+            ctx.fillStyle = "#475569";
+            ctx.fillText(String(row.ncp), startX + (cols[10] + tw) / 2, curY + 26);""",
+    )
+    html = html.replace(
+        "drawTableBlock(data.rightRows, 1216, 446);",
+        "drawTableBlock(data.rightRows, rightColX, 446);",
+    )
+    html = html.replace(
+        """      drawBottomBox(24, 760, data.dontTitle, data.dontRules);
+      drawBottomBox(808, 780, "បញ្ហាទីផ្សារ", data.issues);
+      drawBottomBox(1612, 764, "បញ្ហាត្រូវដោះស្រាយ", data.suggestions);""",
+        """      const _bGap = 24;
+      const _bW = Math.floor((leftTotalW - _bGap * 2) / 3);
+      drawBottomBox(24, _bW, data.dontTitle, data.dontRules);
+      drawBottomBox(24 + _bW + _bGap, _bW, "បញ្ហាទីផ្សារ", data.issues);
+      drawBottomBox(24 + (_bW + _bGap) * 2, leftTotalW - (_bW + _bGap) * 2, "បញ្ហាត្រូវដោះស្រាយ", data.suggestions);""",
+    )
+
     # Bigger, crisp fonts in Summary Performance By Product tables (28px title, 20px rows, 38px rowH) & bottom Khmer notes (28px title, 24px lines)
     html = html.replace("roundRectPath(ctx, startX, startY, tw, 36, 8);", "roundRectPath(ctx, startX, startY, tw, 46, 8);")
     html = html.replace("ctx.font = `bold 20px ${fontFamily}`;", "ctx.font = `bold 28px ${fontFamily}`;")
@@ -594,13 +809,13 @@ def build() -> None:
           ctx.fillText(text, x + 16, by + 68 + idx * 28);
         });""",
         """        lines.forEach((ln, idx) => {
-          const text = ln.length > 58 ? ln.slice(0, 55) + "..." : ln;
+          const text = ln.length > 72 ? ln.slice(0, 69) + "..." : ln;
           ctx.fillText(text, x + 16, by + 80 + idx * 38);
         });""",
     )
     html = html.replace(
         "const mapBoxX = 24, mapBoxY = 1558, mapBoxW = 2352, mapBoxH = 540, mapHdrH = 44;",
-        "const mapBoxX = 2404, mapBoxY = 142, mapBoxW = W - 2404 - 24, mapBoxH = H - 170, mapHdrH = 48;",
+        "const mapBoxX = leftEnd + 24, mapBoxY = 142, mapBoxW = W - (leftEnd + 24) - 24, mapBoxH = H - 170, mapHdrH = 48;",
     )
     html = html.replace(
         """      if (typeof renderCompactReportMap === "function") {
@@ -875,8 +1090,8 @@ def build() -> None:
     }
 
     // ==================== EDITABLE CMFB VS COMPETITOR PRODUCT MOVEMENT TABLE ====================
-    const COMP_STORAGE_KEY = "cmfb_custom_comp_rows_v1";
-    const DEFAULT_COMP_OWN_LIST = ["CB LITE", "CAMBODIA WATER 500ml", "EXPREZ Can", "WURKZ"];
+    const COMP_STORAGE_KEY = "cmfb_custom_comp_rows_v2";
+    const DEFAULT_COMP_OWN_LIST = ["CB LITE", "WURKZ", "CAMBODIA WATER 500ml", "EXPREZ Can"];
 
     function loadCustomCompConfig() {
       try {
@@ -942,6 +1157,15 @@ def build() -> None:
           compMove: best.move,
           win: (item.customWin !== null && item.customWin !== undefined && item.customWin !== "") ? Number(item.customWin) : compWinOutlets
         };
+      });
+      const _compOrder = ["cb lite", "wurkz", "cambodia water 500ml", "exprez can"];
+      comparisons.sort((a, b) => {
+        const ia = _compOrder.indexOf(String(a.own || "").trim().toLowerCase());
+        const ib = _compOrder.indexOf(String(b.own || "").trim().toLowerCase());
+        if (ia !== -1 && ib !== -1) return ia - ib;
+        if (ia !== -1) return -1;
+        if (ib !== -1) return 1;
+        return 0;
       });
       return { ...data, comparisons };
     }
