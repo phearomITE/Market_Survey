@@ -2815,16 +2815,23 @@ def build() -> None:
       ctx.lineWidth = 1.5;
       ctx.strokeRect(24, mapTop, mapW, mapH);
 
-      // 3. Bigger, Crisp Top-Left Floating Executive Summary Table (Region-Dealer | Commune | Movement)
+      // 3. Bigger, Crisp Top-Left Floating Executive Summary Table (18px rows, sorted by Region-Dealer)
       if (riskNotes.length > 0) {
+        const sortedTblNotes = [...riskNotes].sort((a, b) => {
+          const rdA = [a.region, a.dealer].filter(Boolean).join("-");
+          const rdB = [b.region, b.dealer].filter(Boolean).join("-");
+          return rdA.localeCompare(rdB, undefined, { numeric: true, sensitivity: "base" })
+            || a.finalOwn - b.finalOwn
+            || String(a.communeKh || a.commune || "").localeCompare(String(b.communeKh || b.commune || ""));
+        });
         const tx = 44;
         const ty = mapTop + 18;
-        const tw = 580;
-        const tHdrH = 44;
-        const colHdrH = 34;
-        const rowH = 34;
-        const maxRows = Math.min(riskNotes.length, Math.floor((mapH - 100) / rowH));
-        const th = tHdrH + colHdrH + maxRows * rowH + 10;
+        const tw = 760;
+        const tHdrH = 52;
+        const colHdrH = 42;
+        const rowH = 42;
+        const maxRows = Math.min(sortedTblNotes.length, Math.floor((mapH - 110) / rowH));
+        const th = tHdrH + colHdrH + maxRows * rowH + 12;
 
         ctx.save();
         ctx.shadowColor = "rgba(15, 23, 42, 0.34)";
@@ -2849,9 +2856,9 @@ def build() -> None:
         ctx.fill();
 
         ctx.fillStyle = "#ffffff";
-        ctx.font = "800 16px Inter, system-ui, sans-serif";
+        ctx.font = "800 22px Inter, system-ui, sans-serif";
         ctx.textAlign = "left";
-        ctx.fillText(`Emergency (<5) & Critical (5–7) Summary (${riskNotes.length})`, tx + 16, ty + 28);
+        ctx.fillText(`Emergency (<5) & Critical (5–7) Summary (${sortedTblNotes.length})`, tx + 18, ty + 34);
 
         // Column Header Row
         const chY = ty + tHdrH;
@@ -2862,16 +2869,16 @@ def build() -> None:
         ctx.beginPath(); ctx.moveTo(tx, chY + colHdrH); ctx.lineTo(tx + tw, chY + colHdrH); ctx.stroke();
 
         ctx.fillStyle = "#334155";
-        ctx.font = "800 13.5px Inter, system-ui, sans-serif";
+        ctx.font = "800 18px Inter, system-ui, sans-serif";
         ctx.textAlign = "left";
-        ctx.fillText("#", tx + 14, chY + 22);
-        ctx.fillText("Region-Dealer", tx + 46, chY + 22);
-        ctx.fillText("Commune (Outlets)", tx + 196, chY + 22);
+        ctx.fillText("#", tx + 16, chY + 28);
+        ctx.fillText("Region-Dealer", tx + 58, chY + 28);
+        ctx.fillText("Commune (Outlets)", tx + 240, chY + 28);
         ctx.textAlign = "right";
-        ctx.fillText("Movement", tx + tw - 16, chY + 22);
+        ctx.fillText("Movement", tx + tw - 18, chY + 28);
 
         // Data Rows
-        riskNotes.slice(0, maxRows).forEach((n, idx) => {
+        sortedTblNotes.slice(0, maxRows).forEach((n, idx) => {
           const ry = chY + colHdrH + idx * rowH;
           const isEm = n.severity === "EMERGENCY";
 
@@ -2886,39 +2893,39 @@ def build() -> None:
           // Row #
           ctx.textAlign = "left";
           ctx.fillStyle = "#64748b";
-          ctx.font = "700 13.5px Inter, system-ui, sans-serif";
-          ctx.fillText(String(idx + 1), tx + 14, ry + 22);
+          ctx.font = "700 18px Inter, system-ui, sans-serif";
+          ctx.fillText(String(idx + 1), tx + 16, ry + 28);
 
           // Region-Dealer
           const rd = [n.region, n.dealer].filter(Boolean).join("-");
           ctx.fillStyle = "#0f172a";
-          ctx.font = "800 14.5px Inter, system-ui, sans-serif";
-          ctx.fillText(rd || "—", tx + 46, ry + 22);
+          ctx.font = "800 18px Inter, system-ui, sans-serif";
+          ctx.fillText(rd || "—", tx + 58, ry + 28);
 
           // Khmer Commune (Outlets)
           const cKh = n.communeKh || n.commune || "—";
           const cLbl = `${cKh} (${n.count})`;
           ctx.fillStyle = "#1e293b";
-          ctx.font = "700 14.5px 'Kantumruy Pro', 'Noto Sans Khmer', Inter, system-ui, sans-serif";
-          ctx.fillText(cLbl.length > 26 ? cLbl.slice(0, 25) + "…" : cLbl, tx + 196, ry + 22);
+          ctx.font = "700 18px 'Kantumruy Pro', 'Noto Sans Khmer', Inter, system-ui, sans-serif";
+          ctx.fillText(cLbl.length > 28 ? cLbl.slice(0, 27) + "…" : cLbl, tx + 240, ry + 28);
 
           // Movement Pill
           const pl = (n.prodLines && n.prodLines[0]) || null;
           const mvTxt = pl ? `${pl.own} : ${pl.compScore}` : `${n.finalOwn} : ${n.finalComp}`;
-          const pillW = 70, pillH = 24;
-          const px = tx + tw - pillW - 14;
+          const pillW = 92, pillH = 30;
+          const px = tx + tw - pillW - 16;
           const py = ry + (rowH - pillH) / 2;
           ctx.fillStyle = isEm ? "#fef2f2" : "#fffbeb";
           ctx.strokeStyle = isEm ? "#f87171" : "#fbbf24";
-          ctx.lineWidth = 1.3;
+          ctx.lineWidth = 1.5;
           ctx.beginPath();
-          ctx.roundRect(px, py, pillW, pillH, 12);
+          ctx.roundRect(px, py, pillW, pillH, 14);
           ctx.fill(); ctx.stroke();
 
           ctx.textAlign = "center";
           ctx.fillStyle = isEm ? "#dc2626" : "#d97706";
-          ctx.font = "900 14px Inter, system-ui, sans-serif";
-          ctx.fillText(mvTxt, px + pillW / 2, py + 16.5);
+          ctx.font = "900 18px Inter, system-ui, sans-serif";
+          ctx.fillText(mvTxt, px + pillW / 2, py + 21.5);
         });
       }
 
@@ -3160,7 +3167,7 @@ def build() -> None:
     # Show sleek compact callout notes with short arrows near each Emergency (<5) & Critical (5-7) commune boundary!
     html = html.replace(
         'const showCallouts = document.getElementById("dash-opt-callouts")?.checked ?? true;',
-        'const showCallouts = true;',
+        'const showCallouts = (W < 2000);',
     )
     html = html.replace(
         'const showPoints = document.getElementById("dash-opt-points")?.checked ?? true;',
@@ -4162,6 +4169,88 @@ def build() -> None:
               }
             }""",
         "            // Strictly placed with zero overlap against all placedBoxes and top-left summary table",
+    )
+    # Enlarge callout note text on Generate Report Export PNG map (22px product rows, 26px title, 20px meta)
+    html = html.replace(
+        """        const cardW = Math.min(W * 0.34, 385 * sf);
+        const cardX = W - cardW - 18 * sf;
+        const slotGap = 10 * sf;
+        const availH = H - 24 * sf;
+        const cardH = Math.min(126 * sf, (availH - slotGap * (items.length - 1)) / items.length);""",
+        """        const _repPng = !!useSatellite;
+        const cardW = _repPng ? Math.min(W * 0.44, 740) : Math.min(W * 0.34, 385 * sf);
+        const cardX = W - cardW - (_repPng ? 22 : 18 * sf);
+        const slotGap = _repPng ? 18 : 10 * sf;
+        const availH = H - 24 * sf;
+        const cardH = _repPng ? Math.min(265, (availH - slotGap * (items.length - 1)) / items.length) : Math.min(126 * sf, (availH - slotGap * (items.length - 1)) / items.length);""",
+    )
+    html = html.replace(
+        """          ctx.textAlign = "left";
+          ctx.fillStyle = "#ffffff";
+          ctx.font = `800 ${Math.round(12 * sf)}px 'Kantumruy Pro', 'Noto Sans Khmer', Inter, system-ui, sans-serif`;
+          const titleTxt = commKh.length > 26 ? commKh.slice(0, 25) + "…" : commKh;
+          ctx.fillText(titleTxt, cardX + 12 * sf, cardY + 21 * sf);
+
+          const badgeTxt = isEm ? "EMERGENCY" : "CRITICAL";
+          ctx.font = `800 ${Math.round(8.5 * sf)}px Inter, system-ui, sans-serif`;
+          const bw = ctx.measureText(badgeTxt).width + 12 * sf;
+          ctx.fillStyle = isEm ? "rgba(220,38,38,0.25)" : "rgba(245,158,11,0.25)";
+          ctx.beginPath(); ctx.roundRect(cardX + cardW - bw - 10 * sf, cardY + 9 * sf, bw, 16 * sf, 8 * sf); ctx.fill();
+          ctx.fillStyle = isEm ? "#fca5a5" : "#fde68a";
+          ctx.textAlign = "center";
+          ctx.fillText(badgeTxt, cardX + cardW - bw / 2 - 10 * sf, cardY + 20 * sf);
+
+          ctx.textAlign = "left";
+          ctx.fillStyle = "#cbd5e1";
+          ctx.font = `600 ${Math.round(9.5 * sf)}px 'Kantumruy Pro', 'Noto Sans Khmer', Inter, system-ui, sans-serif`;
+          const rdTxt = [s.region, s.dealer || (rc.comm && rc.comm.dealer)].filter(Boolean).join("-");
+          const metaTxt = `${rdTxt ? rdTxt + " • " : ""}${provKh} • ${s.district} • ${s.count} ${s.count === 1 ? "Outlet" : "Outlets"}`;
+          ctx.fillText(metaTxt.length > 58 ? metaTxt.slice(0, 57) + "…" : metaTxt, cardX + 12 * sf, cardY + 38 * sf);""",
+        """          ctx.textAlign = "left";
+          ctx.fillStyle = "#ffffff";
+          ctx.font = `800 ${_repPng ? 26 : Math.round(12 * sf)}px 'Kantumruy Pro', 'Noto Sans Khmer', Inter, system-ui, sans-serif`;
+          const titleTxt = commKh.length > 26 ? commKh.slice(0, 25) + "…" : commKh;
+          ctx.fillText(titleTxt, cardX + (_repPng ? 20 : 12 * sf), cardY + (_repPng ? 38 : 21 * sf));
+
+          const badgeTxt = isEm ? "EMERGENCY" : "CRITICAL";
+          ctx.font = `800 ${_repPng ? 17 : Math.round(8.5 * sf)}px Inter, system-ui, sans-serif`;
+          const bw = ctx.measureText(badgeTxt).width + (_repPng ? 24 : 12 * sf);
+          ctx.fillStyle = isEm ? "rgba(220,38,38,0.25)" : "rgba(245,158,11,0.25)";
+          ctx.beginPath(); ctx.roundRect(cardX + cardW - bw - (_repPng ? 18 : 10 * sf), cardY + (_repPng ? 14 : 9 * sf), bw, _repPng ? 28 : 16 * sf, _repPng ? 14 : 8 * sf); ctx.fill();
+          ctx.fillStyle = isEm ? "#fca5a5" : "#fde68a";
+          ctx.textAlign = "center";
+          ctx.fillText(badgeTxt, cardX + cardW - bw / 2 - (_repPng ? 18 : 10 * sf), cardY + (_repPng ? 34 : 20 * sf));
+
+          ctx.textAlign = "left";
+          ctx.fillStyle = "#cbd5e1";
+          ctx.font = `600 ${_repPng ? 20 : Math.round(9.5 * sf)}px 'Kantumruy Pro', 'Noto Sans Khmer', Inter, system-ui, sans-serif`;
+          const rdTxt = [s.region, s.dealer || (rc.comm && rc.comm.dealer)].filter(Boolean).join("-");
+          const metaTxt = `${rdTxt ? rdTxt + " • " : ""}${provKh} • ${s.district} • ${s.count} ${s.count === 1 ? "Outlet" : "Outlets"}`;
+          ctx.fillText(metaTxt.length > 58 ? metaTxt.slice(0, 57) + "…" : metaTxt, cardX + (_repPng ? 20 : 12 * sf), cardY + (_repPng ? 72 : 38 * sf));""",
+    )
+    html = html.replace(
+        """          prods.forEach((pl, pi) => {
+            const py = cardY + 56 * sf + pi * (18 * sf);
+            if (py > cardY + cardH - 6 * sf) return;
+            ctx.fillStyle = "#f8fafc";
+            ctx.font = `700 ${Math.round(10 * sf)}px Inter, system-ui, sans-serif`;
+            ctx.textAlign = "left";
+            ctx.fillText(`${pl.cmfb} vs ${pl.comp}`, cardX + 12 * sf, py);
+            ctx.textAlign = "right";
+            ctx.fillStyle = pl.own < pl.compScore ? "#fca5a5" : "#6ee7b7";
+            ctx.fillText(`${pl.own} : ${pl.compScore}`, cardX + cardW - 12 * sf, py);
+          });""",
+        """          prods.forEach((pl, pi) => {
+            const py = _repPng ? (cardY + 114 + pi * 36) : (cardY + 56 * sf + pi * (18 * sf));
+            if (py > cardY + cardH - (_repPng ? 12 : 6 * sf)) return;
+            ctx.fillStyle = "#f8fafc";
+            ctx.font = `700 ${_repPng ? 22 : Math.round(10 * sf)}px Inter, system-ui, sans-serif`;
+            ctx.textAlign = "left";
+            ctx.fillText(`${pl.cmfb} vs ${pl.comp}`, cardX + (_repPng ? 20 : 12 * sf), py);
+            ctx.textAlign = "right";
+            ctx.fillStyle = pl.own < pl.compScore ? "#fca5a5" : "#6ee7b7";
+            ctx.fillText(`${pl.own} : ${pl.compScore}`, cardX + cardW - (_repPng ? 20 : 12 * sf), py);
+          });""",
     )
     html = html.replace("LOSE • ", "")
     html = re.sub(r'<div class="font-mono text-\[9px\] text-slate-400">GPS: [^<]+</div>', "", html)
