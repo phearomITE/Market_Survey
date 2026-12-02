@@ -4238,6 +4238,7 @@ def build() -> None:
             ctx.fillText(`${pl.cmfb} vs ${pl.comp}`, cardX + 12 * sf, py);
             ctx.textAlign = "right";
             ctx.fillStyle = pl.own < pl.compScore ? "#fca5a5" : "#6ee7b7";
+            ctx.font = `900 ${Math.round(11 * sf)}px Inter, system-ui, sans-serif`;
             ctx.fillText(`${pl.own} : ${pl.compScore}`, cardX + cardW - 12 * sf, py);
           });""",
         """          prods.forEach((pl, pi) => {
@@ -4249,6 +4250,7 @@ def build() -> None:
             ctx.fillText(`${pl.cmfb} vs ${pl.comp}`, cardX + (_repPng ? 20 : 12 * sf), py);
             ctx.textAlign = "right";
             ctx.fillStyle = pl.own < pl.compScore ? "#fca5a5" : "#6ee7b7";
+            ctx.font = `900 ${_repPng ? 24 : Math.round(11 * sf)}px Inter, system-ui, sans-serif`;
             ctx.fillText(`${pl.own} : ${pl.compScore}`, cardX + cardW - (_repPng ? 20 : 12 * sf), py);
           });""",
     )
