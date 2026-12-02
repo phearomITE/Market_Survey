@@ -405,7 +405,11 @@ export default {
         const raw = await env.ASSETS_KV.get("weekly_dont_rules.json");
         return new Response(raw || JSON.stringify({ byDate: {}, latest: null }), {
           status: 200,
-          headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", ...CORS_HEADERS },
+          headers: {
+            "Content-Type": "application/json; charset=utf-8",
+            "Cache-Control": "no-store",
+            "Access-Control-Allow-Origin": "*",
+          },
         });
       }
 
