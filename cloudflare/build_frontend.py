@@ -526,19 +526,19 @@ def build() -> None:
     )
     html = html.replace(
         "const W = 2400, H = 2420;",
-        "const _maxNotes = Math.max((data.dontRules || []).length, (data.issues || []).length, (data.suggestions || []).length, 4);\n      const _dynBh = Math.max(480, 96 + _maxNotes * 38);\n      const H = Math.max(2480, 1954 + _dynBh + 28);\n      const W = Math.round((H * 16) / 9);",
+        "const _maxNotes = Math.max((data.dontRules || []).length, (data.issues || []).length, (data.suggestions || []).length, 4);\n      const _maxTblRows = Math.max((data.leftRows || []).length, (data.rightRows || []).length, 28);\n      const _tblEndY = 498 + 54 + 46 + _maxTblRows * 40;\n      const _dynBh = Math.max(500, 108 + _maxNotes * 40);\n      const H = Math.max(2520, _tblEndY + 20 + _dynBh + 24);\n      const W = Math.round((H * 16) / 9);\n      const leftEnd = Math.round(W * 0.618);\n      const leftTotalW = leftEnd - 24;\n      const colGap = 28;\n      const halfW = Math.floor((leftTotalW - colGap) / 2);\n      const rightColX = 24 + halfW + colGap;",
     )
     html = html.replace(
         "ctx.fillRect(0, 0, W, 118);",
-        "ctx.fillRect(0, 0, W, 134);",
+        "ctx.fillRect(0, 0, W, 148);",
     )
     html = html.replace(
         "ctx.font = `bold 34px ${fontFamily}`;",
-        "ctx.font = `bold 38px ${fontFamily}`;",
+        "ctx.font = `bold 50px ${fontFamily}`;",
     )
     html = html.replace(
         "ctx.font = `600 24px ${fontFamily}`;",
-        "ctx.font = `600 28px ${fontFamily}`;",
+        "ctx.font = `600 34px ${fontFamily}`;",
     )
     html = html.replace(
         """      roundRectPath(ctx, 18, 12, 230, 94, 14);
@@ -551,27 +551,27 @@ def build() -> None:
         const lw = lh * aspect;
         ctx.drawImage(logoImg, 18 + (230 - lw) / 2, 21, lw, lh);
       }""",
-        """      roundRectPath(ctx, 16, 8, 286, 114, 14);
+        """      roundRectPath(ctx, 16, 10, 300, 128, 14);
       ctx.fill();
 
       const logoImg = document.getElementById("cmfb-logo-img");
       if (logoImg && logoImg.complete && logoImg.naturalWidth > 0) {
         const aspect = logoImg.naturalWidth / logoImg.naturalHeight;
-        const maxH = 104;
-        const maxW = 264;
+        const maxH = 116;
+        const maxW = 278;
         let lh = maxH;
         let lw = lh * aspect;
         if (lw > maxW) { lw = maxW; lh = lw / aspect; }
-        ctx.drawImage(logoImg, 16 + (286 - lw) / 2, 8 + (114 - lh) / 2, lw, lh);
+        ctx.drawImage(logoImg, 16 + (300 - lw) / 2, 10 + (128 - lh) / 2, lw, lh);
       }""",
     )
     html = html.replace(
         "ctx.fillText(`Market Improvement Report: ${data.regionDealer}  |  Location of Visit: ${data.location}`, 275, 52);",
-        "ctx.fillText(`Market Improvement Report: ${data.regionDealer}  |  Location of Visit: ${data.location}`, 322, 56);",
+        "ctx.fillText(`Market Improvement Report: ${data.regionDealer}  |  Location of Visit: ${data.location}`, 336, 62);",
     )
     html = html.replace(
         "ctx.fillText(`Report date: ${fmtReportDateNice(data.reportDate)}    Report type: ${data.reportType}    Group: ${data.groupNo}    Members: ${data.memberNo}`, 275, 92);",
-        "ctx.fillText(`Report date: ${fmtReportDateNice(data.reportDate)}    Report type: ${data.reportType}    Group: ${data.groupNo}    Members: ${data.memberNo}`, 322, 100);",
+        "ctx.fillText(`Report date: ${fmtReportDateNice(data.reportDate)}    Report type: ${data.reportType}    Group: ${data.groupNo}    Members: ${data.memberNo}`, 336, 114);",
     )
     # Full-width desktop Admin Dashboard (Generate Report, Map Dashboard, Summary Status) — zero wasted side margins!
     html = html.replace(
@@ -579,14 +579,46 @@ def build() -> None:
         '        el.classList.remove("max-w-3xl", "max-w-6xl", "max-w-7xl", "max-w-none");\n        el.classList.add((tab === "map" || isWide) ? "max-w-none" : "max-w-3xl");',
     )
 
-    # Widen left report tables & bottom notes to ~62% of 16:9 PNG so right-hand Satellite Map occupies exact ~37% right panel!
-    html = html.replace(
-        "      const _maxNotes = Math.max((data.dontRules || []).length, (data.issues || []).length, (data.suggestions || []).length, 4);\n      const _dynBh = Math.max(480, 96 + _maxNotes * 38);\n      const H = Math.max(2480, 1954 + _dynBh + 28);\n      const W = Math.round((H * 16) / 9);",
-        "      const _maxNotes = Math.max((data.dontRules || []).length, (data.issues || []).length, (data.suggestions || []).length, 4);\n      const _dynBh = Math.max(480, 96 + _maxNotes * 38);\n      const H = Math.max(2480, 1954 + _dynBh + 28);\n      const W = Math.round((H * 16) / 9);\n      const leftEnd = Math.round(W * 0.618);\n      const leftTotalW = leftEnd - 24;\n      const colGap = 28;\n      const halfW = Math.floor((leftTotalW - colGap) / 2);\n      const rightColX = 24 + halfW + colGap;",
-    )
+    # Enlarge Card 1 (Outlet Visit) & Card 2 (CMFB vs Competitor with full 'Outlet* Competitor Win') for crisp PowerPoint readability
     html = html.replace(
         "roundRectPath(ctx, 24, 138, 1160, 290, 20);",
-        "roundRectPath(ctx, 24, 142, halfW, 290, 20);",
+        "roundRectPath(ctx, 24, 160, halfW, 324, 20);",
+    )
+    html = html.replace(
+        '      ctx.fillStyle = "#0d6832";\n      ctx.font = `bold 28px ${fontFamily}`;\n      ctx.fillText("Outlet Visit By Outlet Type", 50, 182);',
+        '      ctx.fillStyle = "#0d6832";\n      ctx.font = `bold 34px ${fontFamily}`;\n      ctx.fillText("Outlet Visit By Outlet Type", 50, 208);',
+    )
+    html = html.replace(
+        "const cx = 195, cy = 298, outerR = 92, innerR = 52;",
+        "const cx = 205, cy = 342, outerR = 102, innerR = 58;",
+    )
+    html = html.replace(
+        "ctx.font = `bold 44px ${fontFamily}`;",
+        "ctx.font = `bold 54px ${fontFamily}`;",
+    )
+    html = html.replace(
+        """      // Legend
+      data.outletBuckets.forEach((b, i) => {
+        const ly = 232 + i * 44;
+        const pct = tot > 0 ? Math.round((b.count / tot) * 100) : 0;
+        ctx.fillStyle = b.color;
+        roundRectPath(ctx, 355, ly - 20, 24, 24, 5);
+        ctx.fill();
+        ctx.fillStyle = "#0f172a";
+        ctx.font = `bold 24px ${fontFamily}`;
+        ctx.fillText(`${b.label}: ${b.count} (${pct}%)`, 394, ly);
+      });""",
+        """      // Legend
+      data.outletBuckets.forEach((b, i) => {
+        const ly = 266 + i * 52;
+        const pct = tot > 0 ? Math.round((b.count / tot) * 100) : 0;
+        ctx.fillStyle = b.color;
+        roundRectPath(ctx, 368, ly - 24, 28, 28, 6);
+        ctx.fill();
+        ctx.fillStyle = "#0f172a";
+        ctx.font = `bold 30px ${fontFamily}`;
+        ctx.fillText(`${b.label}: ${b.count} (${pct}%)`, 412, ly);
+      });""",
     )
     html = html.replace(
         """      // Card 2: CMFB vs Competitor Product Movement
@@ -644,42 +676,42 @@ def build() -> None:
         """      // Card 2: CMFB vs Competitor Product Movement
       ctx.fillStyle = "#f4fbf7";
       ctx.strokeStyle = "#b7dfc8";
-      roundRectPath(ctx, rightColX, 142, halfW, 290, 20);
+      roundRectPath(ctx, rightColX, 160, halfW, 324, 20);
       ctx.fill();
       ctx.stroke();
 
       ctx.fillStyle = "#0d6832";
-      ctx.font = `bold 28px ${fontFamily}`;
+      ctx.font = `bold 34px ${fontFamily}`;
       ctx.textAlign = "center";
-      ctx.fillText("CMFB vs Competitor Product Movement", rightColX + halfW / 2, 184);
+      ctx.fillText("CMFB vs Competitor Product Movement", rightColX + halfW / 2, 208);
 
-      const cmpPad = 26, cmpTW = halfW - cmpPad * 2;
+      const cmpPad = 24, cmpTW = halfW - cmpPad * 2;
       const cmpX = rightColX + cmpPad;
-      const cmpMoveX = cmpX + Math.round(cmpTW * 0.42);
-      const cmpCompX = cmpX + Math.round(cmpTW * 0.67);
-      const cmpWinX = cmpX + Math.round(cmpTW * 0.90);
+      const cmpMoveX = cmpX + Math.round(cmpTW * 0.39);
+      const cmpCompX = cmpX + Math.round(cmpTW * 0.60);
+      const cmpWinX = cmpX + Math.round(cmpTW * 0.85);
 
       // Table Header
       ctx.fillStyle = "#0d6832";
-      roundRectPath(ctx, cmpX, 200, cmpTW, 44, 8);
+      roundRectPath(ctx, cmpX, 224, cmpTW, 48, 8);
       ctx.fill();
       ctx.fillStyle = "#ffffff";
-      ctx.font = `bold 22px ${fontFamily}`;
+      ctx.font = `bold 26px ${fontFamily}`;
       ctx.textAlign = "left";
-      ctx.fillText("CMFB", cmpX + 20, 229);
+      ctx.fillText("CMFB", cmpX + 18, 257);
       ctx.textAlign = "center";
-      ctx.fillText("Movement", cmpMoveX, 229);
-      ctx.fillText("Competitor", cmpCompX, 229);
-      ctx.fillText("Outlet* Win", cmpWinX, 229);
+      ctx.fillText("Movement", cmpMoveX, 257);
+      ctx.fillText("Competitor", cmpCompX, 257);
+      ctx.fillText("Outlet* Competitor Win", cmpWinX, 257);
 
       data.comparisons.forEach((c, i) => {
-        const ry = 246 + i * 44;
+        const ry = 274 + i * 50;
         ctx.fillStyle = i % 2 === 0 ? "#ffffff" : "#f8fafc";
-        ctx.fillRect(cmpX, ry, cmpTW, 42);
+        ctx.fillRect(cmpX, ry, cmpTW, 48);
         ctx.fillStyle = "#0f172a";
-        ctx.font = `700 22px ${fontFamily}`;
+        ctx.font = `700 27px ${fontFamily}`;
         ctx.textAlign = "left";
-        ctx.fillText(c.own, cmpX + 20, ry + 28);
+        ctx.fillText(c.own, cmpX + 18, ry + 34);
 
         const om = c.ownMove === null ? "—" : String(c.ownMove);
         const cm = c.compMove === null ? "—" : String(c.compMove);
@@ -689,15 +721,15 @@ def build() -> None:
           else if (c.ownMove < c.compMove) { oc = "#e53935"; cc = "#0b8043"; }
         }
         ctx.textAlign = "center";
-        ctx.font = `bold 23px ${fontFamily}`;
-        ctx.fillStyle = oc; ctx.fillText(om, cmpMoveX - 42, ry + 28);
-        ctx.fillStyle = "#64748b"; ctx.fillText(":", cmpMoveX, ry + 28);
-        ctx.fillStyle = cc; ctx.fillText(cm, cmpMoveX + 42, ry + 28);
+        ctx.font = `bold 28px ${fontFamily}`;
+        ctx.fillStyle = oc; ctx.fillText(om, cmpMoveX - 46, ry + 34);
+        ctx.fillStyle = "#64748b"; ctx.fillText(":", cmpMoveX, ry + 34);
+        ctx.fillStyle = cc; ctx.fillText(cm, cmpMoveX + 46, ry + 34);
 
         ctx.fillStyle = "#1e293b";
-        ctx.font = `600 22px ${fontFamily}`;
-        ctx.fillText(c.comp, cmpCompX, ry + 28);
-        ctx.fillText(String(c.win), cmpWinX, ry + 28);
+        ctx.font = `700 27px ${fontFamily}`;
+        ctx.fillText(c.comp, cmpCompX, ry + 34);
+        ctx.fillText(String(c.win), cmpWinX, ry + 34);
       });""",
     )
     html = html.replace(
@@ -745,37 +777,41 @@ def build() -> None:
             ctx.fillText(String(row.ncp), startX + 1107, curY + 20);""",
         """            // Availability bar
             const pctInt = Math.round((row.pct || 0) * 100);
-            const avBarX = startX + cols[8] + 10, avBarW = Math.max(80, (cols[9] - cols[8]) - 20);
+            const avBarX = startX + cols[8] + 8, avBarW = Math.max(88, (cols[9] - cols[8]) - 16);
             ctx.fillStyle = "#f1f5f9";
-            ctx.fillRect(avBarX, curY + 6, avBarW, 24);
+            ctx.fillRect(avBarX, curY + 6, avBarW, 28);
             if (pctInt > 0) {
               ctx.fillStyle = "#5CB874";
-              ctx.fillRect(avBarX, curY + 6, (pctInt / 100) * avBarW, 24);
+              ctx.fillRect(avBarX, curY + 6, (pctInt / 100) * avBarW, 28);
             }
             ctx.fillStyle = "#0f172a";
-            ctx.font = `bold 18px ${fontFamily}`;
-            ctx.fillText(`${pctInt}%`, avBarX + avBarW / 2, curY + 24);
+            ctx.font = `bold 24px ${fontFamily}`;
+            ctx.fillText(`${pctInt}%`, avBarX + avBarW / 2, curY + 28);
 
             // Move /10 bar
-            const mvBarX = startX + cols[9] + 10, mvBarW = Math.max(76, (cols[10] - cols[9]) - 20);
+            const mvBarX = startX + cols[9] + 8, mvBarW = Math.max(80, (cols[10] - cols[9]) - 16);
             if (row.move !== null && row.move !== undefined) {
               ctx.fillStyle = "#f1f5f9";
-              ctx.fillRect(mvBarX, curY + 6, mvBarW, 24);
+              ctx.fillRect(mvBarX, curY + 6, mvBarW, 28);
               ctx.fillStyle = "#F2B735";
-              ctx.fillRect(mvBarX, curY + 6, (row.move / 10) * mvBarW, 24);
+              ctx.fillRect(mvBarX, curY + 6, (row.move / 10) * mvBarW, 28);
               ctx.fillStyle = "#0f172a";
-              ctx.fillText(String(row.move), mvBarX + mvBarW / 2, curY + 24);
+              ctx.fillText(String(row.move), mvBarX + mvBarW / 2, curY + 28);
             } else {
               ctx.fillStyle = "#94a3b8";
-              ctx.fillText("—", mvBarX + mvBarW / 2, curY + 24);
+              ctx.fillText("—", mvBarX + mvBarW / 2, curY + 28);
             }
 
             ctx.fillStyle = "#475569";
-            ctx.fillText(String(row.ncp), startX + (cols[10] + tw) / 2, curY + 26);""",
+            ctx.fillText(String(row.ncp), startX + (cols[10] + tw) / 2, curY + 28);""",
+    )
+    html = html.replace(
+        "drawTableBlock(data.leftRows, 24, 446);",
+        "drawTableBlock(data.leftRows, 24, 498);",
     )
     html = html.replace(
         "drawTableBlock(data.rightRows, 1216, 446);",
-        "drawTableBlock(data.rightRows, rightColX, 446);",
+        "drawTableBlock(data.rightRows, rightColX, 498);",
     )
     html = html.replace(
         """      drawBottomBox(24, 760, data.dontTitle, data.dontRules);
@@ -788,34 +824,39 @@ def build() -> None:
       drawBottomBox(24 + (_bW + _bGap) * 2, leftTotalW - (_bW + _bGap) * 2, "បញ្ហាត្រូវដោះស្រាយ", data.suggestions);""",
     )
 
-    # Bigger, crisp fonts in Summary Performance By Product tables (28px title, 20px rows, 38px rowH) & bottom Khmer notes (28px title, 24px lines)
-    html = html.replace("roundRectPath(ctx, startX, startY, tw, 36, 8);", "roundRectPath(ctx, startX, startY, tw, 46, 8);")
-    html = html.replace("ctx.font = `bold 20px ${fontFamily}`;", "ctx.font = `bold 28px ${fontFamily}`;")
-    html = html.replace('ctx.fillText("Summary Performance By Product", startX + 14, startY + 25);', 'ctx.fillText("Summary Performance By Product", startX + 14, startY + 32);')
-    html = html.replace("const hy = startY + 38;\n        ctx.fillStyle = \"#e2e8f0\";\n        ctx.fillRect(startX, hy, tw, 32);", "const hy = startY + 48;\n        ctx.fillStyle = \"#e2e8f0\";\n        ctx.fillRect(startX, hy, tw, 38);")
-    html = html.replace("ctx.font = `bold 16px ${fontFamily}`;", "ctx.font = `bold 20px ${fontFamily}`;")
-    html = html.replace("ctx.font = `600 16px ${fontFamily}`;", "ctx.font = `700 20px ${fontFamily}`;")
-    html = html.replace("ctx.font = `600 15px ${fontFamily}`;", "ctx.font = `700 20px ${fontFamily}`;")
-    html = html.replace("let curY = hy + 34;\n        const rowH = 29;", "let curY = hy + 40;\n        const rowH = 38;")
-    html = html.replace("curY + 20);", "curY + 26);")
-    html = html.replace("curY + 19);", "curY + 26);")
-    html = html.replace("ctx.font = `500 17px ${fontFamily}`;", "ctx.font = `600 24px ${fontFamily}`;")
-    html = html.replace("ctx.font = `bold 21px ${fontFamily}`;", "ctx.font = `bold 28px ${fontFamily}`;")
-    html = html.replace("roundRectPath(ctx, x, by, w, 40, 14);", "roundRectPath(ctx, x, by, w, 48, 14);")
-    html = html.replace("ctx.fillText(title, x + 16, by + 27);", "ctx.fillText(title, x + 16, by + 33);")
+    # Extra-large PowerPoint-ready fonts in Summary Performance By Product tables (34px title, 25-26px rows, 40px rowH) & bottom Khmer notes (34px title, 29px lines)
+    html = html.replace("roundRectPath(ctx, startX, startY, tw, 36, 8);", "roundRectPath(ctx, startX, startY, tw, 52, 8);")
+    html = html.replace("ctx.font = `bold 20px ${fontFamily}`;", "ctx.font = `bold 34px ${fontFamily}`;")
+    html = html.replace('ctx.fillText("Summary Performance By Product", startX + 14, startY + 25);', 'ctx.fillText("Summary Performance By Product", startX + 14, startY + 37);')
+    html = html.replace("const hy = startY + 38;\n        ctx.fillStyle = \"#e2e8f0\";\n        ctx.fillRect(startX, hy, tw, 32);", "const hy = startY + 54;\n        ctx.fillStyle = \"#e2e8f0\";\n        ctx.fillRect(startX, hy, tw, 44);")
+    html = html.replace("hy + 22);", "hy + 30);")
+    html = html.replace("ctx.font = `bold 16px ${fontFamily}`;", "ctx.font = `bold 25px ${fontFamily}`;")
+    html = html.replace("ctx.font = `600 16px ${fontFamily}`;", "ctx.font = `700 25px ${fontFamily}`;")
+    html = html.replace("ctx.font = `600 15px ${fontFamily}`;", "ctx.font = `700 25px ${fontFamily}`;")
+    html = html.replace("let curY = hy + 34;\n        const rowH = 29;", "let curY = hy + 46;\n        const rowH = 40;")
+    html = html.replace("curY + 20);", "curY + 28);")
+    html = html.replace("curY + 19);", "curY + 28);")
+    html = html.replace("ctx.font = `500 17px ${fontFamily}`;", "ctx.font = `600 29px ${fontFamily}`;")
+    html = html.replace("ctx.font = `bold 21px ${fontFamily}`;", "ctx.font = `bold 34px ${fontFamily}`;")
+    html = html.replace("roundRectPath(ctx, x, by, w, 40, 14);", "roundRectPath(ctx, x, by, w, 54, 14);")
+    html = html.replace("ctx.fillText(title, x + 16, by + 27);", "ctx.fillText(title, x + 16, by + 38);")
     html = html.replace(
         """        lines.slice(0, 7).forEach((ln, idx) => {
           const text = ln.length > 74 ? ln.slice(0, 71) + "..." : ln;
           ctx.fillText(text, x + 16, by + 68 + idx * 28);
         });""",
         """        lines.forEach((ln, idx) => {
-          const text = ln.length > 72 ? ln.slice(0, 69) + "..." : ln;
-          ctx.fillText(text, x + 16, by + 80 + idx * 38);
+          const text = ln.length > 62 ? ln.slice(0, 59) + "..." : ln;
+          ctx.fillText(text, x + 16, by + 88 + idx * 40);
         });""",
     )
     html = html.replace(
         "const mapBoxX = 24, mapBoxY = 1558, mapBoxW = 2352, mapBoxH = 540, mapHdrH = 44;",
-        "const mapBoxX = leftEnd + 24, mapBoxY = 142, mapBoxW = W - (leftEnd + 24) - 24, mapBoxH = H - 170, mapHdrH = 48;",
+        "const mapBoxX = leftEnd + 24, mapBoxY = 160, mapBoxW = W - (leftEnd + 24) - 24, mapBoxH = H - 184, mapHdrH = 54;",
+    )
+    html = html.replace(
+        "ctx.fillText(`Territory Win / Lose Choropleth Map — Auto-Fit: ${mapDCode}`, mapBoxX + 18, mapBoxY + 29);",
+        "ctx.fillText(`Territory Win / Lose Products Commune Map — Dealer: ${mapDCode}`, mapBoxX + 18, mapBoxY + 37);",
     )
     html = html.replace(
         """      if (typeof renderCompactReportMap === "function") {
@@ -898,7 +939,7 @@ def build() -> None:
     )
     html = html.replace(
         "const by = 2116, bh = 278;",
-        "const by = 1954, bh = H - 1954 - 28;",
+        "const by = _tblEndY + 20, bh = H - (_tblEndY + 20) - 24;",
     )
     html = html.replace('width="1150" height="350" class="w-full block" style="height: 315px;"', 'width="1260" height="430" class="w-full block" style="height: 390px;"')
 
