@@ -3803,6 +3803,7 @@ def build() -> None:
         });""",
         """        const _activeDSet = new Set(activeDealers.map(d => d.code));
         const _dSevSet = (typeof _getDashSevSet === "function") ? _getDashSevSet() : new Set(["EMERGENCY", "CRITICAL"]);
+        const _isDetailView = (dashMapState.dealers.size > 0 || dashMapState.provinces.size > 0 || z >= 8.6);
         const _sevMatch = (st) => {
           if (!st) return false;
           if (_dashTopN !== "ALL" && !(st.status === "lose" && (st.severity === "EMERGENCY" || st.severity === "CRITICAL"))) return false;
@@ -3810,6 +3811,17 @@ def build() -> None:
           if (_dSevSet.size > 0 && _dSevSet.size < 3 && !_dSevSet.has(st.severity)) return false;
           return true;
         };
+        // Subtle Cambodia/Dealer outline context when zoomed out
+        if (!_isDetailView) {
+          activeDealers.forEach(d => {
+            traceRings(d.rings);
+            ctx.fillStyle = isSat ? "rgba(255,255,255,0.06)" : "rgba(255,255,255,0.45)";
+            ctx.fill();
+            ctx.strokeStyle = isSat ? "rgba(255,255,255,0.32)" : "rgba(100,116,139,0.45)";
+            ctx.lineWidth = 0.85;
+            ctx.stroke();
+          });
+        }
         dealers.forEach(d => {
           const inFilter = _activeDSet.has(d.code);
           const comms = getDealerCommunes(d.code);
@@ -3817,7 +3829,10 @@ def build() -> None:
             const st = inFilter ? commStatsMap.get(c.key) : null;
             const isHov = dashMapState.hoveredCommuneKey === c.key;
             const _showColor = _sevMatch(st);
-            const _isLoseComm = _showColor && st && st.status === "lose" && (st.severity === "EMERGENCY" || st.severity === "CRITICAL");
+            if (!_showColor && !_isDetailView) return;
+            const _isEm = _showColor && st && st.severity === "EMERGENCY";
+            const _isCrit = _showColor && st && st.severity === "CRITICAL";
+            const _isNorm = _showColor && st && st.severity === "NORMAL";
             ctx.beginPath();
             c.ring.forEach((pt, idx) => {
               const [x, y] = proj(pt[0], pt[1]);
@@ -3826,20 +3841,25 @@ def build() -> None:
             ctx.closePath();
 
             if (_showColor) {
-              ctx.fillStyle = st.fillColor;
+              ctx.fillStyle = _isEm ? "rgba(220, 38, 38, 0.86)" : (_isCrit ? "rgba(245, 158, 11, 0.86)" : "rgba(0, 132, 69, 0.82)");
               ctx.fill();
               renderedCommunes.push({ comm: c, stats: st });
             } else {
-              // Simple clean white for all communes not in filter or not matching Severity
               ctx.fillStyle = isSat ? "rgba(255,255,255,0.12)" : "rgba(255, 255, 255, 0.78)";
               ctx.fill();
             }
 
-            ctx.strokeStyle = isHov ? "#facc15" : (_isLoseComm ? (st.severity === "EMERGENCY" ? "#991b1b" : "#b45309") : (inFilter ? (isSat ? "rgba(255,255,255,0.82)" : "rgba(15, 23, 42, 0.48)") : (isSat ? "rgba(255,255,255,0.28)" : "rgba(148, 163, 184, 0.42)")));
-            ctx.lineWidth = isHov ? 3.2 : (_isLoseComm ? 2.2 : (inFilter ? 0.95 : 0.6));
+            ctx.strokeStyle = isHov ? "#facc15" : (_isEm ? "#991b1b" : (_isCrit ? "#b45309" : (_isNorm ? "#065f46" : (inFilter ? (isSat ? "rgba(255,255,255,0.82)" : "rgba(15, 23, 42, 0.48)") : (isSat ? "rgba(255,255,255,0.28)" : "rgba(148, 163, 184, 0.42)")))));
+            ctx.lineWidth = isHov ? 3.2 : (_showColor ? 2.0 : (inFilter ? 0.95 : 0.6));
             ctx.stroke();
           });
         });""",
+    )
+    # ALWAYS render Commune boundaries filtered by Severity Filter (Emergency Red / Critical Amber / Normal Green) even at All Cambodia zoom!
+    html = html.replace(
+        "const showAllCommunePolys = (dashMapState.dealers.size > 0 || dashMapState.provinces.size > 0 || z >= 8.4);",
+        "const showAllCommunePolys = true;",
+    )
     )
     html = html.replace(
         """        const losingComms = renderedCommunes
