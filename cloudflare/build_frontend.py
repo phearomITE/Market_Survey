@@ -3860,7 +3860,6 @@ def build() -> None:
         "const showAllCommunePolys = (dashMapState.dealers.size > 0 || dashMapState.provinces.size > 0 || z >= 8.4);",
         "const showAllCommunePolys = true;",
     )
-    )
     html = html.replace(
         """        const losingComms = renderedCommunes
           .filter(rc => rc.stats.status === "lose" && (rc.stats.severity === "EMERGENCY" || rc.stats.severity === "CRITICAL"))
