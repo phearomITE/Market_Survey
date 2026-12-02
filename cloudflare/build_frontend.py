@@ -2713,35 +2713,23 @@ def build() -> None:
           }
         });
         if (Number.isFinite(minLon) && typeof lonToWorldX === "function" && typeof latToWorldY === "function") {
-          // Use 10th-90th percentile core bounds when >= 8 communes so 1-2 far outliers don't shrink the main cluster tiny!
-          const lons = [], lats = [];
-          targetList.forEach(s => {
-            const comms = typeof getDealerCommunes === "function" ? getDealerCommunes(s.dealer) : [];
-            const match = comms.find(c => c.key === s.key || c.commune === s.commune);
-            if (match && match.label) { lons.push(match.label[0]); lats.push(match.label[1]); }
-            else if (Number.isFinite(s.lon) && Number.isFinite(s.lat)) { lons.push(s.lon); lats.push(s.lat); }
-          });
-          let fitMinLon = minLon, fitMaxLon = maxLon, fitMinLat = minLat, fitMaxLat = maxLat;
-          if (lons.length >= 8) {
-            lons.sort((a, b) => a - b); lats.sort((a, b) => a - b);
-            const lo = Math.floor(lons.length * 0.08), hi = Math.min(lons.length - 1, Math.ceil(lons.length * 0.92));
-            fitMinLon = lons[lo] - 0.14; fitMaxLon = lons[hi] + 0.14;
-            fitMinLat = lats[lo] - 0.12; fitMaxLat = lats[hi] + 0.12;
-          }
+          // Fit 100% of ALL highlighted communes cleanly inside the open map area to the right of the 760px table (ZERO clipping!)
+          const fitMinLon = minLon - 0.08, fitMaxLon = maxLon + 0.08;
+          const fitMinLat = minLat - 0.08, fitMaxLat = maxLat + 0.08;
           const cLon = (fitMinLon + fitMaxLon) / 2;
           const cLat = (fitMinLat + fitMaxLat) / 2;
-          const availW = mapW - 840; // Open map width to the right of the 760px summary table
-          const availH = mapH - 60;
+          const tblOffset = riskNotes.length > 0 ? 820 : 48;
+          const availW = mapW - tblOffset - 48;
+          const availH = mapH - 72;
           const wxSpan = Math.max(0.00018, Math.abs(lonToWorldX(fitMaxLon, 0) - lonToWorldX(fitMinLon, 0)));
           const wySpan = Math.max(0.00018, Math.abs(latToWorldY(fitMinLat, 0) - latToWorldY(fitMaxLat, 0)));
           const zX = Math.log2((availW * 0.94) / wxSpan);
           const zY = Math.log2((availH * 0.94) / wySpan);
-          const minZ = riskNotes.length <= 3 ? 11.8 : 9.85;
-          const autoZ = Math.max(minZ, Math.min(14.2, Math.min(zX, zY) + 0.35));
+          const autoZ = Math.max(7.8, Math.min(13.8, Math.min(zX, zY)));
           dashMapState.zoomLevel = Math.max(autoZ, prevCam.zoomLevel > 9.8 ? prevCam.zoomLevel : 0);
-          // Shift map center slightly west so the highlighted communes sit centered in the open area right of the 760px table
+          // Shift map center west by half the table width so ALL communes sit centered in the open area right of the table
           const lonPerPx = 360 / (256 * Math.pow(2, dashMapState.zoomLevel));
-          dashMapState.centerLon = cLon - (riskNotes.length > 0 ? 380 * lonPerPx : 0);
+          dashMapState.centerLon = cLon - (riskNotes.length > 0 ? (tblOffset / 2) * lonPerPx : 0);
           dashMapState.centerLat = cLat;
 
           // Preload slippy map tiles for the exact zoomed-in PNG viewport so basemap is crisp!
