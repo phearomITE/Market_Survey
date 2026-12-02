@@ -1836,12 +1836,14 @@ def build() -> None:
 
     # Enforce Saturday 15:00 PM (Cambodia UTC+7) auto-clear cutoff on Submission History
     SAT_CUTOFF_JS = """    function getLastSaturday1500UtcMs(nowMs = Date.now()) {
+      // Weekly cycle: auto-clears every Friday at 09:00 AM ICT (UTC+7)
+      // Submissions from Sat -> Fri 08:59 AM stay visible until Friday 09:00 AM ICT
       const KH_OFFSET = 7 * 3600 * 1000;
       const kh = new Date(nowMs + KH_OFFSET);
-      const dow = kh.getUTCDay(); // 0=Sun..6=Sat
-      let daysBack = (dow + 1) % 7; // Sat->0, Sun->1..Fri->6
-      if (daysBack === 0 && kh.getUTCHours() < 15) daysBack = 7;
-      const cutoffKhMs = Date.UTC(kh.getUTCFullYear(), kh.getUTCMonth(), kh.getUTCDate() - daysBack, 15, 0, 0);
+      const dow = kh.getUTCDay(); // 0=Sun..5=Fri, 6=Sat
+      let daysBack = (dow + 2) % 7; // Fri->0, Sat->1, Sun->2, Mon->3, Tue->4, Wed->5, Thu->6
+      if (daysBack === 0 && kh.getUTCHours() < 9) daysBack = 7;
+      const cutoffKhMs = Date.UTC(kh.getUTCFullYear(), kh.getUTCMonth(), kh.getUTCDate() - daysBack, 9, 0, 0);
       return cutoffKhMs - KH_OFFSET;
     }
 

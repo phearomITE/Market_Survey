@@ -143,11 +143,12 @@ async function resolveCaller(request, env) {
 
 function getLastSaturday1500SqliteUtc(nowMs = Date.now()) {
   const KH_OFFSET = 7 * 3600 * 1000;
+  // Weekly cycle: auto-clears every Friday at 09:00 AM ICT (UTC+7)
   const kh = new Date(nowMs + KH_OFFSET);
-  const dow = kh.getUTCDay();
-  let daysBack = (dow + 1) % 7;
-  if (daysBack === 0 && kh.getUTCHours() < 15) daysBack = 7;
-  const cutoffUtc = new Date(Date.UTC(kh.getUTCFullYear(), kh.getUTCMonth(), kh.getUTCDate() - daysBack, 15, 0, 0) - KH_OFFSET);
+  const dow = kh.getUTCDay(); // 0=Sun..5=Fri, 6=Sat
+  let daysBack = (dow + 2) % 7; // Fri->0, Sat->1..Thu->6
+  if (daysBack === 0 && kh.getUTCHours() < 9) daysBack = 7;
+  const cutoffUtc = new Date(Date.UTC(kh.getUTCFullYear(), kh.getUTCMonth(), kh.getUTCDate() - daysBack, 9, 0, 0) - KH_OFFSET);
   return cutoffUtc.toISOString().replace("T", " ").slice(0, 19);
 }
 
