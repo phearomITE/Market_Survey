@@ -748,7 +748,7 @@ def build() -> None:
       ctx.textAlign = "center";
       ctx.fillText("Movement", cmpMoveX, 257);
       ctx.fillText("Competitor", cmpCompX, 257);
-      ctx.fillText("Outlet* Competitor Win", cmpWinX, 257);
+      ctx.fillText("*Outlet Competitor Win", cmpWinX, 257);
 
       data.comparisons.forEach((c, i) => {
         const ry = 274 + i * 50;
@@ -775,7 +775,7 @@ def build() -> None:
         ctx.fillStyle = "#1e293b";
         ctx.font = `700 27px ${fontFamily}`;
         ctx.fillText(c.comp, cmpCompX, ry + 34);
-        ctx.fillText(String(c.win), cmpWinX, ry + 34);
+        ctx.fillText(`${c.win}/${tot}`, cmpWinX, ry + 34);
       });""",
     )
     html = html.replace(
@@ -4484,7 +4484,7 @@ def build() -> None:
           if (c.ownMove > c.compMove) { ownClr = "#0b8043"; compClr = "#e53935"; }
           else if (c.ownMove < c.compMove) { ownClr = "#e53935"; compClr = "#0b8043"; }
         }
-        const winCell = `<span>${c.win}</span>
+        const winCell = `<span>${c.win}/${data.totalOutlets || 0}</span>
              <button type="button" onclick="deleteCustomCompRow(${cIdx})" title="Delete Row" class="ml-2 inline-flex items-center p-1 rounded bg-slate-100 hover:bg-rose-100 text-slate-500 hover:text-rose-600 cursor-pointer align-middle"><svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg></button>`;
         return `
           <tr class="border-b border-slate-100 text-[11px] hover:bg-emerald-50/40">
@@ -4497,6 +4497,18 @@ def build() -> None:
           </tr>
         `;
       }).join("");""",
+    )
+    html = html.replace(
+        '<th class="py-1.5 px-2 text-center">Outlet* Competitor Win</th>',
+        '<th class="py-1.5 px-2 text-center">*Outlet Competitor Win</th>',
+    )
+    html = html.replace(
+        'sxml = setXmlCell(sxml, `AJ${r}`, "num", c.win, "2");',
+        'sxml = setXmlCell(sxml, `AJ${r}`, "str", `${c.win}/${tot}`, "2");',
+    )
+    html = html.replace(
+        'dxml = setDrawingTextLink(dxml, `$AJ$${r}`, String(c.win));',
+        'dxml = setDrawingTextLink(dxml, `$AJ$${r}`, `${c.win}/${tot}`);',
     )
     html = html.replace(
         '<div class="text-xs font-bold text-[#0d6832] text-center mb-2">CMFB vs Competitor Product Movement</div>',
