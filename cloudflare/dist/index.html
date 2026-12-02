@@ -9252,7 +9252,7 @@
           activeProds = typeof getReportMapActiveProducts === "function" ? getReportMapActiveProducts() : ALL_CMFB_PRODUCTS;
         }
 
-        const rows = [["Date", "Region", "Dealer", "Province", "District", "Commune", "Outlet Type", "Product", "Movement Rate"]];
+        const rows = [["Date", "Region", "Dealer", "Province", "District", "Commune", "Outlet Name", "Outlet Type", "Product", "Movement Rate"]];
         const oTypeLabels = { wholesale: "Wholesale", drink_shop: "Drink Shop", wet_market: "Wet Market", trolley: "Trolley" };
 
         targetOutlets.forEach(o => {
@@ -9267,6 +9267,7 @@
             const cm = dc.find(c => c.key === o.communeKey || c.commune === o.commune);
             if (cm && cm.communeKh) comm = cm.communeKh;
           }
+          const outletName = String(o.name || o.outlet_name || o.n || "").trim();
           const rawOt = String(o.channel || o.outletType || o.ot || "Drink Shop");
           const ot = oTypeLabels[rawOt.toLowerCase()] || rawOt;
 
@@ -9275,12 +9276,12 @@
             if (o.hasData && o.hasData[pi] === false) return;
             const ownMv = Array.isArray(o.cwMove) ? o.cwMove[pi] : null;
             if (ownMv !== null && ownMv !== undefined && Number.isFinite(Number(ownMv))) {
-              rows.push([dt, reg, dlr, prov, dist, comm, ot, prod.cmfb, Number(ownMv)]);
+              rows.push([dt, reg, dlr, prov, dist, comm, outletName, ot, prod.cmfb, Number(ownMv)]);
             }
             const compMv = Array.isArray(o.compCwMove) ? o.compCwMove[pi] : null;
             const compName = (Array.isArray(o.topCompName) && o.topCompName[pi]) || (prod.comps && prod.comps[0]) || "";
             if (compName && compMv !== null && compMv !== undefined && Number.isFinite(Number(compMv))) {
-              rows.push([dt, reg, dlr, prov, dist, comm, ot, compName, Number(compMv)]);
+              rows.push([dt, reg, dlr, prov, dist, comm, outletName, ot, compName, Number(compMv)]);
             }
           });
         });
@@ -9289,7 +9290,7 @@
         const ws = XLSX.utils.aoa_to_sheet(rows);
         ws["!cols"] = [
           { wch: 13 }, { wch: 9 }, { wch: 10 }, { wch: 20 }, { wch: 22 },
-          { wch: 22 }, { wch: 14 }, { wch: 24 }, { wch: 15 }
+          { wch: 22 }, { wch: 24 }, { wch: 14 }, { wch: 24 }, { wch: 15 }
         ];
         XLSX.utils.book_append_sheet(wb, ws, "Movement Data");
         const expDate = (targetOutlets[0] && targetOutlets[0].date) || todayISO();
