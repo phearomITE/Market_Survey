@@ -3313,6 +3313,30 @@ def build() -> None:
     }""",
         1,
     )
+    # Reorder IV · ENERGY DRINK in Summary Performance By Product by exact Comparison Group:
+    # (1) WURKZ vs Boostrong, King Kong, Krud ED  |  (2) CAMBODIA ED vs Super Boostrong, AIRA  |  (3) DAZZ vs BACCHUSE, Dragon
+    html = html.replace(
+        """      { type: "sku", row: 26, label: "WURKZ", owner: "Own", stem: "wurkz" },
+      { type: "sku", row: 27, label: "CAMBODIA ED", owner: "Own", stem: "cambodia_ed" },
+      { type: "sku", row: 28, label: "Boostrong", owner: "Competitor", stem: "boostrong" },
+      { type: "sku", row: 29, label: "Super Boostrong", owner: "Competitor", stem: "super_boostrong" },
+      { type: "sku", row: 30, label: "King Kong", owner: "Competitor", stem: "king_kong" },
+      { type: "sku", row: 31, label: "Krud ED", owner: "Competitor", stem: "krud_ed" },
+      { type: "sku", row: 32, label: "AIRA", owner: "Competitor", stem: "aira" },
+      { type: "sku", row: 33, label: "DAZZ", owner: "Own", stem: "dazz" },
+      { type: "sku", row: 34, label: "BACCHUSE", owner: "Competitor", stem: "bacchuse" },
+      { type: "sku", row: 35, label: "Dragon", owner: "Competitor", stem: "dragon" },""",
+        """      { type: "sku", row: 26, label: "WURKZ", owner: "Own", stem: "wurkz" },
+      { type: "sku", row: 27, label: "Boostrong", owner: "Competitor", stem: "boostrong" },
+      { type: "sku", row: 28, label: "King Kong", owner: "Competitor", stem: "king_kong" },
+      { type: "sku", row: 29, label: "Krud ED", owner: "Competitor", stem: "krud_ed" },
+      { type: "sku", row: 30, label: "CAMBODIA ED", owner: "Own", stem: "cambodia_ed" },
+      { type: "sku", row: 31, label: "Super Boostrong", owner: "Competitor", stem: "super_boostrong" },
+      { type: "sku", row: 32, label: "AIRA", owner: "Competitor", stem: "aira" },
+      { type: "sku", row: 33, label: "DAZZ", owner: "Own", stem: "dazz" },
+      { type: "sku", row: 34, label: "BACCHUSE", owner: "Competitor", stem: "bacchuse" },
+      { type: "sku", row: 35, label: "Dragon", owner: "Competitor", stem: "dragon" },""",
+    )
     # Exclude EXPREZ Melon from competitor Win/Lose matchups (use EXPREZ Can as main Own product vs Sting Can 330ml / Idol Can 330ml), while keeping EXPREZ Melon in Summary Performance By Product!
     html = html.replace(
         """    function getCategoryProducts() {
