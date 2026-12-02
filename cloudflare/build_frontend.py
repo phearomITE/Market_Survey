@@ -3676,30 +3676,49 @@ def build() -> None:
     )
     assert "exportTemplateDataExcel()" in html, "Failed to inject Export Data Template button!"
 
+    # Also add "Export Movement Data (.xlsx)" button to Map Dashboard toolbar right next to "Export Data (.xlsx)"
+    html = html.replace(
+        '<span>Export Data (.xlsx)</span>\n            </button>',
+        f'''<span>Export Data (.xlsx)</span>
+            </button>
+            <button type="button" onclick="exportMovementRateTemplateExcel('map')"
+              class="inline-flex items-center gap-1.5 rounded-xl bg-white hover:bg-emerald-50 border border-emerald-200 px-3 py-2 text-xs font-semibold text-[#006837] transition-colors cursor-pointer shadow-2xs">
+              {SVG_FILE_TEXT}
+              <span>Export Movement Data (.xlsx)</span>
+            </button>''',
+        1,
+    )
     # 9-Column Movement Rate Export (Date, Region, Dealer, Province, District, Commune, Outlet Type, Product, Movement Rate)
     MOVEMENT_EXPORT_JS = r"""
-    function exportMovementRateTemplateExcel() {
+    function exportMovementRateTemplateExcel(mode = "report") {
       try {
         if (typeof XLSX === "undefined") {
           showToast("Excel library still loading, please try again in 2 seconds");
           return;
         }
         const allOutlets = typeof buildDashOutletsDataset === "function" ? buildDashOutletsDataset() : [];
-        const selectedList = typeof reportSelectedDealers !== "undefined" ? [...reportSelectedDealers] : [];
-        const useSelected = selectedList.length > 0;
-        const selectedDealerCodes = new Set(selectedList.map(rd => rd.includes("-") ? rd.split("-")[1].toUpperCase() : rd.toUpperCase()));
-        const singleDealer = (!useSelected && reportDealerFilter && reportDealerFilter !== "ALL")
-          ? (reportDealerFilter.includes("-") ? reportDealerFilter.split("-")[1].toUpperCase() : reportDealerFilter.toUpperCase())
-          : null;
+        let targetOutlets = allOutlets;
+        let activeProds = ALL_CMFB_PRODUCTS;
 
-        const targetOutlets = allOutlets.filter(o => {
-          const d = String(o.dealer || "").toUpperCase();
-          if (useSelected) return selectedDealerCodes.has(d);
-          if (singleDealer) return d === singleDealer;
-          return true;
-        });
+        if (mode === "map") {
+          targetOutlets = typeof getDashFilteredOutlets === "function" ? getDashFilteredOutlets(allOutlets) : allOutlets;
+          activeProds = typeof getActiveProducts === "function" ? getActiveProducts() : ALL_CMFB_PRODUCTS;
+        } else {
+          const selectedList = typeof reportSelectedDealers !== "undefined" ? [...reportSelectedDealers] : [];
+          const useSelected = selectedList.length > 0;
+          const selectedDealerCodes = new Set(selectedList.map(rd => rd.includes("-") ? rd.split("-")[1].toUpperCase() : rd.toUpperCase()));
+          const singleDealer = (!useSelected && reportDealerFilter && reportDealerFilter !== "ALL")
+            ? (reportDealerFilter.includes("-") ? reportDealerFilter.split("-")[1].toUpperCase() : reportDealerFilter.toUpperCase())
+            : null;
+          targetOutlets = allOutlets.filter(o => {
+            const d = String(o.dealer || "").toUpperCase();
+            if (useSelected) return selectedDealerCodes.has(d);
+            if (singleDealer) return d === singleDealer;
+            return true;
+          });
+          activeProds = typeof getReportMapActiveProducts === "function" ? getReportMapActiveProducts() : ALL_CMFB_PRODUCTS;
+        }
 
-        const activeProds = typeof getReportMapActiveProducts === "function" ? getReportMapActiveProducts() : ALL_CMFB_PRODUCTS;
         const rows = [["Date", "Region", "Dealer", "Province", "District", "Commune", "Outlet Type", "Product", "Movement Rate"]];
         const oTypeLabels = { wholesale: "Wholesale", drink_shop: "Drink Shop", wet_market: "Wet Market", trolley: "Trolley" };
 
@@ -3709,8 +3728,13 @@ def build() -> None:
           const dlr = String(o.dealer || "").toUpperCase();
           const prov = (typeof PROV_KH_GLOBAL !== "undefined" && PROV_KH_GLOBAL[o.province]) || o.province || "";
           const dist = o.district || "";
-          const comm = o.communeKh || o.commune || "";
-          const rawOt = String(o.outletType || o.ot || o.channel || "Drink Shop");
+          let comm = o.communeKh || o.commune || "";
+          if (!o.communeKh && typeof getDealerCommunes === "function") {
+            const dc = getDealerCommunes(dlr);
+            const cm = dc.find(c => c.key === o.communeKey || c.commune === o.commune);
+            if (cm && cm.communeKh) comm = cm.communeKh;
+          }
+          const rawOt = String(o.channel || o.outletType || o.ot || "Drink Shop");
           const ot = oTypeLabels[rawOt.toLowerCase()] || rawOt;
 
           activeProds.forEach(prod => {
@@ -3949,7 +3973,17 @@ def build() -> None:
         html,
         count=1,
     )
-    html = html.replace("🗺️ Territory Win / Lose Choropleth Map", "Territory Win / Lose Choropleth Map")
+    html = html.replace("CMFB Commune Choropleth Win / Lose Map", "CMFB CB LITE Commune By Dealer Win / Lose Map")
+    html = html.replace("🗺️ Territory Win / Lose Choropleth Map", "Territory Win / Lose Products Commune Map")
+    html = html.replace(
+        'Territory Win / Lose Choropleth Map — Auto-Fit: ${mapDCode}',
+        'Territory Win / Lose Products Commune Map — Dealer: ${mapDCode === "ALL" ? "All" : mapDCode}',
+    )
+    html = html.replace(">Auto-Fit</span>", ">Dealer: All</span>")
+    html = html.replace(
+        'inlineMapBadge.textContent = "Auto-Fit: " + dCode;',
+        'inlineMapBadge.textContent = "Dealer: " + (dCode === "ALL" ? "All" : dCode);',
+    )
 
     # 4. Inject Cloudflare API Bridge right before ADMIN_ACCESS_JS
     html = html.replace(

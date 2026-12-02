@@ -1038,7 +1038,7 @@
             </div>
             <div>
               <div class="flex flex-wrap items-center gap-2">
-                <h2 class="text-base sm:text-lg font-extrabold text-slate-900 tracking-tight">CMFB Commune Choropleth Win / Lose Map</h2>
+                <h2 class="text-base sm:text-lg font-extrabold text-slate-900 tracking-tight">CMFB CB LITE Commune By Dealer Win / Lose Map</h2>
                 <span id="dash-map-region-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200/80 tabular-nums">
                   64 Dealers • 787 Outlets • 2026-11-28
                 </span>
@@ -3460,8 +3460,8 @@
         <div class="rounded-xl border border-[#0d6832]/35 overflow-hidden bg-[#f7fbf9]">
           <div class="bg-[#0d6832] text-white px-3 py-1.5 flex items-center justify-between gap-2">
             <div class="flex items-center gap-2 text-xs font-bold">
-              <span>Territory Win / Lose Choropleth Map</span>
-              <span id="report-inline-map-dealer" class="px-2 py-0.5 rounded-full bg-white/15 text-[10px] font-bold">Auto-Fit</span>
+              <span>Territory Win / Lose Products Commune Map</span>
+              <span id="report-inline-map-dealer" class="px-2 py-0.5 rounded-full bg-white/15 text-[10px] font-bold">Dealer: All</span>
             </div>
             <div class="flex items-center gap-3 text-[10px] font-semibold">
               <div class="inline-flex items-center gap-1 bg-black/20 p-0.5 rounded-lg">
@@ -3531,7 +3531,7 @@
       const inlineMapBadge = document.getElementById("report-inline-map-dealer");
       if (inlineMapCanvas && typeof renderCompactReportMap === "function") {
         const dCode = resolveReportDealerCode(data);
-        if (inlineMapBadge) inlineMapBadge.textContent = "Auto-Fit: " + dCode;
+        if (inlineMapBadge) inlineMapBadge.textContent = "Dealer: " + (dCode === "ALL" ? "All" : dCode);
         renderCompactReportMap(inlineMapCanvas, data, false);
         if (typeof _syncReportRiskFilterUI === 'function') _syncReportRiskFilterUI();
         if (typeof renderReportProdList === 'function') renderReportProdList();
@@ -4920,7 +4920,7 @@
       ctx.font = `bold 24px ${fontFamily}`;
       ctx.textAlign = "left";
       const mapDCode = typeof resolveReportDealerCode === "function" ? resolveReportDealerCode(data) : data.regionDealer;
-      ctx.fillText(`Territory Win / Lose Choropleth Map — Auto-Fit: ${mapDCode}`, mapBoxX + 18, mapBoxY + 29);
+      ctx.fillText(`Territory Win / Lose Products Commune Map — Dealer: ${mapDCode === "ALL" ? "All" : mapDCode}`, mapBoxX + 18, mapBoxY + 29);
 
       if (typeof renderCompactReportMap === "function") {
         const mc = document.createElement("canvas");
@@ -7697,7 +7697,7 @@
       ctx.fillStyle = "#ffffff";
       ctx.font = "800 32px Inter, system-ui, sans-serif";
       ctx.textAlign = "left";
-      ctx.fillText("CMFB Commune Choropleth Win / Lose Map", 256, 61);
+      ctx.fillText("CMFB CB LITE Commune By Dealer Win / Lose Map", 256, 61);
       ctx.textAlign = "right";
       ctx.font = "700 20px Inter, system-ui, sans-serif";
       const emCnt = riskNotes.filter(n => n.severity === "EMERGENCY").length;
@@ -9213,28 +9213,35 @@
     }
 
 
-    function exportMovementRateTemplateExcel() {
+    function exportMovementRateTemplateExcel(mode = "report") {
       try {
         if (typeof XLSX === "undefined") {
           showToast("Excel library still loading, please try again in 2 seconds");
           return;
         }
         const allOutlets = typeof buildDashOutletsDataset === "function" ? buildDashOutletsDataset() : [];
-        const selectedList = typeof reportSelectedDealers !== "undefined" ? [...reportSelectedDealers] : [];
-        const useSelected = selectedList.length > 0;
-        const selectedDealerCodes = new Set(selectedList.map(rd => rd.includes("-") ? rd.split("-")[1].toUpperCase() : rd.toUpperCase()));
-        const singleDealer = (!useSelected && reportDealerFilter && reportDealerFilter !== "ALL")
-          ? (reportDealerFilter.includes("-") ? reportDealerFilter.split("-")[1].toUpperCase() : reportDealerFilter.toUpperCase())
-          : null;
+        let targetOutlets = allOutlets;
+        let activeProds = ALL_CMFB_PRODUCTS;
 
-        const targetOutlets = allOutlets.filter(o => {
-          const d = String(o.dealer || "").toUpperCase();
-          if (useSelected) return selectedDealerCodes.has(d);
-          if (singleDealer) return d === singleDealer;
-          return true;
-        });
+        if (mode === "map") {
+          targetOutlets = typeof getDashFilteredOutlets === "function" ? getDashFilteredOutlets(allOutlets) : allOutlets;
+          activeProds = typeof getActiveProducts === "function" ? getActiveProducts() : ALL_CMFB_PRODUCTS;
+        } else {
+          const selectedList = typeof reportSelectedDealers !== "undefined" ? [...reportSelectedDealers] : [];
+          const useSelected = selectedList.length > 0;
+          const selectedDealerCodes = new Set(selectedList.map(rd => rd.includes("-") ? rd.split("-")[1].toUpperCase() : rd.toUpperCase()));
+          const singleDealer = (!useSelected && reportDealerFilter && reportDealerFilter !== "ALL")
+            ? (reportDealerFilter.includes("-") ? reportDealerFilter.split("-")[1].toUpperCase() : reportDealerFilter.toUpperCase())
+            : null;
+          targetOutlets = allOutlets.filter(o => {
+            const d = String(o.dealer || "").toUpperCase();
+            if (useSelected) return selectedDealerCodes.has(d);
+            if (singleDealer) return d === singleDealer;
+            return true;
+          });
+          activeProds = typeof getReportMapActiveProducts === "function" ? getReportMapActiveProducts() : ALL_CMFB_PRODUCTS;
+        }
 
-        const activeProds = typeof getReportMapActiveProducts === "function" ? getReportMapActiveProducts() : ALL_CMFB_PRODUCTS;
         const rows = [["Date", "Region", "Dealer", "Province", "District", "Commune", "Outlet Type", "Product", "Movement Rate"]];
         const oTypeLabels = { wholesale: "Wholesale", drink_shop: "Drink Shop", wet_market: "Wet Market", trolley: "Trolley" };
 
@@ -9244,8 +9251,13 @@
           const dlr = String(o.dealer || "").toUpperCase();
           const prov = (typeof PROV_KH_GLOBAL !== "undefined" && PROV_KH_GLOBAL[o.province]) || o.province || "";
           const dist = o.district || "";
-          const comm = o.communeKh || o.commune || "";
-          const rawOt = String(o.outletType || o.ot || o.channel || "Drink Shop");
+          let comm = o.communeKh || o.commune || "";
+          if (!o.communeKh && typeof getDealerCommunes === "function") {
+            const dc = getDealerCommunes(dlr);
+            const cm = dc.find(c => c.key === o.communeKey || c.commune === o.commune);
+            if (cm && cm.communeKh) comm = cm.communeKh;
+          }
+          const rawOt = String(o.channel || o.outletType || o.ot || "Drink Shop");
           const ot = oTypeLabels[rawOt.toLowerCase()] || rawOt;
 
           activeProds.forEach(prod => {
