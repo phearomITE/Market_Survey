@@ -4108,14 +4108,14 @@ def build() -> None:
             const allPts = items.map(it => [it.sx, it.sy]);
             const padM = 12;
             const overlapsBox = (x, y) => placedBoxes.some(pb =>
-              x < pb.x + pb.w + 8 && x + cardW + 8 > pb.x && y < pb.y + pb.h + 8 && y + cardH + 8 > pb.y
+              x < pb.x + pb.w + 14 && x + cardW + 14 > pb.x && y < pb.y + pb.h + 14 && y + cardH + 14 > pb.y
             );
             const coversPt = (x, y) => allPts.some(([px, py]) =>
               px > x - 14 && px < x + cardW + 14 && py > y - 14 && py < y + cardH + 14
             );
             let cardX = Math.max(padM, Math.min(W - cardW - padM, sx + 34));
             let cardY = Math.max(padM + 44, Math.min(H - cardH - padM, sy - cardH / 2));
-            const rings = [32, 68, 112, 168, 232, 310, 400];
+            const rings = [32, 68, 112, 168, 232, 310, 400, 520, 660, 820, 1000, 1220, 1480];
             const dirs = [
               [1, 0], [-1, 0], [0, -1], [0, 1],
               [1, -0.6], [-1, -0.6], [1, 0.6], [-1, 0.6],
@@ -4135,7 +4135,33 @@ def build() -> None:
               }
               if (bestPos && bestScore < 4000) break;
             }
-            if (bestPos) { cardX = bestPos[0]; cardY = bestPos[1]; }""",
+            if (!bestPos) {
+              // Full-canvas guaranteed non-overlapping grid scan (closest open slot to commune)
+              for (let gy = padM + 40; gy <= H - cardH - padM; gy += 36) {
+                for (let gx = padM; gx <= W - cardW - padM; gx += 48) {
+                  if (overlapsBox(gx, gy)) continue;
+                  const dist = Math.hypot((gx + cardW / 2) - sx, (gy + cardH / 2) - sy) + (coversPt(gx, gy) ? 4000 : 0);
+                  if (dist < bestScore) { bestScore = dist; bestPos = [gx, gy]; }
+                }
+              }
+            }
+            if (!bestPos) return;
+            cardX = bestPos[0]; cardY = bestPos[1];""",
+    )
+    # Remove single-pass vertical nudge loop (bestPos is already strictly non-overlapping with all placedBoxes!)
+    html = html.replace(
+        """            // Avoid vertical overlap with any previously placed card
+            for (const pb of placedBoxes) {
+              const overlapX = !(cardX + cardW + 8 < pb.x || cardX > pb.x + pb.w + 8);
+              const overlapY = !(cardY + cardH + 12 < pb.y || cardY > pb.y + pb.h + 12);
+              if (overlapX && overlapY) {
+                cardY = pb.y + pb.h + 14;
+                if (cardY + cardH > H - 30) {
+                  cardY = Math.max(74, pb.y - cardH - 14);
+                }
+              }
+            }""",
+        "            // Strictly placed with zero overlap against all placedBoxes and top-left summary table",
     )
     html = html.replace("LOSE • ", "")
     html = re.sub(r'<div class="font-mono text-\[9px\] text-slate-400">GPS: [^<]+</div>', "", html)
