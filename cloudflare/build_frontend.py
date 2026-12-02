@@ -1355,9 +1355,28 @@ def build() -> None:
       refreshReportPreview();
     }
 
-    // ==================== WEEKLY DON'T / NO COMPROMISE ALTERNATION (2026-11-28 = Don't, 2026-12-05 = No Compromise) ====================
+    // ==================== WEEKLY DON'T / NO COMPROMISE (TELEGRAM /update + WEEKLY ALTERNATION) ====================
+    window._cfWeeklyRules = window._cfWeeklyRules || null;
+    (async function _loadWeeklyRulesFromKV() {
+      try {
+        const res = await fetch("/api/weekly-rules", { cache: "no-store" });
+        if (res.ok) {
+          window._cfWeeklyRules = await res.json();
+          if (typeof refreshReportPreview === "function") refreshReportPreview();
+        }
+      } catch (_) {}
+    })();
+
     function resolveWeeklyDontBlock(isoDate) {
-      const [y, m, d] = String(isoDate || "2026-11-28").slice(0, 10).split("-").map(Number);
+      const key = String(isoDate || "2026-11-28").slice(0, 10);
+      const custom = window._cfWeeklyRules && window._cfWeeklyRules.byDate && window._cfWeeklyRules.byDate[key];
+      if (custom && Array.isArray(custom.rules) && custom.rules.length > 0) {
+        return {
+          dontTitle: String(custom.title || "Don't"),
+          dontRules: custom.rules,
+        };
+      }
+      const [y, m, d] = key.split("-").map(Number);
       const repMs = Date.UTC(y || 2026, (m || 11) - 1, d || 28);
       const baseMs = Date.UTC(2026, 10, 28); // 2026-11-28 = Don't; +7 days (2026-12-05) = No Compromise
       const weekIdx = Math.floor((repMs - baseMs) / (7 * 86400000));

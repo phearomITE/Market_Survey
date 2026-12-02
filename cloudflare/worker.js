@@ -167,6 +167,34 @@ function outletTypeIdx(label) {
   return 1;
 }
 
+function parseDontUpdate(text) {
+  let s = String(text || "").trim();
+  const hasCmd = /^\/update(?:_dont)?(?:@\w+)?(?:\s+|$)/i.test(s);
+  if (hasCmd) {
+    s = s.replace(/^\/update(?:_dont)?(?:@\w+)?\s*/i, "").trim();
+  }
+  const lines = s.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+  if (lines.length < 2) return null;
+  const hdr = lines[0];
+  // Match header like "05-12-2026-Don't", "05-12-2026 - No Compromise", "2026-12-05-Don't"
+  let isoDate = null;
+  let title = "";
+  const mDmy = hdr.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})\s*[-–—:]\s*(.+)$/);
+  const mYmd = hdr.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})\s*[-–—:]\s*(.+)$/);
+  if (mYmd) {
+    isoDate = `${mYmd[1]}-${mYmd[2].padStart(2, "0")}-${mYmd[3].padStart(2, "0")}`;
+    title = mYmd[4].trim();
+  } else if (mDmy) {
+    isoDate = `${mDmy[3]}-${mDmy[2].padStart(2, "0")}-${mDmy[1].padStart(2, "0")}`;
+    title = mDmy[4].trim();
+  }
+  if (!isoDate || !title) return null;
+  if (!hasCmd && !/(don'?t|no\s+compromise)/i.test(title)) return null;
+  const rules = lines.slice(1);
+  if (!rules.length) return null;
+  return { isoDate, title, rules };
+}
+
 function parsePresentationSchedule(text) {
   const s = String(text || "");
   if (!/schedule\s+presentation/i.test(s)) return null;
@@ -215,18 +243,22 @@ async function runMissingSummaryAlerts(env, targetDate = null) {
       ready.push({ dealer: dCode, count: list.length });
     } else {
       const uids = [...new Set(list.map(r => Number(r.telegram_user_id || 0)).filter(id => id > 0 && !ADMIN_TELEGRAM_IDS.has(id)))];
-      missing.push({ dealer: dCode, hasIssues, hasSugg, userIds: uids });
-      // Send direct bilingual Khmer + English reminder to every user who submitted for this dealer today!
-      const missingParts = [!hasIssues ? "បញ្ហាទីផ្សារ (Key Issues)" : null, !hasSugg ? "បញ្ហាត្រូវដោះស្រាយ (Suggestions)" : null].filter(Boolean).join(" & ");
-      const userAlert =
-        `⚠️ <b>Missing Summary Alert — ${dCode} (${dateStr})</b>\n\n` +
-        `សួស្តីក្រុមការងារ <b>${dCode}</b>! ថ្ងៃនេះដេប៉ូ <b>${dCode}</b> មានឈ្មោះក្នុង <b>Schedule Presentation</b> ពេលរសៀល។\n` +
-        `ម៉ោង <b>11:00 AM</b> ហើយ ប៉ុន្តែមិនទាន់ឃើញបញ្ចូល៖\n` +
-        `• ❌ <b>${missingParts}</b>\n\n` +
-        `សូមមេត្តាចូលបំពេញ Summary ជាបន្ទាន់តាម Mini App ខាងក្រោម៖`;
-      for (const uid of uids) {
-        alertedUsers.add(uid);
-        await sendTelegramMessage(env.TELEGRAM_BOT_TOKEN, uid, userAlert, {
+      // Randomly pick ONLY ONE user account among all groups/users who submitted for this dealer
+      const pickedUid = uids.length > 0 ? uids[Math.floor(Math.random() * uids.length)] : null;
+      const pickedRow = pickedUid ? list.find(r => Number(r.telegram_user_id || 0) === pickedUid) : null;
+      const pickedLabel = pickedRow && pickedRow.telegram_username ? `@${pickedRow.telegram_username}` : (pickedUid ? `ID:${pickedUid}` : "None");
+      missing.push({ dealer: dCode, hasIssues, hasSugg, userIds: uids, pickedUid, pickedLabel });
+      // Send direct bilingual Khmer + English reminder to the 1 randomly selected user for this dealer!
+      if (pickedUid) {
+        const missingParts = [!hasIssues ? "បញ្ហាទីផ្សារ (Key Issues)" : null, !hasSugg ? "បញ្ហាត្រូវដោះស្រាយ (Suggestions)" : null].filter(Boolean).join(" & ");
+        const userAlert =
+          `⚠️ <b>Missing Summary Alert — ${dCode} (${dateStr})</b>\n\n` +
+          `សួស្តីក្រុមការងារ <b>${dCode}</b>! ថ្ងៃនេះដេប៉ូ <b>${dCode}</b> មានឈ្មោះក្នុង <b>Schedule Presentation</b> ពេលរសៀល។\n` +
+          `ម៉ោង <b>11:00 AM</b> ហើយ ប៉ុន្តែមិនទាន់ឃើញបញ្ចូល៖\n` +
+          `• ❌ <b>${missingParts}</b>\n\n` +
+          `សូមមេត្តាចូលបំពេញ Summary ជាបន្ទាន់តាម Mini App ខាងក្រោម៖`;
+        alertedUsers.add(pickedUid);
+        await sendTelegramMessage(env.TELEGRAM_BOT_TOKEN, pickedUid, userAlert, {
           inline_keyboard: [[{ text: "📋 Fill Missing Summary Now", web_app: { url: MINI_APP_URL } }]],
         });
       }
@@ -240,7 +272,7 @@ async function runMissingSummaryAlerts(env, targetDate = null) {
     `✅ <b>Ready (${ready.length}):</b> ${ready.length ? ready.map(r => r.dealer).join(", ") : "None"}\n` +
     `🔴 <b>Missing Summary (${missing.length}):</b>\n` +
     (missing.length
-      ? missing.map((m, i) => `${i + 1}. <b>${m.dealer}</b> — Missing: ${[!m.hasIssues ? "បញ្ហាទីផ្សារ" : null, !m.hasSugg ? "បញ្ហាត្រូវដោះស្រាយ" : null].filter(Boolean).join(", ")} (Alerted ${m.userIds.length} user${m.userIds.length === 1 ? "" : "s"})`).join("\n")
+      ? missing.map((m, i) => `${i + 1}. <b>${m.dealer}</b> — Missing: ${[!m.hasIssues ? "បញ្ហាទីផ្សារ" : null, !m.hasSugg ? "បញ្ហាត្រូវដោះស្រាយ" : null].filter(Boolean).join(", ")} (Randomly alerted 1/${m.userIds.length} user: ${m.pickedLabel})`).join("\n")
       : "🎉 All scheduled dealers completed their Summary!");
 
   await sendTelegramMessage(env.TELEGRAM_BOT_TOKEN, 5400514256, adminMsg, {
@@ -276,8 +308,38 @@ export default {
           const txt = String(msg.text || "").trim();
           const cmd = txt.split(/\s+/)[0].toLowerCase().split("@")[0];
 
-          const parsedSched = isAdmin ? parsePresentationSchedule(txt) : null;
-          if (parsedSched) {
+          const parsedDont = isAdmin ? parseDontUpdate(txt) : null;
+          const parsedSched = (!parsedDont && isAdmin) ? parsePresentationSchedule(txt) : null;
+          if (parsedDont) {
+            let store = { byDate: {}, latest: null };
+            try {
+              const raw = await env.ASSETS_KV.get("weekly_dont_rules.json");
+              if (raw) store = JSON.parse(raw);
+              if (!store || typeof store !== "object") store = { byDate: {}, latest: null };
+              if (!store.byDate || typeof store.byDate !== "object") store.byDate = {};
+            } catch (_) { store = { byDate: {}, latest: null }; }
+            const entry = {
+              date: parsedDont.isoDate,
+              title: parsedDont.title,
+              rules: parsedDont.rules,
+              updatedAt: new Date().toISOString(),
+              updatedBy: fromId,
+            };
+            store.byDate[parsedDont.isoDate] = entry;
+            store.latest = entry;
+            await env.ASSETS_KV.put("weekly_dont_rules.json", JSON.stringify(store));
+            const preview = parsedDont.rules.slice(0, 3).join("\n") + (parsedDont.rules.length > 3 ? `\n… (+${parsedDont.rules.length - 3} more)` : "");
+            const okMsg =
+              `✅ <b>Updated ${parsedDont.title} (${parsedDont.isoDate})</b>\n` +
+              `Saved <b>${parsedDont.rules.length}</b> rules to live report!\n\n${preview}`;
+            ctx.waitUntil(sendTelegramMessage(env.TELEGRAM_BOT_TOKEN, chatId, okMsg));
+          } else if (cmd === "/update" && isAdmin) {
+            const helpUpdate =
+              `📝 <b>How to update Don't / No Compromise:</b>\nSend in this format:\n\n` +
+              `<code>/update\n05-12-2026-Don't\n1. Rule line 1\n2. Rule line 2</code>\n\n` +
+              `Or for No Compromise:\n<code>/update\n05-12-2026-No Compromise\n1. Rule line 1</code>`;
+            ctx.waitUntil(sendTelegramMessage(env.TELEGRAM_BOT_TOKEN, chatId, helpUpdate));
+          } else if (parsedSched) {
             await env.DB.prepare(
               "INSERT OR REPLACE INTO presentation_schedules (schedule_date, raw_text, dealers_json, alert_sent_at, created_by) VALUES (?, ?, ?, '', ?)"
             ).bind(parsedSched.scheduleDate, parsedSched.rawText, JSON.stringify(parsedSched.dealers), fromId).run();
@@ -335,6 +397,15 @@ export default {
           totalSubmissions: Number(cntRow?.cnt || 0),
           latestDate: cntRow?.latest_date || null,
           timestamp: new Date().toISOString(),
+        });
+      }
+
+      // 1b. Public/Admin GET Weekly Don't / No Compromise Rules (updated via Telegram /update)
+      if (path === "/api/weekly-rules" && request.method === "GET") {
+        const raw = await env.ASSETS_KV.get("weekly_dont_rules.json");
+        return new Response(raw || JSON.stringify({ byDate: {}, latest: null }), {
+          status: 200,
+          headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", ...CORS_HEADERS },
         });
       }
 
