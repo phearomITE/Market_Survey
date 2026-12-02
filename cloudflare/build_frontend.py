@@ -2237,8 +2237,39 @@ def build() -> None:
         'const rdTxt = [s.region, s.dealer || (rc.comm && rc.comm.dealer)].filter(Boolean).join("-");\n          const metaTxt = `${rdTxt ? rdTxt + " • " : ""}${provKh} • ${s.district} • ${s.count} ${s.count === 1 ? "Outlet" : "Outlets"}`;\n          ctx.fillText(metaTxt.length > 58 ? metaTxt.slice(0, 57) + "…" : metaTxt, cardX + 12 * sf, cardY + 38 * sf);',
     )
 
-    # 2. Upgrade Map Dashboard: Top Losing DEALERS filter (Top 3, Top 5, Top 10, Top 20, All) by selected Product + Auto-Zoom + Clickable Dealer Strip!
-    TOPN_FILTER_HTML = '''          <div class="min-w-[136px]">
+    # 2. Upgrade Map Dashboard: Severity Filter (Multi-Select) + Top Losing DEALERS filter (Top 3, Top 5, Top 10, Top 20, All) + Auto-Zoom + Clickable Dealer Strip!
+    TOPN_FILTER_HTML = '''          <div class="min-w-[168px] relative" id="dash-sev-root">
+            <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Severity Filter (Multi-Select)</label>
+            <button type="button" id="dash-sev-btn" onclick="toggleDashSevDropdown(event)"
+              class="w-full h-[34px] flex items-center justify-between gap-2 rounded-xl bg-slate-50/90 hover:bg-white border border-slate-200/90 px-2.5 text-xs font-semibold text-slate-800 transition-all cursor-pointer">
+              <span id="dash-sev-lbl" class="truncate">Emergency &amp; Critical</span>
+              <svg class="w-3.5 h-3.5 text-slate-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+            </button>
+            <div id="dash-sev-pop" class="hidden ms-popover absolute right-0 sm:left-0 top-full mt-1.5 w-56 bg-white rounded-2xl border border-slate-200 shadow-2xl p-2 z-50">
+              <div class="flex items-center justify-between px-1.5 pb-1.5 mb-1 border-b border-slate-100 text-[10px] font-bold">
+                <button type="button" onclick="setDashSevPreset('RISK')" class="text-rose-600 hover:underline cursor-pointer">Risk (&lt;5 &amp; 5–7)</button>
+                <button type="button" onclick="setDashSevPreset('ALL')" class="text-emerald-700 hover:underline cursor-pointer">All (3)</button>
+              </div>
+              <div class="space-y-1 text-xs font-semibold text-slate-700">
+                <label class="flex items-center gap-2 px-2 py-1.5 rounded-lg hover:bg-rose-50 cursor-pointer">
+                  <input type="checkbox" id="chk-dsev-EMERGENCY" checked onchange="toggleDashSevItem('EMERGENCY', this.checked)" class="accent-rose-600 w-3.5 h-3.5 rounded cursor-pointer" />
+                  <span class="w-2.5 h-2.5 rounded-full bg-red-600 shrink-0"></span>
+                  <span>Emergency (&lt;5)</span>
+                </label>
+                <label class="flex items-center gap-2 px-2 py-1.5 rounded-lg hover:bg-amber-50 cursor-pointer">
+                  <input type="checkbox" id="chk-dsev-CRITICAL" checked onchange="toggleDashSevItem('CRITICAL', this.checked)" class="accent-amber-500 w-3.5 h-3.5 rounded cursor-pointer" />
+                  <span class="w-2.5 h-2.5 rounded-full bg-amber-500 shrink-0"></span>
+                  <span>Critical (5–7)</span>
+                </label>
+                <label class="flex items-center gap-2 px-2 py-1.5 rounded-lg hover:bg-emerald-50 cursor-pointer">
+                  <input type="checkbox" id="chk-dsev-NORMAL" onchange="toggleDashSevItem('NORMAL', this.checked)" class="accent-emerald-600 w-3.5 h-3.5 rounded cursor-pointer" />
+                  <span class="w-2.5 h-2.5 rounded-full bg-emerald-600 shrink-0"></span>
+                  <span>Normal (8–10)</span>
+                </label>
+              </div>
+            </div>
+          </div>
+          <div class="min-w-[136px]">
             <label for="dash-topn-sel" class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Top Losing Dealers</label>
             <select id="dash-topn-sel" onchange="onDashTopNChange(this.value)"
               class="w-full h-[34px] rounded-xl bg-slate-50/90 hover:bg-white border border-slate-200/90 px-2.5 text-xs font-semibold text-slate-800 focus:outline-none focus:border-emerald-600 cursor-pointer">
@@ -2617,9 +2648,11 @@ def build() -> None:
         """      const baseRiskNotes = _dashTopN !== "ALL"
         ? sortedNotes.filter(n => n.status === "lose" && (n.severity === "EMERGENCY" || n.severity === "CRITICAL"))
         : sortedNotes;
-      const visibleRiskNotes = dashMapState.riskFilter === "ALL"
-        ? baseRiskNotes
-        : baseRiskNotes.filter(n => n.severity === dashMapState.riskFilter);
+      const visibleRiskNotes = baseRiskNotes.filter(n => {
+        if (typeof _dashMatchesSev === "function" && !_dashMatchesSev(n.severity)) return false;
+        if (dashMapState.riskFilter !== "ALL" && n.severity !== dashMapState.riskFilter) return false;
+        return true;
+      });
 
       const riskHost = document.getElementById("dash-risk-notes-grid");
       if (riskHost) {
@@ -3769,14 +3802,22 @@ def build() -> None:
           });
         });""",
         """        const _activeDSet = new Set(activeDealers.map(d => d.code));
-        const _loseOnlyMode = (_dashTopN !== "ALL" || dashMapState.riskFilter === "EMERGENCY" || dashMapState.riskFilter === "CRITICAL");
+        const _dSevSet = (typeof _getDashSevSet === "function") ? _getDashSevSet() : new Set(["EMERGENCY", "CRITICAL"]);
+        const _sevMatch = (st) => {
+          if (!st) return false;
+          if (_dashTopN !== "ALL" && !(st.status === "lose" && (st.severity === "EMERGENCY" || st.severity === "CRITICAL"))) return false;
+          if (dashMapState.riskFilter !== "ALL" && st.severity !== dashMapState.riskFilter) return false;
+          if (_dSevSet.size > 0 && _dSevSet.size < 3 && !_dSevSet.has(st.severity)) return false;
+          return true;
+        };
         dealers.forEach(d => {
           const inFilter = _activeDSet.has(d.code);
           const comms = getDealerCommunes(d.code);
           comms.forEach(c => {
             const st = inFilter ? commStatsMap.get(c.key) : null;
             const isHov = dashMapState.hoveredCommuneKey === c.key;
-            const _isLoseComm = st && st.status === "lose" && (st.severity === "EMERGENCY" || st.severity === "CRITICAL");
+            const _showColor = _sevMatch(st);
+            const _isLoseComm = _showColor && st && st.status === "lose" && (st.severity === "EMERGENCY" || st.severity === "CRITICAL");
             ctx.beginPath();
             c.ring.forEach((pt, idx) => {
               const [x, y] = proj(pt[0], pt[1]);
@@ -3784,12 +3825,12 @@ def build() -> None:
             });
             ctx.closePath();
 
-            if (st && (!_loseOnlyMode || _isLoseComm)) {
+            if (_showColor) {
               ctx.fillStyle = st.fillColor;
               ctx.fill();
               renderedCommunes.push({ comm: c, stats: st });
             } else {
-              // Simple clean white for all communes not in filter (or normal communes in lose-only mode)
+              // Simple clean white for all communes not in filter or not matching Severity
               ctx.fillStyle = isSat ? "rgba(255,255,255,0.12)" : "rgba(255, 255, 255, 0.78)";
               ctx.fill();
             }
@@ -3805,9 +3846,11 @@ def build() -> None:
           .filter(rc => rc.stats.status === "lose" && (rc.stats.severity === "EMERGENCY" || rc.stats.severity === "CRITICAL"))
           .sort((a, b) => a.stats.finalOwn - b.stats.finalOwn || (a.stats.severity === "EMERGENCY" ? -1 : 1) || b.stats.count - a.stats.count)
           .slice(0, 3);""",
-        """        const _maxNotes = (_dashTopN !== "ALL" || dashMapState.riskFilter === "EMERGENCY" || dashMapState.riskFilter === "CRITICAL") ? 24 : 3;
+        """        const _dSevSetNote = (typeof _getDashSevSet === "function") ? _getDashSevSet() : new Set(["EMERGENCY", "CRITICAL"]);
+        const _onlyNormalSev = (_dSevSetNote.size === 1 && _dSevSetNote.has("NORMAL"));
+        const _maxNotes = (_dashTopN !== "ALL" || _dSevSetNote.size < 3 || dashMapState.riskFilter === "EMERGENCY" || dashMapState.riskFilter === "CRITICAL") ? 24 : 3;
         const losingComms = renderedCommunes
-          .filter(rc => rc.stats.status === "lose" && (rc.stats.severity === "EMERGENCY" || rc.stats.severity === "CRITICAL"))
+          .filter(rc => _onlyNormalSev ? rc.stats.severity === "NORMAL" : (rc.stats.status === "lose" && (rc.stats.severity === "EMERGENCY" || rc.stats.severity === "CRITICAL") && (_dSevSetNote.size === 0 || _dSevSetNote.size >= 3 || _dSevSetNote.has(rc.stats.severity))))
           .sort((a, b) => a.stats.finalOwn - b.stats.finalOwn || (a.stats.severity === "EMERGENCY" ? -1 : 1) || b.stats.count - a.stats.count)
           .slice(0, _maxNotes);""",
     )
@@ -3924,10 +3967,73 @@ def build() -> None:
         ? (_dashTopN !== "ALL" ? sortedNotes.filter(n => n.status === "lose" && (n.severity === "EMERGENCY" || n.severity === "CRITICAL")) : sortedNotes)
         : sortedNotes.filter(n => n.severity === dashMapState.riskFilter);""",
     )
-    # Reset _dashTopN & strip inside resetDashAllFilters()
+    # Map Dashboard Severity Filter (Multi-Select) helpers + reset inside resetDashAllFilters()
     html = html.replace(
         "    function resetDashAllFilters() {",
-        "    function resetDashAllFilters() {\n      _dashTopN = \"ALL\";\n      _dashTopDealerFocus = null;\n      const _tn = document.getElementById(\"dash-topn-sel\");\n      if (_tn) _tn.value = \"ALL\";\n      const _st = document.getElementById(\"dash-top-dealers-strip\");\n      if (_st) _st.classList.add(\"hidden\");",
+        """    window._dashSeveritySet = window._dashSeveritySet || new Set(["EMERGENCY", "CRITICAL"]);
+    document.addEventListener("click", (e) => {
+      const root = document.getElementById("dash-sev-root");
+      if (root && !root.contains(e.target)) {
+        const pop = document.getElementById("dash-sev-pop");
+        if (pop) pop.classList.add("hidden");
+      }
+    });
+    function _getDashSevSet() {
+      if (!(window._dashSeveritySet instanceof Set)) window._dashSeveritySet = new Set(["EMERGENCY", "CRITICAL"]);
+      return window._dashSeveritySet;
+    }
+    function _dashMatchesSev(sev) {
+      const set = _getDashSevSet();
+      if (!set.size || set.size >= 3) return true;
+      return set.has(sev);
+    }
+    function _syncDashSevUI() {
+      const set = _getDashSevSet();
+      ["EMERGENCY", "CRITICAL", "NORMAL"].forEach(k => {
+        const chk = document.getElementById("chk-dsev-" + k);
+        if (chk) chk.checked = set.has(k);
+      });
+      const lbl = document.getElementById("dash-sev-lbl");
+      if (lbl) {
+        if (!set.size || set.size >= 3) lbl.textContent = "All Severities (3)";
+        else if (set.size === 2 && set.has("EMERGENCY") && set.has("CRITICAL")) lbl.textContent = "Emergency & Critical";
+        else {
+          const names = { EMERGENCY: "Emergency (<5)", CRITICAL: "Critical (5–7)", NORMAL: "Normal (8–10)" };
+          lbl.textContent = [...set].map(k => names[k] || k).join(" + ");
+        }
+      }
+    }
+    function toggleDashSevDropdown(e) {
+      if (e) e.stopPropagation();
+      const pop = document.getElementById("dash-sev-pop");
+      if (pop) pop.classList.toggle("hidden");
+      _syncDashSevUI();
+    }
+    function toggleDashSevItem(level, checked) {
+      const set = _getDashSevSet();
+      if (checked) set.add(level); else set.delete(level);
+      if (set.size === 0) set.add(level);
+      _syncDashSevUI();
+      if (typeof renderMapDashboard === "function") renderMapDashboard();
+    }
+    function setDashSevPreset(mode) {
+      window._dashSeveritySet = mode === "ALL"
+        ? new Set(["EMERGENCY", "CRITICAL", "NORMAL"])
+        : new Set(["EMERGENCY", "CRITICAL"]);
+      _syncDashSevUI();
+      const pop = document.getElementById("dash-sev-pop");
+      if (pop) pop.classList.add("hidden");
+      if (typeof renderMapDashboard === "function") renderMapDashboard();
+    }
+    function resetDashAllFilters() {
+      window._dashSeveritySet = new Set(["EMERGENCY", "CRITICAL"]);
+      _syncDashSevUI();
+      _dashTopN = "ALL";
+      _dashTopDealerFocus = null;
+      const _tn = document.getElementById("dash-topn-sel");
+      if (_tn) _tn.value = "ALL";
+      const _st = document.getElementById("dash-top-dealers-strip");
+      if (_st) _st.classList.add("hidden");""",
         1,
     )
     # Ensure region + communeKh are stored on every commStatsMap entry so Generate Report & Map Dashboard show R2-TAK2 etc.!
