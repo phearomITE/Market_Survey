@@ -3850,14 +3850,25 @@ def build() -> None:
             ctx.stroke();
           });
         }
+        const _isPngExport = (W >= 2000);
+        const _hlDealerSet = new Set();
+        if (_isPngExport) {
+          dealers.forEach(d => {
+            if (!_activeDSet.has(d.code)) return;
+            const comms = getDealerCommunes(d.code);
+            if (comms.some(c => _sevMatch(commStatsMap.get(c.key)))) _hlDealerSet.add(d.code);
+          });
+        }
+        const _pngContextComms = [];
         dealers.forEach(d => {
           const inFilter = _activeDSet.has(d.code);
           const comms = getDealerCommunes(d.code);
+          const showDealerComms = _isPngExport && inFilter && (_hlDealerSet.has(d.code) || dashMapState.dealers.size > 0 || dashMapState.provinces.size > 0);
           comms.forEach(c => {
             const st = inFilter ? commStatsMap.get(c.key) : null;
             const isHov = dashMapState.hoveredCommuneKey === c.key;
             const _showColor = _sevMatch(st);
-            if (!_showColor && !_isDetailView) return;
+            if (!_showColor && !_isDetailView && !showDealerComms) return;
             const _isEm = _showColor && st && st.severity === "EMERGENCY";
             const _isCrit = _showColor && st && st.severity === "CRITICAL";
             const _isNorm = _showColor && st && st.severity === "NORMAL";
@@ -3869,19 +3880,98 @@ def build() -> None:
             ctx.closePath();
 
             if (_showColor) {
-              ctx.fillStyle = _isEm ? "rgba(220, 38, 38, 0.86)" : (_isCrit ? "rgba(245, 158, 11, 0.86)" : "rgba(0, 132, 69, 0.82)");
+              ctx.fillStyle = _isEm ? "rgba(220, 38, 38, 0.88)" : (_isCrit ? "rgba(245, 158, 11, 0.88)" : "rgba(0, 132, 69, 0.84)");
               ctx.fill();
               renderedCommunes.push({ comm: c, stats: st });
             } else {
-              ctx.fillStyle = isSat ? "rgba(255,255,255,0.12)" : "rgba(255, 255, 255, 0.78)";
+              ctx.fillStyle = showDealerComms ? "rgba(255, 255, 255, 0.72)" : (isSat ? "rgba(255,255,255,0.12)" : "rgba(255, 255, 255, 0.78)");
               ctx.fill();
+              if (showDealerComms) _pngContextComms.push(c);
             }
 
-            ctx.strokeStyle = isHov ? "#facc15" : (_isEm ? "#991b1b" : (_isCrit ? "#b45309" : (_isNorm ? "#065f46" : (inFilter ? (isSat ? "rgba(255,255,255,0.82)" : "rgba(15, 23, 42, 0.48)") : (isSat ? "rgba(255,255,255,0.28)" : "rgba(148, 163, 184, 0.42)")))));
-            ctx.lineWidth = isHov ? 3.2 : (_showColor ? 2.0 : (inFilter ? 0.95 : 0.6));
+            ctx.strokeStyle = isHov ? "#facc15" : (_isEm ? "#7f1d1d" : (_isCrit ? "#92400e" : (_isNorm ? "#065f46" : (showDealerComms ? "rgba(15, 23, 42, 0.62)" : (inFilter ? (isSat ? "rgba(255,255,255,0.82)" : "rgba(15, 23, 42, 0.48)") : (isSat ? "rgba(255,255,255,0.28)" : "rgba(148, 163, 184, 0.42)"))))));
+            ctx.lineWidth = isHov ? 3.2 : (_showColor ? (_isPngExport ? 2.4 : 2.0) : (showDealerComms ? 1.3 : (inFilter ? 0.95 : 0.6)));
             ctx.stroke();
           });
-        });""",
+          // Bold dark outer territory / district-group boundary on Export PNG (matches Generate Report map style!)
+          if (showDealerComms) {
+            traceRings(d.rings);
+            ctx.strokeStyle = "#0f172a";
+            ctx.lineWidth = 2.8;
+            ctx.stroke();
+          }
+        });
+        // Crisp White-Haloed Khmer Commune & District Labels on Map Dashboard Export PNG!
+        if (_isPngExport) {
+          const placedGeoLbls = [];
+          const _inTblZone = (x, y) => (x < 810 && y < H - 40);
+          const _canPlace = (x, y, dx, dy) => {
+            if (x < 24 || x > W - 24 || y < 24 || y > H - 24) return false;
+            if (_inTblZone(x, y)) return false;
+            return !placedGeoLbls.some(p => Math.abs(p[0] - x) < dx && Math.abs(p[1] - y) < dy);
+          };
+          // 1. Highlighted Commune Khmer Names (bold 16px with crisp white halo)
+          renderedCommunes.forEach(({ comm, stats }) => {
+            const lbl = comm.communeKh || comm.commune || "";
+            if (!lbl) return;
+            const [lx, ly] = proj(comm.label[0], comm.label[1]);
+            if (!_canPlace(lx, ly, 76, 22)) return;
+            placedGeoLbls.push([lx, ly]);
+            ctx.save();
+            ctx.textAlign = "center"; ctx.lineJoin = "round";
+            ctx.font = "800 16px 'Kantumruy Pro', 'Noto Sans Khmer', Inter, system-ui, sans-serif";
+            ctx.lineWidth = 4.6;
+            ctx.strokeStyle = "rgba(255, 255, 255, 0.96)";
+            ctx.strokeText(lbl, lx, ly + 5);
+            ctx.fillStyle = "#0f172a";
+            ctx.fillText(lbl, lx, ly + 5);
+            ctx.restore();
+          });
+          // 2. Surrounding Active District Names (bold 17px emerald with white halo)
+          const _distPts = new Map();
+          [...renderedCommunes.map(r => r.comm), ..._pngContextComms].forEach(c => {
+            const dn = String(c.district || "").trim();
+            if (!dn) return;
+            if (!_distPts.has(dn)) _distPts.set(dn, { sx: 0, sy: 0, n: 0 });
+            const [px, py] = proj(c.label[0], c.label[1]);
+            const acc = _distPts.get(dn);
+            acc.sx += px; acc.sy += py; acc.n += 1;
+          });
+          _distPts.forEach((acc, dn) => {
+            const dx = acc.sx / acc.n, dy = (acc.sy / acc.n) - 22;
+            if (!_canPlace(dx, dy, 120, 28)) return;
+            placedGeoLbls.push([dx, dy]);
+            ctx.save();
+            ctx.textAlign = "center"; ctx.lineJoin = "round";
+            ctx.font = "800 17px 'Kantumruy Pro', 'Noto Sans Khmer', Inter, system-ui, sans-serif";
+            ctx.lineWidth = 5.0;
+            ctx.strokeStyle = "rgba(255, 255, 255, 0.96)";
+            ctx.strokeText(dn, dx, dy);
+            ctx.fillStyle = "#006837";
+            ctx.fillText(dn, dx, dy);
+            ctx.restore();
+          });
+          // 3. Context White-Polygon Commune Khmer Names where polygon has room
+          _pngContextComms.forEach(c => {
+            const lbl = c.communeKh || c.commune || "";
+            if (!lbl) return;
+            const [bx0, by1] = proj(c.bbox[0], c.bbox[1]);
+            const [bx1, by0] = proj(c.bbox[2], c.bbox[3]);
+            if (Math.abs(bx1 - bx0) < 54 || Math.abs(by1 - by0) < 22) return;
+            const [lx, ly] = proj(c.label[0], c.label[1]);
+            if (!_canPlace(lx, ly, 84, 22)) return;
+            placedGeoLbls.push([lx, ly]);
+            ctx.save();
+            ctx.textAlign = "center"; ctx.lineJoin = "round";
+            ctx.font = "700 13.5px 'Kantumruy Pro', 'Noto Sans Khmer', Inter, system-ui, sans-serif";
+            ctx.lineWidth = 3.8;
+            ctx.strokeStyle = "rgba(255, 255, 255, 0.94)";
+            ctx.strokeText(lbl, lx, ly + 4);
+            ctx.fillStyle = "#334155";
+            ctx.fillText(lbl, lx, ly + 4);
+            ctx.restore();
+          });
+        }""",
     )
     # ALWAYS render Commune boundaries filtered by Severity Filter (Emergency Red / Critical Amber / Normal Green) even at All Cambodia zoom!
     # Closer default All-Cambodia zoom on full-width Map Dashboard (8.15 instead of 7.35)
