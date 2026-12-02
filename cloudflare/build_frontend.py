@@ -986,7 +986,7 @@ def build() -> None:
         "const by = 2116, bh = 278;",
         "const by = _tblEndY + 20, bh = H - (_tblEndY + 20) - 24;",
     )
-    html = html.replace('width="1150" height="350" class="w-full block" style="height: 315px;"', 'width="1260" height="430" class="w-full block" style="height: 390px;"')
+    html = html.replace('width="1150" height="350" class="w-full block" style="height: 315px;"', 'width="1600" height="620" class="w-full block" style="height: 620px;"')
 
     # Multi-Select Dealer Filter + Multi-Dealer Export + Editable CMFB vs Competitor Movement Table
     MULTI_DEALER_AND_EDIT_COMP_JS = r"""
