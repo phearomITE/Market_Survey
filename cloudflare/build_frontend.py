@@ -3678,14 +3678,13 @@ def build() -> None:
 
     # Also add "Export Movement Data (.xlsx)" button to Map Dashboard toolbar right next to "Export Data (.xlsx)"
     html = html.replace(
-        '<span>Export Data (.xlsx)</span>\n            </button>',
-        f'''<span>Export Data (.xlsx)</span>
-            </button>
-            <button type="button" onclick="exportMovementRateTemplateExcel('map')"
+        '<select id="dash-source-sel"',
+        f'''<button type="button" onclick="exportMovementRateTemplateExcel('map')"
               class="inline-flex items-center gap-1.5 rounded-xl bg-white hover:bg-emerald-50 border border-emerald-200 px-3 py-2 text-xs font-semibold text-[#006837] transition-colors cursor-pointer shadow-2xs">
               {SVG_FILE_TEXT}
               <span>Export Movement Data (.xlsx)</span>
-            </button>''',
+            </button>
+            <select id="dash-source-sel"''',
         1,
     )
     # 9-Column Movement Rate Export (Date, Region, Dealer, Province, District, Commune, Outlet Type, Product, Movement Rate)
