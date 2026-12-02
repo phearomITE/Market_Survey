@@ -4460,8 +4460,8 @@
       const winRatePct = nMapped > 0 ? Math.round((nWin / nMapped) * 100) : 0;
 
       const _maxNotes = Math.max((data.dontRules || []).length, (data.issues || []).length, (data.suggestions || []).length, 4);
-      const _dynBh = Math.max(460, 86 + _maxNotes * 38);
-      const H = Math.max(2306, 1836 + _dynBh + 28);
+      const _dynBh = Math.max(480, 96 + _maxNotes * 38);
+      const H = Math.max(2480, 1954 + _dynBh + 28);
       const W = Math.round((H * 16) / 9);
       const canvas = document.createElement("canvas");
       canvas.width = W;
@@ -4474,7 +4474,7 @@
 
       // Banner
       ctx.fillStyle = "#0d6832";
-      ctx.fillRect(0, 0, W, 130);
+      ctx.fillRect(0, 0, W, 134);
       ctx.fillStyle = "#ffffff";
       roundRectPath(ctx, 18, 12, 230, 94, 14);
       ctx.fill();
@@ -4485,7 +4485,7 @@
         ctx.drawImage(logoImg, 18 + (230 - lw) / 2, 21, lw, lh);
       }
       ctx.fillStyle = "#ffffff";
-      ctx.font = `bold 34px ${fontFamily}`;
+      ctx.font = `bold 38px ${fontFamily}`;
       ctx.fillText(`Own Product Win / Lose Map: ${data.regionDealer}  |  CB LITE · CAMBODIA WATER 500ml · EXPREZ Can · WURKZ`, 275, 52);
       ctx.fillStyle = "#d1fae5";
       ctx.font = `600 23px ${fontFamily}`;
@@ -4515,7 +4515,7 @@
         ctx.font = `bold 44px ${fontFamily}`;
         ctx.fillText(val, kx + kw / 2, ky + 78);
         ctx.fillStyle = "#64748b";
-        ctx.font = `600 21px ${fontFamily}`;
+        ctx.font = `600 24px ${fontFamily}`;
         ctx.fillText(sub, kx + kw / 2, ky + 108);
       });
       ctx.textAlign = "left";
@@ -4536,7 +4536,7 @@
       roundRectPath(ctx, rx, 282, rw, 42, 8);
       ctx.fill();
       ctx.fillStyle = "#ffffff";
-      ctx.font = `bold 24px ${fontFamily}`;
+      ctx.font = `bold 28px ${fontFamily}`;
       ctx.fillText("Win / Lose by Product (Head-to-Head Movement)", rx + 16, 310);
 
       ctx.fillStyle = "#e2e8f0";
@@ -4577,13 +4577,13 @@
       roundRectPath(ctx, rx, py, rw, 42, 8);
       ctx.fill();
       ctx.fillStyle = "#ffffff";
-      ctx.font = `bold 24px ${fontFamily}`;
+      ctx.font = `bold 28px ${fontFamily}`;
       ctx.fillText("Win / Lose by Province (Top Active Provinces)", rx + 16, py + 28);
 
       ctx.fillStyle = "#e2e8f0";
       ctx.fillRect(rx, py + 44, rw, 34);
       ctx.fillStyle = "#1e293b";
-      ctx.font = `bold 18.5px ${fontFamily}`;
+      ctx.font = `bold 20px ${fontFamily}`;
       ctx.fillText("Province", rx + 14, py + 67);
       ctx.textAlign = "center";
       ["Win", "Lose", "Tie", "Outlets", "Win Rate"].forEach((h, i) => {
@@ -4609,7 +4609,7 @@
         ctx.fillRect(rx, ry, rw, 40);
         ctx.textAlign = "left";
         ctx.fillStyle = p.tot > 0 ? "#0f172a" : "#94a3b8";
-        ctx.font = `700 18.5px ${fontFamily}`;
+        ctx.font = `700 20px ${fontFamily}`;
         ctx.fillText(p.name, rx + 14, ry + 26);
         ctx.textAlign = "center";
         ctx.fillStyle = "#0b8043"; ctx.fillText(String(p.w), rx + 425, ry + 26);
@@ -4666,8 +4666,8 @@
       const data = getActiveReportData();
       if (activeReportSheet === 'sheet2') { downloadSheet2MapPNG(data); return; }
       const _maxNotes = Math.max((data.dontRules || []).length, (data.issues || []).length, (data.suggestions || []).length, 4);
-      const _dynBh = Math.max(460, 86 + _maxNotes * 38);
-      const H = Math.max(2306, 1836 + _dynBh + 28);
+      const _dynBh = Math.max(480, 96 + _maxNotes * 38);
+      const H = Math.max(2480, 1954 + _dynBh + 28);
       const W = Math.round((H * 16) / 9);
       const canvas = document.createElement("canvas");
       canvas.width = W;
@@ -4681,7 +4681,7 @@
 
       // Top Header Banner
       ctx.fillStyle = "#0d6832";
-      ctx.fillRect(0, 0, W, 130);
+      ctx.fillRect(0, 0, W, 134);
       ctx.fillStyle = "#ffffff";
       roundRectPath(ctx, 16, 8, 286, 114, 14);
       ctx.fill();
@@ -4698,10 +4698,10 @@
       }
 
       ctx.fillStyle = "#ffffff";
-      ctx.font = `bold 34px ${fontFamily}`;
+      ctx.font = `bold 38px ${fontFamily}`;
       ctx.fillText(`Market Improvement Report: ${data.regionDealer}  |  Location of Visit: ${data.location}`, 322, 56);
       ctx.fillStyle = "#d1fae5";
-      ctx.font = `600 24px ${fontFamily}`;
+      ctx.font = `600 28px ${fontFamily}`;
       ctx.fillText(`Report date: ${fmtReportDateNice(data.reportDate)}    Report type: ${data.reportType}    Group: ${data.groupNo}    Members: ${data.memberNo}`, 322, 100);
 
       // Card 1: Outlet Visit By Outlet Type
@@ -4775,7 +4775,7 @@
       roundRectPath(ctx, 1244, 198, 1104, 44, 8);
       ctx.fill();
       ctx.fillStyle = "#ffffff";
-      ctx.font = `bold 24px ${fontFamily}`;
+      ctx.font = `bold 28px ${fontFamily}`;
       ctx.textAlign = "left";
       ctx.fillText("CMFB", 1265, 227);
       ctx.textAlign = "center";
@@ -4817,19 +4817,19 @@
       const drawTableBlock = (rows, startX, startY) => {
         const tw = 1160;
         ctx.fillStyle = "#0d6832";
-        roundRectPath(ctx, startX, startY, tw, 42, 8);
+        roundRectPath(ctx, startX, startY, tw, 46, 8);
         ctx.fill();
         ctx.fillStyle = "#ffffff";
-        ctx.font = `bold 24px ${fontFamily}`;
-        ctx.fillText("Summary Performance By Product", startX + 14, startY + 29);
+        ctx.font = `bold 28px ${fontFamily}`;
+        ctx.fillText("Summary Performance By Product", startX + 14, startY + 32);
 
-        const hy = startY + 44;
+        const hy = startY + 48;
         ctx.fillStyle = "#e2e8f0";
-        ctx.fillRect(startX, hy, tw, 36);
+        ctx.fillRect(startX, hy, tw, 38);
         const cols = [0, 265, 375, 455, 515, 575, 635, 695, 825, 945, 1055];
         const hdrs = ["Product", "Ownership", "BBE", bShorts[0], bShorts[1], bShorts[2], bShorts[3], "Avail / Vis", "Availability", "Move /10", "NCP"];
         ctx.fillStyle = "#1e293b";
-        ctx.font = `bold 18.5px ${fontFamily}`;
+        ctx.font = `bold 20px ${fontFamily}`;
         hdrs.forEach((h, i) => {
           if (i === 0) {
             ctx.textAlign = "left";
@@ -4842,15 +4842,15 @@
         });
         ctx.textAlign = "left";
 
-        let curY = hy + 38;
-        const rowH = 35;
+        let curY = hy + 40;
+        const rowH = 38;
         rows.forEach((row, idx) => {
           if (row.type === "section") {
             ctx.fillStyle = "#e9f5ee";
             ctx.fillRect(startX, curY, tw, rowH);
             ctx.fillStyle = "#0d6832";
-            ctx.font = `bold 18.5px ${fontFamily}`;
-            ctx.fillText(row.label, startX + 10, curY + 24);
+            ctx.font = `bold 20px ${fontFamily}`;
+            ctx.fillText(row.label, startX + 10, curY + 26);
           } else {
             ctx.fillStyle = idx % 2 === 0 ? "#ffffff" : "#f8fafc";
             ctx.fillRect(startX, curY, tw, rowH);
@@ -4859,21 +4859,21 @@
             ctx.strokeRect(startX, curY, tw, rowH);
 
             ctx.fillStyle = "#0f172a";
-            ctx.font = `700 18.5px ${fontFamily}`;
-            ctx.fillText(row.label, startX + 10, curY + 24);
+            ctx.font = `700 20px ${fontFamily}`;
+            ctx.fillText(row.label, startX + 10, curY + 26);
 
             ctx.textAlign = "center";
             ctx.fillStyle = row.owner === "Own" ? "#0d6832" : "#64748b";
-            ctx.font = `700 17.5px ${fontFamily}`;
-            ctx.fillText(row.owner, startX + 320, curY + 24);
+            ctx.font = `700 20px ${fontFamily}`;
+            ctx.fillText(row.owner, startX + 320, curY + 26);
 
             ctx.fillStyle = "#334155";
-            ctx.fillText(String(row.bbe), startX + 415, curY + 24);
-            ctx.fillText(String(row.c1), startX + 485, curY + 24);
-            ctx.fillText(String(row.c2), startX + 545, curY + 24);
-            ctx.fillText(String(row.c3), startX + 605, curY + 24);
-            ctx.fillText(String(row.c4), startX + 665, curY + 24);
-            ctx.fillText(`${row.avail} / ${tot}`, startX + 760, curY + 24);
+            ctx.fillText(String(row.bbe), startX + 415, curY + 26);
+            ctx.fillText(String(row.c1), startX + 485, curY + 26);
+            ctx.fillText(String(row.c2), startX + 545, curY + 26);
+            ctx.fillText(String(row.c3), startX + 605, curY + 26);
+            ctx.fillText(String(row.c4), startX + 665, curY + 26);
+            ctx.fillText(`${row.avail} / ${tot}`, startX + 760, curY + 26);
 
             // Availability bar
             const pctInt = Math.round((row.pct || 0) * 100);
@@ -4885,7 +4885,7 @@
             }
             ctx.fillStyle = "#0f172a";
             ctx.font = `bold 14px ${fontFamily}`;
-            ctx.fillText(`${pctInt}%`, startX + 885, curY + 24);
+            ctx.fillText(`${pctInt}%`, startX + 885, curY + 26);
 
             // Move /10 bar
             if (row.move !== null && row.move !== undefined) {
@@ -4894,14 +4894,14 @@
               ctx.fillStyle = "#F2B735";
               ctx.fillRect(startX + 955, curY + 5, (row.move / 10) * 90, 19);
               ctx.fillStyle = "#0f172a";
-              ctx.fillText(String(row.move), startX + 1000, curY + 24);
+              ctx.fillText(String(row.move), startX + 1000, curY + 26);
             } else {
               ctx.fillStyle = "#94a3b8";
-              ctx.fillText("—", startX + 1000, curY + 24);
+              ctx.fillText("—", startX + 1000, curY + 26);
             }
 
             ctx.fillStyle = "#475569";
-            ctx.fillText(String(row.ncp), startX + 1107, curY + 24);
+            ctx.fillText(String(row.ncp), startX + 1107, curY + 26);
             ctx.textAlign = "left";
           }
           curY += rowH;
@@ -4924,7 +4924,7 @@
       roundRectPath(ctx, mapBoxX, mapBoxY, mapBoxW, mapHdrH, 16);
       ctx.fill();
       ctx.fillStyle = "#ffffff";
-      ctx.font = `bold 24px ${fontFamily}`;
+      ctx.font = `bold 28px ${fontFamily}`;
       ctx.textAlign = "left";
       const mapDCode = typeof resolveReportDealerCode === "function" ? resolveReportDealerCode(data) : data.regionDealer;
       ctx.fillText(`Territory Win / Lose Products Commune Map — Dealer: ${mapDCode === "ALL" ? "All" : mapDCode}`, mapBoxX + 18, mapBoxY + 29);
@@ -4947,7 +4947,7 @@
       }
 
       // Bottom 3 Khmer Note Boxes
-      const by = 1836, bh = H - 1836 - 28;
+      const by = 1954, bh = H - 1954 - 28;
       const drawBottomBox = (x, w, title, lines) => {
         ctx.fillStyle = "#f7fbf9";
         ctx.strokeStyle = "#b7dfc8";
@@ -4957,17 +4957,17 @@
         ctx.stroke();
 
         ctx.fillStyle = "#d7efe1";
-        roundRectPath(ctx, x, by, w, 40, 14);
+        roundRectPath(ctx, x, by, w, 48, 14);
         ctx.fill();
         ctx.fillStyle = "#0d6832";
-        ctx.font = `bold 24px ${fontFamily}`;
-        ctx.fillText(title, x + 16, by + 27);
+        ctx.font = `bold 28px ${fontFamily}`;
+        ctx.fillText(title, x + 16, by + 33);
 
         ctx.fillStyle = "#1e293b";
-        ctx.font = `600 21px ${fontFamily}`;
+        ctx.font = `600 24px ${fontFamily}`;
         lines.forEach((ln, idx) => {
-          const text = ln.length > 68 ? ln.slice(0, 65) + "..." : ln;
-          ctx.fillText(text, x + 16, by + 72 + idx * 36);
+          const text = ln.length > 58 ? ln.slice(0, 55) + "..." : ln;
+          ctx.fillText(text, x + 16, by + 80 + idx * 38);
         });
       };
 

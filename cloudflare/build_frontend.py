@@ -526,11 +526,19 @@ def build() -> None:
     )
     html = html.replace(
         "const W = 2400, H = 2420;",
-        "const _maxNotes = Math.max((data.dontRules || []).length, (data.issues || []).length, (data.suggestions || []).length, 4);\n      const _dynBh = Math.max(460, 86 + _maxNotes * 38);\n      const H = Math.max(2306, 1836 + _dynBh + 28);\n      const W = Math.round((H * 16) / 9);",
+        "const _maxNotes = Math.max((data.dontRules || []).length, (data.issues || []).length, (data.suggestions || []).length, 4);\n      const _dynBh = Math.max(480, 96 + _maxNotes * 38);\n      const H = Math.max(2480, 1954 + _dynBh + 28);\n      const W = Math.round((H * 16) / 9);",
     )
     html = html.replace(
         "ctx.fillRect(0, 0, W, 118);",
-        "ctx.fillRect(0, 0, W, 130);",
+        "ctx.fillRect(0, 0, W, 134);",
+    )
+    html = html.replace(
+        "ctx.font = `bold 34px ${fontFamily}`;",
+        "ctx.font = `bold 38px ${fontFamily}`;",
+    )
+    html = html.replace(
+        "ctx.font = `600 24px ${fontFamily}`;",
+        "ctx.font = `600 28px ${fontFamily}`;",
     )
     html = html.replace(
         """      roundRectPath(ctx, 18, 12, 230, 94, 14);
@@ -565,27 +573,29 @@ def build() -> None:
         "ctx.fillText(`Report date: ${fmtReportDateNice(data.reportDate)}    Report type: ${data.reportType}    Group: ${data.groupNo}    Members: ${data.memberNo}`, 275, 92);",
         "ctx.fillText(`Report date: ${fmtReportDateNice(data.reportDate)}    Report type: ${data.reportType}    Group: ${data.groupNo}    Members: ${data.memberNo}`, 322, 100);",
     )
-    # Bigger, crisp fonts in Summary Performance By Product tables & bottom Khmer notes on Export PNG
-    html = html.replace("roundRectPath(ctx, startX, startY, tw, 36, 8);", "roundRectPath(ctx, startX, startY, tw, 42, 8);")
-    html = html.replace("ctx.font = `bold 20px ${fontFamily}`;", "ctx.font = `bold 24px ${fontFamily}`;")
-    html = html.replace('ctx.fillText("Summary Performance By Product", startX + 14, startY + 25);', 'ctx.fillText("Summary Performance By Product", startX + 14, startY + 29);')
-    html = html.replace("const hy = startY + 38;\n        ctx.fillStyle = \"#e2e8f0\";\n        ctx.fillRect(startX, hy, tw, 32);", "const hy = startY + 44;\n        ctx.fillStyle = \"#e2e8f0\";\n        ctx.fillRect(startX, hy, tw, 36);")
-    html = html.replace("ctx.font = `bold 16px ${fontFamily}`;", "ctx.font = `bold 18.5px ${fontFamily}`;")
-    html = html.replace("ctx.font = `600 16px ${fontFamily}`;", "ctx.font = `700 18.5px ${fontFamily}`;")
-    html = html.replace("ctx.font = `600 15px ${fontFamily}`;", "ctx.font = `700 17.5px ${fontFamily}`;")
-    html = html.replace("let curY = hy + 34;\n        const rowH = 29;", "let curY = hy + 38;\n        const rowH = 35;")
-    html = html.replace("curY + 20);", "curY + 24);")
-    html = html.replace("curY + 19);", "curY + 24);")
-    html = html.replace("ctx.font = `500 17px ${fontFamily}`;", "ctx.font = `600 21px ${fontFamily}`;")
-    html = html.replace("ctx.font = `bold 21px ${fontFamily}`;", "ctx.font = `bold 24px ${fontFamily}`;")
+    # Bigger, crisp fonts in Summary Performance By Product tables (28px title, 20px rows, 38px rowH) & bottom Khmer notes (28px title, 24px lines)
+    html = html.replace("roundRectPath(ctx, startX, startY, tw, 36, 8);", "roundRectPath(ctx, startX, startY, tw, 46, 8);")
+    html = html.replace("ctx.font = `bold 20px ${fontFamily}`;", "ctx.font = `bold 28px ${fontFamily}`;")
+    html = html.replace('ctx.fillText("Summary Performance By Product", startX + 14, startY + 25);', 'ctx.fillText("Summary Performance By Product", startX + 14, startY + 32);')
+    html = html.replace("const hy = startY + 38;\n        ctx.fillStyle = \"#e2e8f0\";\n        ctx.fillRect(startX, hy, tw, 32);", "const hy = startY + 48;\n        ctx.fillStyle = \"#e2e8f0\";\n        ctx.fillRect(startX, hy, tw, 38);")
+    html = html.replace("ctx.font = `bold 16px ${fontFamily}`;", "ctx.font = `bold 20px ${fontFamily}`;")
+    html = html.replace("ctx.font = `600 16px ${fontFamily}`;", "ctx.font = `700 20px ${fontFamily}`;")
+    html = html.replace("ctx.font = `600 15px ${fontFamily}`;", "ctx.font = `700 20px ${fontFamily}`;")
+    html = html.replace("let curY = hy + 34;\n        const rowH = 29;", "let curY = hy + 40;\n        const rowH = 38;")
+    html = html.replace("curY + 20);", "curY + 26);")
+    html = html.replace("curY + 19);", "curY + 26);")
+    html = html.replace("ctx.font = `500 17px ${fontFamily}`;", "ctx.font = `600 24px ${fontFamily}`;")
+    html = html.replace("ctx.font = `bold 21px ${fontFamily}`;", "ctx.font = `bold 28px ${fontFamily}`;")
+    html = html.replace("roundRectPath(ctx, x, by, w, 40, 14);", "roundRectPath(ctx, x, by, w, 48, 14);")
+    html = html.replace("ctx.fillText(title, x + 16, by + 27);", "ctx.fillText(title, x + 16, by + 33);")
     html = html.replace(
         """        lines.slice(0, 7).forEach((ln, idx) => {
           const text = ln.length > 74 ? ln.slice(0, 71) + "..." : ln;
           ctx.fillText(text, x + 16, by + 68 + idx * 28);
         });""",
         """        lines.forEach((ln, idx) => {
-          const text = ln.length > 68 ? ln.slice(0, 65) + "..." : ln;
-          ctx.fillText(text, x + 16, by + 72 + idx * 36);
+          const text = ln.length > 58 ? ln.slice(0, 55) + "..." : ln;
+          ctx.fillText(text, x + 16, by + 80 + idx * 38);
         });""",
     )
     html = html.replace(
@@ -673,7 +683,7 @@ def build() -> None:
     )
     html = html.replace(
         "const by = 2116, bh = 278;",
-        "const by = 1836, bh = H - 1836 - 28;",
+        "const by = 1954, bh = H - 1954 - 28;",
     )
     html = html.replace('width="1150" height="350" class="w-full block" style="height: 315px;"', 'width="1260" height="430" class="w-full block" style="height: 390px;"')
 
