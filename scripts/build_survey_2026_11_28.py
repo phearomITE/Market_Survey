@@ -431,7 +431,9 @@ def main() -> None:
                         if bbe:
                             bbes.append(bbe)
             avail = sum(c)
-            exact_mean = (sum(moves) / len(moves)) if moves else None
+            # Divide by ALL visited outlets in this scope (not-sold = 0) so 1/15 outlet cannot beat 15/15 outlets!
+            total_sub = len(rows_sub)
+            exact_mean = (sum(moves) / total_sub) if (moves and total_sub > 0) else None
             avg_mv = int(math.floor(exact_mean + 0.5)) if exact_mean is not None else None
             bbe_mode = mode_str(bbes) if bbes else "—"
             ncp_out = (int(round(ncp_vol)) if ncp_vol > 0 else "—") if is_ncp else "—"
