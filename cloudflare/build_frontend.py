@@ -3691,12 +3691,15 @@ def build() -> None:
     )
     # 9-Column Movement Rate Export (Date, Region, Dealer, Province, District, Commune, Outlet Type, Product, Movement Rate)
     MOVEMENT_EXPORT_JS = r"""
-    function exportMovementRateTemplateExcel(mode = "report") {
+    async function exportMovementRateTemplateExcel(mode = "report") {
       try {
-        if (typeof XLSX === "undefined") {
-          showToast("Excel library still loading, please try again in 2 seconds");
+        if (typeof showToast === "function") showToast("Generating Movement Data Excel...", "info");
+        const XLSX = typeof _ensureSheetJSLoaded === "function" ? await _ensureSheetJSLoaded() : window.XLSX;
+        if (!XLSX) {
+          showToast("Excel library failed to load, please check internet connection");
           return;
         }
+        if (typeof ensureCloudflareAdminDataLoaded === "function") await ensureCloudflareAdminDataLoaded();
         const allOutlets = typeof buildDashOutletsDataset === "function" ? buildDashOutletsDataset() : [];
         let targetOutlets = allOutlets;
         let activeProds = ALL_CMFB_PRODUCTS;
