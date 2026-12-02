@@ -526,7 +526,53 @@ def build() -> None:
     )
     html = html.replace(
         "const W = 2400, H = 2420;",
-        "const _maxNotes = Math.max((data.dontRules || []).length, (data.issues || []).length, (data.suggestions || []).length, 4);\n      const _maxTblRows = Math.max((data.leftRows || []).length, (data.rightRows || []).length, 28);\n      const _tblEndY = 498 + 54 + 46 + _maxTblRows * 40;\n      const _dynBh = Math.max(500, 108 + _maxNotes * 40);\n      const H = Math.max(2520, _tblEndY + 20 + _dynBh + 24);\n      const W = Math.round((H * 16) / 9);\n      const leftEnd = Math.round(W * 0.618);\n      const leftTotalW = leftEnd - 24;\n      const colGap = 28;\n      const halfW = Math.floor((leftTotalW - colGap) / 2);\n      const rightColX = 24 + halfW + colGap;",
+        """const _maxTblRows = Math.max((data.leftRows || []).length, (data.rightRows || []).length, 28);
+      const _tblEndY = 498 + 54 + 46 + _maxTblRows * 40;
+      const _measC = document.createElement("canvas");
+      const _measCtx = _measC.getContext("2d");
+      const _noteFont = "600 29px 'Kantumruy Pro', 'Noto Sans Khmer', 'Khmer OS Siemreap', 'Inter', Arial, sans-serif";
+      const wrapNoteLines = (rawLines, maxW) => {
+        const out = [];
+        _measCtx.font = _noteFont;
+        const seg = (typeof Intl !== "undefined" && Intl.Segmenter) ? new Intl.Segmenter("km", { granularity: "grapheme" }) : null;
+        (rawLines || []).forEach(raw => {
+          const str = String(raw || "").trim();
+          if (!str) return;
+          if (_measCtx.measureText(str).width <= maxW) { out.push(str); return; }
+          const tokens = str.split(/(\\s+)/);
+          let cur = "";
+          tokens.forEach(tok => {
+            if (!tok) return;
+            if (_measCtx.measureText(cur + tok).width <= maxW) { cur += tok; return; }
+            if (cur.trim()) { out.push(cur.trimEnd()); cur = tok.trimStart(); }
+            else { cur = tok; }
+            while (_measCtx.measureText(cur).width > maxW) {
+              const units = seg ? Array.from(seg.segment(cur), s => s.segment) : Array.from(cur);
+              if (units.length <= 1) break;
+              let cut = units.length - 1;
+              while (cut > 1 && _measCtx.measureText(units.slice(0, cut).join("")).width > maxW) cut--;
+              out.push(units.slice(0, cut).join(""));
+              cur = units.slice(cut).join("");
+            }
+          });
+          if (cur.trim()) out.push(cur.trimEnd());
+        });
+        return out;
+      };
+      const _estW = Math.round((Math.max(2560, _tblEndY + 620) * 16) / 9);
+      const _estBoxMaxW = Math.floor((Math.round(_estW * 0.618) - 24 - 48) / 3) - 32;
+      const _wDont = wrapNoteLines(data.dontRules, _estBoxMaxW);
+      const _wIss = wrapNoteLines(data.issues, _estBoxMaxW);
+      const _wSug = wrapNoteLines(data.suggestions, _estBoxMaxW);
+      const _maxNotes = Math.max(_wDont.length, _wIss.length, _wSug.length, 4);
+      const _dynBh = Math.max(500, 108 + _maxNotes * 40);
+      const H = Math.max(2520, _tblEndY + 20 + _dynBh + 24);
+      const W = Math.round((H * 16) / 9);
+      const leftEnd = Math.round(W * 0.618);
+      const leftTotalW = leftEnd - 24;
+      const colGap = 28;
+      const halfW = Math.floor((leftTotalW - colGap) / 2);
+      const rightColX = 24 + halfW + colGap;""",
     )
     html = html.replace(
         "ctx.fillRect(0, 0, W, 118);",
@@ -845,8 +891,7 @@ def build() -> None:
           const text = ln.length > 74 ? ln.slice(0, 71) + "..." : ln;
           ctx.fillText(text, x + 16, by + 68 + idx * 28);
         });""",
-        """        lines.forEach((ln, idx) => {
-          const text = ln.length > 62 ? ln.slice(0, 59) + "..." : ln;
+        """        wrapNoteLines(lines, w - 32).forEach((text, idx) => {
           ctx.fillText(text, x + 16, by + 88 + idx * 40);
         });""",
     )
