@@ -3155,7 +3155,7 @@
       const sevSet = typeof _getActiveSevSet === "function" ? _getActiveSevSet() : new Set();
       const ownMoves = typeof _getUnfilteredReportOwnMoves === "function" ? _getUnfilteredReportOwnMoves() : new Map();
       const filterBySev = sevSet.size > 0 && sevSet.size < 3 && ownMoves.size > 0;
-      const sevFiltered = ALL_CMFB_PRODUCTS.filter(p => {
+      const sevFiltered = ALL_CMFB_PRODUCTS.filter(p => p.key !== "exprez_melon").filter(p => {
         if (!filterBySev) return true;
         const mv = ownMoves.get(String(p.cmfb || "").trim().toLowerCase());
         return _matchesSeverityScore(mv, sevSet);
@@ -5667,9 +5667,10 @@
     }
 
     function getCategoryProducts() {
+      const base = ALL_CMFB_PRODUCTS.filter(p => p.key !== "exprez_melon");
       return dashMapState.categories.size > 0
-        ? ALL_CMFB_PRODUCTS.filter(p => dashMapState.categories.has(p.cat))
-        : ALL_CMFB_PRODUCTS;
+        ? base.filter(p => dashMapState.categories.has(p.cat))
+        : base;
     }
 
     function getActiveProducts() {
@@ -7886,13 +7887,14 @@
           .filter(Boolean);
         if (chosen.length) return chosen;
       }
+      const _baseP = ALL_CMFB_PRODUCTS.filter(p => p.key !== "exprez_melon");
       const _ss = typeof _getActiveSevSet === "function" ? _getActiveSevSet() : new Set();
       const _om = typeof _getUnfilteredReportOwnMoves === "function" ? _getUnfilteredReportOwnMoves() : new Map();
       if (_ss.size > 0 && _ss.size < 3 && _om.size > 0) {
-        const sub = ALL_CMFB_PRODUCTS.filter(p => _matchesSeverityScore(_om.get(String(p.cmfb || "").trim().toLowerCase()), _ss));
+        const sub = _baseP.filter(p => _matchesSeverityScore(_om.get(String(p.cmfb || "").trim().toLowerCase()), _ss));
         if (sub.length) return sub;
       }
-      return ALL_CMFB_PRODUCTS;
+      return _baseP;
     }
 
     async function preloadCompactReportSatTiles(W, H, reportData) {
@@ -7966,7 +7968,7 @@
       const sevSet = typeof _getActiveSevSet === "function" ? _getActiveSevSet() : new Set();
       const ownMoves = typeof _getUnfilteredReportOwnMoves === "function" ? _getUnfilteredReportOwnMoves() : new Map();
       const filterBySev = sevSet.size > 0 && sevSet.size < 3 && ownMoves.size > 0;
-      const list = ALL_CMFB_PRODUCTS.filter(p => {
+      const list = ALL_CMFB_PRODUCTS.filter(p => p.key !== "exprez_melon").filter(p => {
         if (!filterBySev) return true;
         const mv = ownMoves.get(String(p.cmfb || "").trim().toLowerCase());
         return _matchesSeverityScore(mv, sevSet);

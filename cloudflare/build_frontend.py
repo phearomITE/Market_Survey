@@ -3313,6 +3313,47 @@ def build() -> None:
     }""",
         1,
     )
+    # Exclude EXPREZ Melon from competitor Win/Lose matchups (use EXPREZ Can as main Own product vs Sting Can 330ml / Idol Can 330ml), while keeping EXPREZ Melon in Summary Performance By Product!
+    html = html.replace(
+        """    function getCategoryProducts() {
+      return dashMapState.categories.size > 0
+        ? ALL_CMFB_PRODUCTS.filter(p => dashMapState.categories.has(p.cat))
+        : ALL_CMFB_PRODUCTS;
+    }""",
+        """    function getCategoryProducts() {
+      const base = ALL_CMFB_PRODUCTS.filter(p => p.key !== "exprez_melon");
+      return dashMapState.categories.size > 0
+        ? base.filter(p => dashMapState.categories.has(p.cat))
+        : base;
+    }""",
+    )
+    html = html.replace(
+        """      const _ss = typeof _getActiveSevSet === "function" ? _getActiveSevSet() : new Set();
+      const _om = typeof _getUnfilteredReportOwnMoves === "function" ? _getUnfilteredReportOwnMoves() : new Map();
+      if (_ss.size > 0 && _ss.size < 3 && _om.size > 0) {
+        const sub = ALL_CMFB_PRODUCTS.filter(p => _matchesSeverityScore(_om.get(String(p.cmfb || "").trim().toLowerCase()), _ss));
+        if (sub.length) return sub;
+      }
+      return ALL_CMFB_PRODUCTS;
+    }""",
+        """      const _baseP = ALL_CMFB_PRODUCTS.filter(p => p.key !== "exprez_melon");
+      const _ss = typeof _getActiveSevSet === "function" ? _getActiveSevSet() : new Set();
+      const _om = typeof _getUnfilteredReportOwnMoves === "function" ? _getUnfilteredReportOwnMoves() : new Map();
+      if (_ss.size > 0 && _ss.size < 3 && _om.size > 0) {
+        const sub = _baseP.filter(p => _matchesSeverityScore(_om.get(String(p.cmfb || "").trim().toLowerCase()), _ss));
+        if (sub.length) return sub;
+      }
+      return _baseP;
+    }""",
+    )
+    html = html.replace(
+        "      const sevFiltered = ALL_CMFB_PRODUCTS.filter(p => {",
+        "      const sevFiltered = ALL_CMFB_PRODUCTS.filter(p => p.key !== \"exprez_melon\").filter(p => {",
+    )
+    html = html.replace(
+        "      const list = ALL_CMFB_PRODUCTS.filter(p => {\n        if (!filterBySev) return true;",
+        "      const list = ALL_CMFB_PRODUCTS.filter(p => p.key !== \"exprez_melon\").filter(p => {\n        if (!filterBySev) return true;",
+    )
     # Remove dealer logo pins & controls from Map Dashboard and Generate Report map
     html = html.replace(
         'const showDealers = document.getElementById("dash-opt-dealers")?.checked ?? true;',
