@@ -3878,9 +3878,198 @@ def build() -> None:
         "          }).sort((a, b) => a.sy - b.sy);",
         '          }).sort((a, b) => (a.rc.stats.severity === "EMERGENCY" ? 0 : 1) - (b.rc.stats.severity === "EMERGENCY" ? 0 : 1) || a.rc.stats.finalOwn - b.rc.stats.finalOwn || a.sy - b.sy);',
     )
+    # Compact 6-Card KPI Row on Map Dashboard (smaller cards + Geo Coverage 25/210/1651 + Commune Lose for selected product(s))
+    html = html.replace(
+        """        <!-- 3. Executive KPI Cards Row (4 Cards: Win & Lose ONLY — No Tie!) -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <div class="cmfb-dash-card cmfb-kpi-lift p-4 flex flex-col justify-between">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Outlets Visited</span>
+              <span id="dash-kpi-total-wow" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 tabular-nums">+4 vs LW</span>
+            </div>
+            <div class="mt-2 flex items-baseline gap-2">
+              <span id="dash-kpi-total" class="text-2xl sm:text-[28px] font-extrabold text-slate-900 tabular-nums leading-none">25</span>
+              <span id="dash-kpi-lw-total" class="text-[11px] font-semibold text-slate-400 tabular-nums">LW: 21</span>
+            </div>
+            <div class="mt-3 h-1.5 w-full rounded-full bg-slate-100 overflow-hidden">
+              <div id="dash-kpi-total-bar" class="h-full rounded-full bg-slate-800 transition-all duration-500" style="width: 100%"></div>
+            </div>
+            <div class="text-[10px] text-slate-400 mt-1.5 flex items-center justify-between">
+              <span id="dash-kpi-communes-count">Active Communes</span>
+              <span id="dash-kpi-cov-pct" class="font-bold text-slate-600 tabular-nums">+19% WoW</span>
+            </div>
+          </div>
+
+          <div class="cmfb-dash-card cmfb-kpi-lift p-4 flex flex-col justify-between">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[10px] font-bold uppercase tracking-wider" style="color:#008445">Win Outlets</span>
+              <span id="dash-kpi-win-pct" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 tabular-nums">0%</span>
+            </div>
+            <div class="mt-2 flex items-baseline gap-2">
+              <span id="dash-kpi-win" class="text-2xl sm:text-[28px] font-extrabold tabular-nums leading-none" style="color:#008445">0</span>
+              <span class="text-[11px] font-semibold text-emerald-700/80">CMFB Win</span>
+            </div>
+            <div class="mt-3 h-1.5 w-full rounded-full bg-emerald-100/70 overflow-hidden">
+              <div id="dash-kpi-win-bar" class="h-full rounded-full bg-[#008445] transition-all duration-500" style="width: 0%"></div>
+            </div>
+            <div class="text-[10px] text-slate-400 mt-1.5">Own movement ≥ competitor</div>
+          </div>
+
+          <div class="cmfb-dash-card cmfb-kpi-lift p-4 flex flex-col justify-between">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[10px] font-bold uppercase tracking-wider text-red-600">Lose Outlets</span>
+              <span id="dash-kpi-lose-pct" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-50 text-red-600 tabular-nums">0%</span>
+            </div>
+            <div class="mt-2 flex items-baseline gap-2">
+              <span id="dash-kpi-lose" class="text-2xl sm:text-[28px] font-extrabold text-red-600 tabular-nums leading-none">0</span>
+              <span class="text-[11px] font-semibold text-red-500/80">Competitor Win</span>
+            </div>
+            <div class="mt-3 h-1.5 w-full rounded-full bg-red-100/70 overflow-hidden">
+              <div id="dash-kpi-lose-bar" class="h-full rounded-full bg-red-600 transition-all duration-500" style="width: 0%"></div>
+            </div>
+            <div class="text-[10px] text-slate-400 mt-1.5">Highlighted red on commune map</div>
+          </div>
+
+          <div class="rounded-[20px] p-4 bg-gradient-to-br from-[#006837] via-[#047857] to-[#065f46] text-white shadow-[0_14px_30px_-12px_rgba(0,104,55,0.48)] flex flex-col justify-between cmfb-kpi-lift transition-transform">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-100/90">CMFB Win Rate</span>
+              <span id="dash-kpi-move-pill" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-white/15 text-white tabular-nums">Avg 8/10</span>
+            </div>
+            <div class="mt-2 flex items-baseline justify-between gap-2">
+              <span id="dash-kpi-rate" class="text-2xl sm:text-[28px] font-extrabold tabular-nums leading-none">0%</span>
+              <span id="dash-kpi-move-wow" class="text-[11px] font-bold text-emerald-200 tabular-nums">Win vs Lose</span>
+            </div>
+            <div class="mt-3 h-1.5 w-full rounded-full bg-white/20 overflow-hidden">
+              <div id="dash-kpi-rate-bar" class="h-full rounded-full bg-emerald-300 transition-all duration-500" style="width: 0%"></div>
+            </div>
+            <div id="dash-kpi-top-sku" class="text-[10px] text-emerald-100/90 mt-1.5 truncate">Top SKU: CB LITE</div>
+          </div>
+        </div>""",
+        """        <!-- 3. Compact 6-Card Executive KPI Row -->
+        <div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-2.5">
+          <div class="cmfb-dash-card cmfb-kpi-lift p-2.5 flex flex-col justify-between">
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-[9.5px] font-bold uppercase tracking-wider text-slate-400">Outlets Visited</span>
+              <span id="dash-kpi-total-wow" class="px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-emerald-50 text-emerald-700 tabular-nums">+0 vs LW</span>
+            </div>
+            <div class="mt-1 flex items-baseline gap-1.5">
+              <span id="dash-kpi-total" class="text-lg sm:text-xl font-extrabold text-slate-900 tabular-nums leading-none">0</span>
+              <span id="dash-kpi-lw-total" class="text-[10px] font-semibold text-slate-400 tabular-nums">LW: 0</span>
+            </div>
+            <div class="mt-1.5 h-1 w-full rounded-full bg-slate-100 overflow-hidden">
+              <div id="dash-kpi-total-bar" class="h-full rounded-full bg-slate-800 transition-all duration-500" style="width: 100%"></div>
+            </div>
+            <div class="text-[9.5px] text-slate-400 mt-1 flex items-center justify-between">
+              <span id="dash-kpi-communes-count" class="truncate">0 Communes</span>
+              <span id="dash-kpi-cov-pct" class="font-bold text-slate-600 tabular-nums">+0% WoW</span>
+            </div>
+          </div>
+
+          <div class="cmfb-dash-card cmfb-kpi-lift p-2.5 flex flex-col justify-between">
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-[9.5px] font-bold uppercase tracking-wider" style="color:#008445">Win Outlets</span>
+              <span id="dash-kpi-win-pct" class="px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-emerald-50 text-emerald-700 tabular-nums">0%</span>
+            </div>
+            <div class="mt-1 flex items-baseline gap-1.5">
+              <span id="dash-kpi-win" class="text-lg sm:text-xl font-extrabold tabular-nums leading-none" style="color:#008445">0</span>
+              <span class="text-[10px] font-semibold text-emerald-700/80">CMFB Win</span>
+            </div>
+            <div class="mt-1.5 h-1 w-full rounded-full bg-emerald-100/70 overflow-hidden">
+              <div id="dash-kpi-win-bar" class="h-full rounded-full bg-[#008445] transition-all duration-500" style="width: 0%"></div>
+            </div>
+            <div class="text-[9.5px] text-slate-400 mt-1 truncate">Own movement ≥ competitor</div>
+          </div>
+
+          <div class="cmfb-dash-card cmfb-kpi-lift p-2.5 flex flex-col justify-between">
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-[9.5px] font-bold uppercase tracking-wider text-red-600">Lose Outlets</span>
+              <span id="dash-kpi-lose-pct" class="px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-red-50 text-red-600 tabular-nums">0%</span>
+            </div>
+            <div class="mt-1 flex items-baseline gap-1.5">
+              <span id="dash-kpi-lose" class="text-lg sm:text-xl font-extrabold text-red-600 tabular-nums leading-none">0</span>
+              <span class="text-[10px] font-semibold text-red-500/80">Comp Win</span>
+            </div>
+            <div class="mt-1.5 h-1 w-full rounded-full bg-red-100/70 overflow-hidden">
+              <div id="dash-kpi-lose-bar" class="h-full rounded-full bg-red-600 transition-all duration-500" style="width: 0%"></div>
+            </div>
+            <div class="text-[9.5px] text-slate-400 mt-1 truncate">Highlighted on commune map</div>
+          </div>
+
+          <div class="rounded-2xl p-2.5 bg-gradient-to-br from-[#006837] via-[#047857] to-[#065f46] text-white shadow-[0_10px_22px_-10px_rgba(0,104,55,0.45)] flex flex-col justify-between cmfb-kpi-lift transition-transform">
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-[9.5px] font-bold uppercase tracking-wider text-emerald-100/90">CMFB Win Rate</span>
+              <span id="dash-kpi-move-pill" class="px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-white/15 text-white tabular-nums">Avg 0/10</span>
+            </div>
+            <div class="mt-1 flex items-baseline justify-between gap-1">
+              <span id="dash-kpi-rate" class="text-lg sm:text-xl font-extrabold tabular-nums leading-none">0%</span>
+              <span id="dash-kpi-move-wow" class="text-[10px] font-bold text-emerald-200 tabular-nums">0W / 0L</span>
+            </div>
+            <div class="mt-1.5 h-1 w-full rounded-full bg-white/20 overflow-hidden">
+              <div id="dash-kpi-rate-bar" class="h-full rounded-full bg-emerald-300 transition-all duration-500" style="width: 0%"></div>
+            </div>
+            <div id="dash-kpi-top-sku" class="text-[9.5px] text-emerald-100/90 mt-1 truncate">Top: CB LITE</div>
+          </div>
+
+          <div class="cmfb-dash-card cmfb-kpi-lift p-2.5 flex flex-col justify-between">
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-[9.5px] font-bold uppercase tracking-wider text-slate-500">Area Coverage</span>
+              <span class="px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-slate-100 text-slate-600">Cambodia</span>
+            </div>
+            <div class="mt-1 grid grid-cols-3 gap-1 text-center">
+              <div class="rounded-lg bg-emerald-50/70 py-1 px-0.5">
+                <div id="dash-kpi-prov-cov" class="text-[11px] font-extrabold text-emerald-800 tabular-nums leading-tight">0 / 25</div>
+                <div class="text-[8.5px] font-semibold text-slate-500">Provinces</div>
+              </div>
+              <div class="rounded-lg bg-sky-50/70 py-1 px-0.5">
+                <div id="dash-kpi-dist-cov" class="text-[11px] font-extrabold text-sky-800 tabular-nums leading-tight">0 / 210</div>
+                <div class="text-[8.5px] font-semibold text-slate-500">Districts</div>
+              </div>
+              <div class="rounded-lg bg-amber-50/70 py-1 px-0.5">
+                <div id="dash-kpi-comm-cov" class="text-[11px] font-extrabold text-amber-800 tabular-nums leading-tight">0 / 1651</div>
+                <div class="text-[8.5px] font-semibold text-slate-500">Communes</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="cmfb-dash-card cmfb-kpi-lift p-2.5 flex flex-col justify-between border-rose-200/80 bg-rose-50/25">
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-[9.5px] font-bold uppercase tracking-wider text-rose-700">Commune Lose</span>
+              <span id="dash-kpi-comm-lose-pct" class="px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-rose-100 text-rose-700 tabular-nums">0%</span>
+            </div>
+            <div class="mt-1 flex items-baseline gap-1.5">
+              <span id="dash-kpi-comm-lose" class="text-lg sm:text-xl font-extrabold text-rose-600 tabular-nums leading-none">0</span>
+              <span id="dash-kpi-comm-lose-of" class="text-[10px] font-semibold text-slate-500 tabular-nums">/ 0 Communes</span>
+            </div>
+            <div class="mt-1.5 h-1 w-full rounded-full bg-rose-100 overflow-hidden">
+              <div id="dash-kpi-comm-lose-bar" class="h-full rounded-full bg-rose-600 transition-all duration-500" style="width: 0%"></div>
+            </div>
+            <div id="dash-kpi-comm-lose-sub" class="text-[9.5px] font-semibold text-slate-500 mt-1 truncate">Emerg: 0 · Crit: 0</div>
+          </div>
+        </div>""",
+    )
+    html = html.replace(
+        '      setTxt("dash-kpi-top-sku", bestStat && total ? `Top: ${bestStat.prod.cmfb} (${bestStat.winPct}%)` : "No outlets in filter");',
+        """      setTxt("dash-kpi-top-sku", bestStat && total ? `Top: ${bestStat.prod.cmfb} (${bestStat.winPct}%)` : "No outlets in filter");
+      const _visProv = new Set(filtered.map(o => String(o.province || "").trim()).filter(Boolean)).size;
+      const _visDist = new Set(filtered.map(o => `${String(o.province || "").trim()}|${String(o.district || "").trim()}`).filter(k => !k.endsWith("|"))).size;
+      const _visComm = commStatsList.length;
+      setTxt("dash-kpi-prov-cov", `${_visProv} / 25`);
+      setTxt("dash-kpi-dist-cov", `${_visDist} / 210`);
+      setTxt("dash-kpi-comm-cov", `${_visComm} / 1651`);
+      const _emCommCnt = commStatsList.filter(c => c.severity === "EMERGENCY").length;
+      const _crCommCnt = commStatsList.filter(c => c.severity === "CRITICAL").length;
+      const _loseCommCnt = _emCommCnt + _crCommCnt;
+      const _loseCommPct = _visComm ? Math.round((_loseCommCnt / _visComm) * 100) : 0;
+      setTxt("dash-kpi-comm-lose", String(_loseCommCnt));
+      setTxt("dash-kpi-comm-lose-of", `/ ${_visComm} Communes`);
+      setTxt("dash-kpi-comm-lose-pct", `${_loseCommPct}%`);
+      setW("dash-kpi-comm-lose-bar", _loseCommPct);
+      setTxt("dash-kpi-comm-lose-sub", `Emerg (<5): ${_emCommCnt} · Crit (5–7): ${_crCommCnt}`);""",
+    )
+    # Reserve the EXACT full top-left summary table height in placedBoxes on Export PNG so ZERO callout notes ever sit behind the table!
     html = html.replace(
         "          const placedBoxes = [];",
-        "          const placedBoxes = (W >= 2000 && items.length > 0) ? [{ x: 12, y: 12, w: 604, h: Math.min(H - 100, 96 + items.length * 34) }] : [];",
+        "          const _tblRowEst = Math.min(36, [...commStatsMap.values()].filter(c => c.severity === \"EMERGENCY\" || c.severity === \"CRITICAL\").length);\n          const placedBoxes = (W >= 2000 && _tblRowEst > 0) ? [{ x: 0, y: 0, w: 636, h: Math.min(H - 40, 128 + _tblRowEst * 36) }] : [];",
     )
     # Sleek compact callout cards placed NEAR each commune boundary with SHORT small arrows (+35% bigger on 3200px Export PNG for crisp readability!)
     html = html.replace(
