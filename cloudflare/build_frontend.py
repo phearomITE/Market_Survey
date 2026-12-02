@@ -3962,9 +3962,27 @@ def build() -> None:
         }""",
     )
     # ALWAYS render Commune boundaries filtered by Severity Filter (Emergency Red / Critical Amber / Normal Green) even at All Cambodia zoom!
-    # Closer default All-Cambodia zoom on full-width Map Dashboard (8.15 instead of 7.35)
-    html = html.replace("zoomLevel: 7.35,", "zoomLevel: 8.15,")
-    html = html.replace("dashMapState.zoomLevel = 7.35;", "dashMapState.zoomLevel = 8.15;")
+    # Remove Product Matchup Cards strip & enlarge interactive Map Dashboard map stage + closer Cambodia default zoom (8.55)!
+    html = html.replace(
+        """        <!-- 4. Interactive Product Portfolio Strip (Win / Lose ONLY — Selected Rotate First!) -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between px-0.5">
+            <div class="flex items-center gap-2">
+              <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Product Matchup Cards</span>
+              <span id="dash-strip-count" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-200/70 text-slate-600 tabular-nums">18 SKUs</span>
+            </div>
+            <span class="text-[10px] text-slate-400">Win vs Lose only (No Tie) • Click to filter &amp; rotate first</span>
+          </div>
+          <div id="dash-product-cards" class="flex gap-2.5 overflow-x-auto pb-1.5 cmfb-scroll-strip snap-x"></div>
+        </div>""",
+        "",
+    )
+    html = html.replace(
+        'style="height: 84vh; min-height: 760px; max-height: 1020px;">\n            <canvas id="dash-map-canvas" width="1600" height="1040"',
+        'style="height: 90vh; min-height: 860px; max-height: 1180px;">\n            <canvas id="dash-map-canvas" width="1800" height="1140"',
+    )
+    html = html.replace("zoomLevel: 7.35,", "zoomLevel: 8.55,")
+    html = html.replace("dashMapState.zoomLevel = 7.35;", "dashMapState.zoomLevel = 8.55;")
     html = html.replace(
         "const showAllCommunePolys = (dashMapState.dealers.size > 0 || dashMapState.provinces.size > 0 || z >= 8.4);",
         "const showAllCommunePolys = true;",
