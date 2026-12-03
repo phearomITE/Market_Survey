@@ -901,7 +901,7 @@ def build() -> None:
     )
     html = html.replace(
         "ctx.fillText(`Territory Win / Lose Choropleth Map — Auto-Fit: ${mapDCode}`, mapBoxX + 18, mapBoxY + 29);",
-        "ctx.fillText(`Territory Win / Lose Products Commune Map — Dealer: ${mapDCode}`, mapBoxX + 18, mapBoxY + 37);",
+        "ctx.fillText(`Territory Products Lose by Commune Map — Dealer: ${mapDCode}`, mapBoxX + 18, mapBoxY + 37);",
     )
     html = html.replace(
         """      if (typeof renderCompactReportMap === "function") {
@@ -4962,11 +4962,20 @@ def build() -> None:
         html,
         count=1,
     )
-    html = html.replace("CMFB Commune Choropleth Win / Lose Map", "CMFB CB LITE Commune By Dealer Win / Lose Map")
-    html = html.replace("🗺️ Territory Win / Lose Choropleth Map", "Territory Win / Lose Products Commune Map")
+    html = html.replace("CMFB Commune Choropleth Win / Lose Map", "CMFB CB LITE Lose By Dealer with Commune Map")
+    html = html.replace("🗺️ Territory Win / Lose Choropleth Map", "Territory Products Lose by Commune Map")
     html = html.replace(
         'Territory Win / Lose Choropleth Map — Auto-Fit: ${mapDCode}',
-        'Territory Win / Lose Products Commune Map — Dealer: ${mapDCode === "ALL" ? "All" : mapDCode}',
+        'Territory Products Lose by Commune Map — Dealer: ${mapDCode === "ALL" ? "All" : mapDCode}',
+    )
+    # Display Ownership "Own" as "CMFB" in Summary Performance By Product (UI + Export PNG) while keeping internal row.owner === "Own" logic intact
+    html = html.replace(
+        '<td class="py-1 px-1 text-center font-semibold ${isOwn ? \'text-[#0d6832]\' : \'text-slate-500\'}">${row.owner}</td>',
+        '<td class="py-1 px-1 text-center font-semibold ${isOwn ? \'text-[#0d6832]\' : \'text-slate-500\'}">${isOwn ? "CMFB" : row.owner}</td>',
+    )
+    html = html.replace(
+        "ctx.fillText(row.owner, startX + (cols[1] + cols[2]) / 2, curY + 28);",
+        'ctx.fillText(row.owner === "Own" ? "CMFB" : row.owner, startX + (cols[1] + cols[2]) / 2, curY + 28);',
     )
     html = html.replace(">Auto-Fit</span>", ">Dealer: All</span>")
     html = html.replace(
