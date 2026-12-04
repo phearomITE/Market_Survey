@@ -2711,20 +2711,15 @@ def build() -> None:
         return Number.isFinite(n.lat) ? n.lat : 11.55;
       };
 
-      // Auto-split into 2 zoomed slides (Part 1: North, Part 2: South) when > 18 communes or wide North-South span (> 2.2 deg)!
+      // Auto-split 50/50 into 2 balanced zoomed slides (Part 1: North half, Part 2: South half) when > 16 communes or wide North-South span!
       const latsAll = allRiskNotes.map(_getNoteLat);
       const latSpan = latsAll.length ? (Math.max(...latsAll) - Math.min(...latsAll)) : 0;
       let slices = [{ notes: allRiskNotes, label: "", fileSuffix: "" }];
-      if (allRiskNotes.length > 18 || (allRiskNotes.length >= 10 && latSpan > 2.2)) {
+      if (allRiskNotes.length > 16 || (allRiskNotes.length >= 10 && latSpan > 2.2)) {
         const withLat = allRiskNotes.map(n => ({ n, lat: _getNoteLat(n) })).sort((a, b) => b.lat - a.lat);
-        const midGeo = (Math.max(...latsAll) + Math.min(...latsAll)) / 2;
-        let north = withLat.filter(x => x.lat >= midGeo).map(x => x.n);
-        let south = withLat.filter(x => x.lat < midGeo).map(x => x.n);
-        if (north.length < 4 || south.length < 4) {
-          const half = Math.ceil(withLat.length / 2);
-          north = withLat.slice(0, half).map(x => x.n);
-          south = withLat.slice(half).map(x => x.n);
-        }
+        const half = Math.ceil(withLat.length / 2);
+        const north = withLat.slice(0, half).map(x => x.n);
+        const south = withLat.slice(half).map(x => x.n);
         slices = [
           { notes: north, label: "Part 1/2 — North", fileSuffix: "_Part1_North" },
           { notes: south, label: "Part 2/2 — South", fileSuffix: "_Part2_South" }
@@ -2770,16 +2765,17 @@ def build() -> None:
             const cLon = (fitMinLon + fitMaxLon) / 2;
             const cLat = (fitMinLat + fitMaxLat) / 2;
             const tblOffset = riskNotes.length > 0 ? 820 : 48;
-            const availW = mapW - tblOffset - 48;
+            const rightDockW = riskNotes.length > 0 ? 410 : 48;
+            const availW = mapW - tblOffset - rightDockW - 48;
             const availH = mapH - 72;
             const wxSpan = Math.max(0.00018, Math.abs(lonToWorldX(fitMaxLon, 0) - lonToWorldX(fitMinLon, 0)));
             const wySpan = Math.max(0.00018, Math.abs(latToWorldY(fitMinLat, 0) - latToWorldY(fitMaxLat, 0)));
-            const zX = Math.log2((availW * 0.94) / wxSpan);
-            const zY = Math.log2((availH * 0.94) / wySpan);
+            const zX = Math.log2((availW * 0.92) / wxSpan);
+            const zY = Math.log2((availH * 0.92) / wySpan);
             const autoZ = Math.max(7.8, Math.min(13.8, Math.min(zX, zY)));
             dashMapState.zoomLevel = slices.length > 1 ? autoZ : Math.max(autoZ, prevCam.zoomLevel > 9.8 ? prevCam.zoomLevel : 0);
             const lonPerPx = 360 / (256 * Math.pow(2, dashMapState.zoomLevel));
-            dashMapState.centerLon = cLon - (riskNotes.length > 0 ? (tblOffset / 2) * lonPerPx : 0);
+            dashMapState.centerLon = cLon - (riskNotes.length > 0 ? ((tblOffset - rightDockW) / 2) * lonPerPx : 0);
             dashMapState.centerLat = cLat;
 
             const layer = dashMapState.mapLayer;
@@ -2979,9 +2975,9 @@ def build() -> None:
           });
         }
 
-        // 4. Clean Bottom-Right Boundary Line Color Legend (Province = Blue, Dealer = Purple, Commune = Slate)
+        // 4. Clean Bottom-Center Boundary Line Color Legend (Province = Blue, Dealer = Purple, Commune = Slate — clear of both Left Table & Right Callout Dock!)
         {
-          const lgW = 470, lgH = 44, lgX = W - lgW - 40, lgY = mapTop + mapH - lgH - 16;
+          const lgW = 470, lgH = 44, lgX = Math.round((820 + (W - 400)) / 2 - lgW / 2), lgY = mapTop + mapH - lgH - 16;
           ctx.save();
           ctx.fillStyle = "rgba(255, 255, 255, 0.94)";
           ctx.strokeStyle = "rgba(15, 23, 42, 0.22)";
@@ -3932,7 +3928,7 @@ def build() -> None:
           });
         }
         const _pngContextComms = [];
-        const _drawnPolyScreenBoxes = [];
+        window._drawnPolyScreenBoxes = [];
         dealers.forEach(d => {
           const inFilter = _activeDSet.has(d.code);
           const comms = getDealerCommunes(d.code);
@@ -3956,13 +3952,13 @@ def build() -> None:
               ctx.fillStyle = _isEm ? "rgba(220, 38, 38, 0.88)" : (_isCrit ? "rgba(245, 158, 11, 0.88)" : "rgba(0, 132, 69, 0.84)");
               ctx.fill();
               renderedCommunes.push({ comm: c, stats: st });
-              if (c.bbox) { const [x0, y1] = proj(c.bbox[0], c.bbox[1]); const [x1, y0] = proj(c.bbox[2], c.bbox[3]); _drawnPolyScreenBoxes.push([Math.min(x0,x1), Math.min(y0,y1), Math.max(x0,x1), Math.max(y0,y1)]); }
+              if (c.bbox) { const [x0, y1] = proj(c.bbox[0], c.bbox[1]); const [x1, y0] = proj(c.bbox[2], c.bbox[3]); window._drawnPolyScreenBoxes.push([Math.min(x0,x1), Math.min(y0,y1), Math.max(x0,x1), Math.max(y0,y1)]); }
             } else {
               ctx.fillStyle = showDealerComms ? "rgba(255, 255, 255, 0.72)" : (isSat ? "rgba(255,255,255,0.12)" : "rgba(255, 255, 255, 0.78)");
               ctx.fill();
               if (showDealerComms) {
                 _pngContextComms.push(c);
-                if (c.bbox) { const [x0, y1] = proj(c.bbox[0], c.bbox[1]); const [x1, y0] = proj(c.bbox[2], c.bbox[3]); _drawnPolyScreenBoxes.push([Math.min(x0,x1), Math.min(y0,y1), Math.max(x0,x1), Math.max(y0,y1)]); }
+                if (c.bbox) { const [x0, y1] = proj(c.bbox[0], c.bbox[1]); const [x1, y0] = proj(c.bbox[2], c.bbox[3]); window._drawnPolyScreenBoxes.push([Math.min(x0,x1), Math.min(y0,y1), Math.max(x0,x1), Math.max(y0,y1)]); }
               }
             }
 
@@ -4108,7 +4104,7 @@ def build() -> None:
     # Prioritize Emergency (<5) FIRST when placing nearby callout notes AND reserve top-left table zone on Export PNG so zero notes ever overlap the table!
     html = html.replace(
         "          }).sort((a, b) => a.sy - b.sy);",
-        '          }).sort((a, b) => (a.rc.stats.severity === "EMERGENCY" ? 0 : 1) - (b.rc.stats.severity === "EMERGENCY" ? 0 : 1) || a.rc.stats.finalOwn - b.rc.stats.finalOwn || a.sy - b.sy);',
+        '          }).sort((a, b) => (W >= 2000) ? (a.sy - b.sy) : ((a.rc.stats.severity === "EMERGENCY" ? 0 : 1) - (b.rc.stats.severity === "EMERGENCY" ? 0 : 1) || a.rc.stats.finalOwn - b.rc.stats.finalOwn || a.sy - b.sy));',
     )
     # Compact 6-Card KPI Row on Map Dashboard (smaller cards + Geo Coverage 25/210/1651 + Commune Lose for selected product(s))
     html = html.replace(
@@ -4301,7 +4297,7 @@ def build() -> None:
     # Reserve the EXACT full top-left summary table height & width (760px + margin = 816px) in placedBoxes on Export PNG so ZERO callout notes ever sit behind the table!
     html = html.replace(
         "          const placedBoxes = [];",
-        "          const _tblRowEst = (window._pngExportAllowedCommKeys instanceof Set) ? window._pngExportAllowedCommKeys.size : Math.min(36, [...commStatsMap.values()].filter(c => c.severity === \"EMERGENCY\" || c.severity === \"CRITICAL\").length);\n          const placedBoxes = (W >= 2000 && _tblRowEst > 0) ? [{ x: 0, y: 0, w: 816, h: Math.min(H - 40, 130 + _tblRowEst * 42) }] : [];",
+        "          const _tblRowEst = (window._pngExportAllowedCommKeys instanceof Set) ? window._pngExportAllowedCommKeys.size : Math.min(36, [...commStatsMap.values()].filter(c => c.severity === \"EMERGENCY\" || c.severity === \"CRITICAL\").length);\n          const placedBoxes = (W >= 2000 && _tblRowEst > 0) ? [{ x: 0, y: 0, w: 816, h: Math.min(H - 40, 130 + _tblRowEst * 42) }] : [];\n          let _pngDockIdx = 0;",
     )
     # Sleek compact callout cards placed NEAR each commune boundary with SHORT small arrows (+35% bigger on 3200px Export PNG for crisp readability!)
     html = html.replace(
@@ -4336,7 +4332,9 @@ def build() -> None:
             let cardY = Math.max(74, Math.min(H - cardH - 36, sy - cardH / 2 - 20));""",
         """            const _many = items.length > 3;
             const prods = s.prodLines.slice(0, 1);
-            const cardH = _pngBoost ? 98 : 66;
+            const _dockSlotGap = 10;
+            const _dockAvailH = H - 90;
+            const cardH = _pngBoost ? Math.max(76, Math.min(98, Math.floor((_dockAvailH - _dockSlotGap * Math.max(0, items.length - 1)) / Math.max(1, items.length)))) : 66;
             const allPts = items.map(it => [it.sx, it.sy]);
             const padM = 12;
             const overlapsBox = (x, y) => placedBoxes.some(pb =>
@@ -4345,45 +4343,43 @@ def build() -> None:
             const coversPt = (x, y) => allPts.some(([px, py]) =>
               px > x - 14 && px < x + cardW + 14 && py > y - 14 && py < y + cardH + 14
             );
-            const _polyBoxes = (typeof _drawnPolyScreenBoxes !== "undefined") ? _drawnPolyScreenBoxes : [];
+            const _polyBoxes = Array.isArray(window._drawnPolyScreenBoxes) ? window._drawnPolyScreenBoxes : [];
             const overlapsPoly = (x, y) => _polyBoxes.some(([x0, y0, x1, y1]) =>
               x < x1 + 10 && x + cardW + 10 > x0 && y < y1 + 10 && y + cardH + 10 > y0
             );
             let cardX = Math.max(padM, Math.min(W - cardW - padM, sx + 34));
             let cardY = Math.max(padM + 44, Math.min(H - cardH - padM, sy - cardH / 2));
-            const rings = [48, 96, 156, 224, 300, 390, 490, 610, 750, 920, 1120, 1360, 1620];
-            const dirs = [
-              [1, 0], [-1, 0], [0, -1], [0, 1],
-              [1, -0.6], [-1, -0.6], [1, 0.6], [-1, 0.6],
-              [0.6, -1], [-0.6, -1], [0.6, 1], [-0.6, 1]
-            ];
-            let bestPos = null, bestScore = Infinity;
-            for (const rad of rings) {
-              for (const [ux, uy] of dirs) {
-                const cx = sx + ux * (rad + (ux !== 0 ? cardW / 2 : 0)) - cardW / 2;
-                const cy = sy + uy * (rad + (uy !== 0 ? cardH / 2 : 0)) - cardH / 2;
-                const rx = Math.max(padM, Math.min(W - cardW - padM, cx));
-                const ry = Math.max(padM + 40, Math.min(H - cardH - padM, cy));
-                if (overlapsBox(rx, ry)) continue;
-                const pen = (overlapsPoly(rx, ry) ? 60000 : 0) + (coversPt(rx, ry) ? 9000 : 0);
-                const dist = Math.hypot((rx + cardW / 2) - sx, (ry + cardH / 2) - sy) + pen;
-                if (dist < bestScore) { bestScore = dist; bestPos = [rx, ry]; }
-              }
-              if (bestPos && bestScore < 4000) break;
-            }
-            if (!bestPos || bestScore >= 50000) {
-              // Full-canvas scan preferring completely open Satellite space OUTSIDE all District & Commune polygons!
-              for (let gy = padM + 40; gy <= H - cardH - padM; gy += 36) {
-                for (let gx = padM; gx <= W - cardW - padM; gx += 48) {
-                  if (overlapsBox(gx, gy)) continue;
-                  const pen = (overlapsPoly(gx, gy) ? 60000 : 0) + (coversPt(gx, gy) ? 9000 : 0);
-                  const dist = Math.hypot((gx + cardW / 2) - sx, (gy + cardH / 2) - sy) + pen;
-                  if (dist < bestScore) { bestScore = dist; bestPos = [gx, gy]; }
+            if (_pngBoost) {
+              // Dock cleanly on the RIGHT edge OUTSIDE all District & Commune polygons (matches Generate Report reference style!)
+              const _stackH = items.length * cardH + Math.max(0, items.length - 1) * _dockSlotGap;
+              const _startY = Math.max(18, Math.floor((H - 64 - _stackH) / 2));
+              cardX = W - cardW - 22;
+              cardY = _startY + _pngDockIdx * (cardH + _dockSlotGap);
+              _pngDockIdx++;
+            } else {
+              const rings = [48, 96, 156, 224, 300, 390, 490, 610, 750, 920];
+              const dirs = [
+                [1, 0], [-1, 0], [0, -1], [0, 1],
+                [1, -0.6], [-1, -0.6], [1, 0.6], [-1, 0.6],
+                [0.6, -1], [-0.6, -1], [0.6, 1], [-0.6, 1]
+              ];
+              let bestPos = null, bestScore = Infinity;
+              for (const rad of rings) {
+                for (const [ux, uy] of dirs) {
+                  const cx = sx + ux * (rad + (ux !== 0 ? cardW / 2 : 0)) - cardW / 2;
+                  const cy = sy + uy * (rad + (uy !== 0 ? cardH / 2 : 0)) - cardH / 2;
+                  const rx = Math.max(padM, Math.min(W - cardW - padM, cx));
+                  const ry = Math.max(padM + 40, Math.min(H - cardH - padM, cy));
+                  if (overlapsBox(rx, ry)) continue;
+                  const pen = (overlapsPoly(rx, ry) ? 60000 : 0) + (coversPt(rx, ry) ? 9000 : 0);
+                  const dist = Math.hypot((rx + cardW / 2) - sx, (ry + cardH / 2) - sy) + pen;
+                  if (dist < bestScore) { bestScore = dist; bestPos = [rx, ry]; }
                 }
+                if (bestPos && bestScore < 4000) break;
               }
-            }
-            if (!bestPos) return;
-            cardX = bestPos[0]; cardY = bestPos[1];""",
+              if (!bestPos) return;
+              cardX = bestPos[0]; cardY = bestPos[1];
+            }""",
     )
     # Remove single-pass vertical nudge loop (bestPos is already strictly non-overlapping with all placedBoxes!)
     html = html.replace(
