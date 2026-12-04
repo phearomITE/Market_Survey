@@ -2862,6 +2862,7 @@ def build() -> None:
         ctx.strokeRect(24, mapTop, mapW, mapH);
 
         // 3. Bigger, Crisp Top-Left Floating Executive Summary Table (18px rows, sorted by Region-Dealer then Movement)
+        let _tblBottomY = mapTop + 18;
         if (riskNotes.length > 0) {
           const sortedTblNotes = [...riskNotes].sort((a, b) => {
             const rdA = [a.region, a.dealer].filter(Boolean).join("-");
@@ -2879,8 +2880,9 @@ def build() -> None:
           const tHdrH = 52;
           const colHdrH = 42;
           const rowH = 42;
-          const maxRows = Math.min(sortedTblNotes.length, Math.floor((mapH - 110) / rowH));
+          const maxRows = Math.min(sortedTblNotes.length, Math.floor((mapH - 170) / rowH));
           const th = tHdrH + colHdrH + maxRows * rowH + 12;
+          _tblBottomY = ty + th;
 
           ctx.save();
           ctx.shadowColor = "rgba(15, 23, 42, 0.34)";
@@ -2974,9 +2976,9 @@ def build() -> None:
           });
         }
 
-        // 4. Clean Bottom-Center Boundary Line Color Legend (Province = Blue, Dealer = Purple, Commune = Slate — clear of both Left Table & Right Callout Dock!)
+        // 4. Clean Boundary Line Color Legend directly BELOW the top-left Summary Table (Province = Blue, Dealer = Purple, Commune = Slate)
         {
-          const lgW = 470, lgH = 44, lgX = Math.round((820 + (W - 400)) / 2 - lgW / 2), lgY = mapTop + mapH - lgH - 16;
+          const lgW = 490, lgH = 46, lgX = 44, lgY = Math.min(mapTop + mapH - lgH - 14, _tblBottomY + 14);
           ctx.save();
           ctx.fillStyle = "rgba(255, 255, 255, 0.94)";
           ctx.strokeStyle = "rgba(15, 23, 42, 0.22)";
@@ -4296,7 +4298,7 @@ def build() -> None:
     # Reserve the EXACT full top-left summary table height & width (760px + margin = 816px) in placedBoxes on Export PNG so ZERO callout notes ever sit behind the table!
     html = html.replace(
         "          const placedBoxes = [];",
-        "          const _tblRowEst = (window._pngExportAllowedCommKeys instanceof Set) ? window._pngExportAllowedCommKeys.size : Math.min(36, [...commStatsMap.values()].filter(c => c.severity === \"EMERGENCY\" || c.severity === \"CRITICAL\").length);\n          const placedBoxes = (W >= 2000 && _tblRowEst > 0) ? [{ x: 0, y: 0, w: 816, h: Math.min(H - 40, 130 + _tblRowEst * 42) }] : [];\n          let _pngDockIdx = 0;",
+        "          const _tblRowEst = (window._pngExportAllowedCommKeys instanceof Set) ? window._pngExportAllowedCommKeys.size : Math.min(36, [...commStatsMap.values()].filter(c => c.severity === \"EMERGENCY\" || c.severity === \"CRITICAL\").length);\n          const placedBoxes = (W >= 2000 && _tblRowEst > 0) ? [{ x: 0, y: 0, w: 816, h: Math.min(H - 20, 196 + _tblRowEst * 42) }] : [];\n          let _pngDockIdx = 0;",
     )
     # Sleek compact callout cards placed NEAR each commune boundary with SHORT small arrows (+35% bigger on 3200px Export PNG for crisp readability!)
     html = html.replace(
