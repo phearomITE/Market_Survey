@@ -5105,6 +5105,111 @@ def build() -> None:
     document.addEventListener("DOMContentLoaded", () => setTimeout(syncReportDateDMY, 60));
     function todayISO() {""",
     )
+    # Remove Clear All button from Submission History so field users cannot accidentally wipe history
+    html = re.sub(
+        r'<button type="button" onclick="clearHistory\(\)"[\s\S]*?Clear All\s*</button>',
+        '',
+        html,
+        count=1,
+    )
+    # Auto-save New Survey work-in-progress to localStorage on every change / app close, and auto-restore on reopen!
+    html = html.replace(
+        "function saveDraft() {",
+        """const CMFB_WIP_KEY = "cmfb_form_wip_v1";
+    let _wipSaveTimer = null;
+    function clearFormWip() {
+      try { localStorage.removeItem(CMFB_WIP_KEY); } catch (_) {}
+    }
+    function saveFormWip() {
+      try {
+        if (typeof editingId !== "undefined" && editingId) return;
+        if (typeof state === "undefined" || !state) return;
+        const hasAny = Boolean(
+          state.region || state.dealer || state.outlet_name || state.outlet_type ||
+          state.group_no || state.member_no || state.phone_number || state.location_of_visit_text ||
+          state.gps_location || state.key_issues_detail || state.initiative_idea_suggestion ||
+          (state.products && Object.keys(state.products).length > 0)
+        );
+        if (!hasAny) { localStorage.removeItem(CMFB_WIP_KEY); return; }
+        localStorage.setItem(CMFB_WIP_KEY, JSON.stringify({ state, savedAt: Date.now() }));
+      } catch (_) {}
+    }
+    function scheduleSaveFormWip() {
+      if (_wipSaveTimer) clearTimeout(_wipSaveTimer);
+      _wipSaveTimer = setTimeout(saveFormWip, 150);
+    }
+    function restoreFormWip() {
+      try {
+        if (typeof editingId !== "undefined" && editingId) return;
+        const raw = localStorage.getItem(CMFB_WIP_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (!parsed || !parsed.state) return;
+        if (parsed.savedAt && (Date.now() - Number(parsed.savedAt)) > 24 * 3600 * 1000) {
+          localStorage.removeItem(CMFB_WIP_KEY);
+          return;
+        }
+        const s = parsed.state;
+        const setVal = (id, v) => { const el = document.getElementById(id); if (el && v !== undefined && v !== null) el.value = v; };
+        if (s.region) {
+          state.region = s.region;
+          setVal("region", s.region);
+          if (typeof onRegionChange === "function") onRegionChange(s.region);
+        }
+        if (s.dealer) {
+          state.dealer = s.dealer;
+          setVal("dealer", s.dealer);
+        }
+        if (s.report_date) {
+          state.report_date = s.report_date;
+          setVal("report_date", s.report_date);
+          if (typeof syncReportDateDMY === "function") syncReportDateDMY();
+        }
+        ["group_no", "member_no", "outlet_name", "outlet_type", "is_new_outlet", "phone_number", "location_of_visit_text", "key_issues_detail", "initiative_idea_suggestion"].forEach(k => {
+          if (s[k] !== undefined && s[k] !== null && s[k] !== "") {
+            state[k] = s[k];
+            setVal(k, s[k]);
+          }
+        });
+        if (s.gps_location) {
+          state.gps_location = s.gps_location;
+          setVal("gps_location", s.gps_location);
+          if (typeof onGpsManualInput === "function") onGpsManualInput(s.gps_location);
+        }
+        if (s.products && typeof s.products === "object") {
+          state.products = JSON.parse(JSON.stringify(s.products));
+        }
+        if (typeof syncSummaryVisibility === "function") syncSummaryVisibility();
+        if (typeof renderProductList === "function") renderProductList();
+        if (typeof updateMainButton === "function") updateMainButton();
+      } catch (_) {}
+    }
+    document.addEventListener("DOMContentLoaded", () => {
+      const vNew = document.getElementById("view-new");
+      if (vNew) {
+        vNew.addEventListener("input", scheduleSaveFormWip, true);
+        vNew.addEventListener("change", scheduleSaveFormWip, true);
+        vNew.addEventListener("click", () => setTimeout(scheduleSaveFormWip, 40), true);
+      }
+      window.addEventListener("pagehide", saveFormWip);
+      window.addEventListener("beforeunload", saveFormWip);
+      document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") saveFormWip(); });
+      setTimeout(restoreFormWip, 180);
+    });
+    function saveDraft() {
+      clearFormWip();""",
+        1,
+    )
+    html = html.replace(
+        "      if (!validateSurvey()) return;",
+        "      if (!validateSurvey()) return;\n      clearFormWip();",
+        1,
+    )
+    html = html.replace(
+        "    function resetForm(notify) {",
+        "    function resetForm(notify) {\n      if (notify) clearFormWip();",
+        1,
+    )
     # Remove Autofill & Reset buttons from survey form header cleanly
     html = re.sub(
         r'<div id="utility-actions"[\s\S]*?</div>\s*(?=</div>\s*</header>)',
