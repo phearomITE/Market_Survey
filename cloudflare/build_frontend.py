@@ -2688,43 +2688,31 @@ def build() -> None:
         """                    <div class="text-xs font-extrabold text-slate-900 truncate">${n.communeKh || n.commune} <span class="text-[10.5px] font-bold text-slate-500">• ${n.count} ${n.count === 1 ? "Outlet" : "Outlets"}</span></div>
                     <div class="text-[10px] text-slate-500 truncate"><strong class="text-slate-700">${[n.region, n.dealer].filter(Boolean).join("-")}</strong> • ${PROV_KH_GLOBAL[n.province] || n.province} • ${n.district}</div>""",
     )
-    # Include ALL Emergency (<5) & Critical (5-7) Commune Movement Risk Notes in Export PNG (auto-splits into Part 1 North & Part 2 South when many communes!)
+    # Single Clean 16:9 Map Dashboard Export PNG (NO callouts, NO 2-file split; auto-splits Table into Left+Right 2 tables if > maxRows; 7 columns: # | Region | Dealer | Commune | Outlets | Movement | Status; sorted by Movement then Region-Dealer!)
     PNG_EXPORT_UPGRADE_JS = """    async function downloadDashboardMapPNG() {
       const snap = window._dashLatestSnapshot;
       if (!snap) return;
 
       const allCommList = snap.commStatsMap ? [...snap.commStatsMap.values()] : (snap.visibleRiskNotes || []);
       const _dSev = (typeof _getDashSevSet === "function") ? _getDashSevSet() : new Set(["EMERGENCY", "CRITICAL"]);
-      const rk = { EMERGENCY: 0, CRITICAL: 1, NORMAL: 2 };
-      const allRiskNotes = allCommList
+      const riskNotes = allCommList
         .filter(n => {
           if (_dSev.size > 0 && _dSev.size < 3 && !_dSev.has(n.severity)) return false;
           if (_dSev.size === 1 && _dSev.has("NORMAL")) return n.severity === "NORMAL";
           return n.status === "lose" && (n.severity === "EMERGENCY" || n.severity === "CRITICAL");
-        })
-        .sort((a, b) => rk[a.severity] - rk[b.severity] || a.finalOwn - b.finalOwn || b.count - a.count);
+        });
 
-      const _getNoteLat = (n) => {
-        const comms = typeof getDealerCommunes === "function" ? getDealerCommunes(n.dealer) : [];
-        const match = comms.find(c => c.key === n.key || c.commune === n.commune);
-        if (match && match.label && Number.isFinite(match.label[1])) return match.label[1];
-        return Number.isFinite(n.lat) ? n.lat : 11.55;
-      };
-
-      // Auto-split 50/50 into 2 balanced zoomed slides (Part 1: North half, Part 2: South half) when > 16 communes or wide North-South span!
-      const latsAll = allRiskNotes.map(_getNoteLat);
-      const latSpan = latsAll.length ? (Math.max(...latsAll) - Math.min(...latsAll)) : 0;
-      let slices = [{ notes: allRiskNotes, label: "", fileSuffix: "" }];
-      if (allRiskNotes.length > 16 || (allRiskNotes.length >= 10 && latSpan > 2.2)) {
-        const withLat = allRiskNotes.map(n => ({ n, lat: _getNoteLat(n) })).sort((a, b) => b.lat - a.lat);
-        const half = Math.ceil(withLat.length / 2);
-        const north = withLat.slice(0, half).map(x => x.n);
-        const south = withLat.slice(half).map(x => x.n);
-        slices = [
-          { notes: north, label: "Part 1/2 — North", fileSuffix: "_Part1_North" },
-          { notes: south, label: "Part 2/2 — South", fileSuffix: "_Part2_South" }
-        ];
-      }
+      // Sort strictly by Movement ascending (worst first), then Region, then Dealer, then Commune!
+      const sortedTblNotes = [...riskNotes].sort((a, b) => {
+        const mvA = (a.prodLines && a.prodLines[0] && Number.isFinite(a.prodLines[0].own)) ? a.prodLines[0].own : Number(a.finalOwn ?? 99);
+        const mvB = (b.prodLines && b.prodLines[0] && Number.isFinite(b.prodLines[0].own)) ? b.prodLines[0].own : Number(b.finalOwn ?? 99);
+        if (mvA !== mvB) return mvA - mvB;
+        const rCmp = String(a.region || "").localeCompare(String(b.region || ""), undefined, { numeric: true, sensitivity: "base" });
+        if (rCmp !== 0) return rCmp;
+        const dCmp = String(a.dealer || "").localeCompare(String(b.dealer || ""), undefined, { numeric: true, sensitivity: "base" });
+        if (dCmp !== 0) return dCmp;
+        return String(a.communeKh || a.commune || "").localeCompare(String(b.communeKh || b.commune || ""));
+      });
 
       const W = 3200;
       const headerH = 100;
@@ -2733,296 +2721,310 @@ def build() -> None:
       const mapTop = headerH + 18;
       const mapW = W - 48;
 
+      const rowH = 38;
+      const maxRowsPerTbl = Math.max(12, Math.floor((mapH - 180) / rowH));
+      const useTwoTables = sortedTblNotes.length > maxRowsPerTbl;
+      const tblW = useTwoTables ? 820 : 900;
+
       const prevCam = {
         centerLon: dashMapState.centerLon,
         centerLat: dashMapState.centerLat,
         zoomLevel: dashMapState.zoomLevel
       };
 
-      const renderOneSlice = async (riskNotes, sliceLabel, fileSuffix) => {
-        window._pngExportAllowedCommKeys = slices.length > 1 ? new Set(riskNotes.map(n => n.key)) : null;
-        try {
-          let minLon = Infinity, maxLon = -Infinity, minLat = Infinity, maxLat = -Infinity;
-          const targetList = riskNotes.length ? riskNotes : allCommList;
-          targetList.forEach(s => {
-            const comms = typeof getDealerCommunes === "function" ? getDealerCommunes(s.dealer) : [];
-            const match = comms.find(c => c.key === s.key || c.commune === s.commune);
-            if (match && match.bbox) {
-              minLon = Math.min(minLon, match.bbox[0]);
-              minLat = Math.min(minLat, match.bbox[1]);
-              maxLon = Math.max(maxLon, match.bbox[2]);
-              maxLat = Math.max(maxLat, match.bbox[3]);
-            } else if (Number.isFinite(s.lon) && Number.isFinite(s.lat)) {
-              minLon = Math.min(minLon, s.lon - 0.05);
-              maxLon = Math.max(maxLon, s.lon + 0.05);
-              minLat = Math.min(minLat, s.lat - 0.04);
-              maxLat = Math.max(maxLat, s.lat + 0.04);
-            }
-          });
-          if (Number.isFinite(minLon) && typeof lonToWorldX === "function" && typeof latToWorldY === "function") {
-            const fitMinLon = minLon - 0.08, fitMaxLon = maxLon + 0.08;
-            const fitMinLat = minLat - 0.08, fitMaxLat = maxLat + 0.08;
-            const cLon = (fitMinLon + fitMaxLon) / 2;
-            const cLat = (fitMinLat + fitMaxLat) / 2;
-            const tblOffset = riskNotes.length > 0 ? 820 : 48;
-            const availW = mapW - tblOffset - 48;
-            const availH = mapH - 72;
-            const wxSpan = Math.max(0.00018, Math.abs(lonToWorldX(fitMaxLon, 0) - lonToWorldX(fitMinLon, 0)));
-            const wySpan = Math.max(0.00018, Math.abs(latToWorldY(fitMinLat, 0) - latToWorldY(fitMaxLat, 0)));
-            const zX = Math.log2((availW * 0.94) / wxSpan);
-            const zY = Math.log2((availH * 0.94) / wySpan);
-            const autoZ = Math.max(7.8, Math.min(13.8, Math.min(zX, zY)));
-            dashMapState.zoomLevel = slices.length > 1 ? autoZ : Math.max(autoZ, prevCam.zoomLevel > 9.8 ? prevCam.zoomLevel : 0);
-            const lonPerPx = 360 / (256 * Math.pow(2, dashMapState.zoomLevel));
-            dashMapState.centerLon = cLon - (riskNotes.length > 0 ? (tblOffset / 2) * lonPerPx : 0);
-            dashMapState.centerLat = cLat;
+      window._pngExportAllowedCommKeys = null;
+      try {
+        let minLon = Infinity, maxLon = -Infinity, minLat = Infinity, maxLat = -Infinity;
+        const targetList = sortedTblNotes.length ? sortedTblNotes : allCommList;
+        targetList.forEach(s => {
+          const comms = typeof getDealerCommunes === "function" ? getDealerCommunes(s.dealer) : [];
+          const match = comms.find(c => c.key === s.key || c.commune === s.commune);
+          if (match && match.bbox) {
+            minLon = Math.min(minLon, match.bbox[0]);
+            minLat = Math.min(minLat, match.bbox[1]);
+            maxLon = Math.max(maxLon, match.bbox[2]);
+            maxLat = Math.max(maxLat, match.bbox[3]);
+          } else if (Number.isFinite(s.lon) && Number.isFinite(s.lat)) {
+            minLon = Math.min(minLon, s.lon - 0.05);
+            maxLon = Math.max(maxLon, s.lon + 0.05);
+            minLat = Math.min(minLat, s.lat - 0.04);
+            maxLat = Math.max(maxLat, s.lat + 0.04);
+          }
+        });
+        if (Number.isFinite(minLon) && typeof lonToWorldX === "function" && typeof latToWorldY === "function") {
+          const fitMinLon = minLon - 0.08, fitMaxLon = maxLon + 0.08;
+          const fitMinLat = minLat - 0.08, fitMaxLat = maxLat + 0.08;
+          const cLon = (fitMinLon + fitMaxLon) / 2;
+          const cLat = (fitMinLat + fitMaxLat) / 2;
+          const leftReserve = sortedTblNotes.length > 0 ? (tblW + 64) : 48;
+          const rightReserve = useTwoTables ? (tblW + 64) : 48;
+          const availW = Math.max(800, mapW - leftReserve - rightReserve);
+          const availH = mapH - 72;
+          const wxSpan = Math.max(0.00018, Math.abs(lonToWorldX(fitMaxLon, 0) - lonToWorldX(fitMinLon, 0)));
+          const wySpan = Math.max(0.00018, Math.abs(latToWorldY(fitMinLat, 0) - latToWorldY(fitMaxLat, 0)));
+          const zX = Math.log2((availW * 0.94) / wxSpan);
+          const zY = Math.log2((availH * 0.94) / wySpan);
+          const autoZ = Math.max(7.8, Math.min(13.8, Math.min(zX, zY)));
+          dashMapState.zoomLevel = Math.max(autoZ, prevCam.zoomLevel > 9.8 ? prevCam.zoomLevel : 0);
+          const lonPerPx = 360 / (256 * Math.pow(2, dashMapState.zoomLevel));
+          dashMapState.centerLon = cLon - ((leftReserve - rightReserve) / 2) * lonPerPx;
+          dashMapState.centerLat = cLat;
 
-            const layer = dashMapState.mapLayer;
-            if ((layer === "street" || layer === "satellite") && typeof requestSlippyTile === "function") {
-              const z = dashMapState.zoomLevel;
-              const tz = Math.max(5, Math.min(16, Math.round(z)));
-              const scale = Math.pow(2, z - tz);
-              const tileSize = 256 * scale;
-              const maxTile = Math.pow(2, tz);
-              const cWX = lonToWorldX(dashMapState.centerLon, z);
-              const cWY = latToWorldY(dashMapState.centerLat, z);
-              const tlWX = cWX - mapW / 2, tlWY = cWY - mapH / 2;
-              const xS = Math.floor(tlWX / tileSize), xE = Math.floor((tlWX + mapW) / tileSize);
-              const yS = Math.floor(tlWY / tileSize), yE = Math.floor((tlWY + mapH) / tileSize);
-              const pending = [];
-              for (let tx = xS; tx <= xE; tx++) {
-                for (let ty = yS; ty <= yE; ty++) {
-                  if (ty < 0 || ty >= maxTile) continue;
-                  const wrapX = ((tx % maxTile) + maxTile) % maxTile;
-                  const entry = requestSlippyTile(layer, tz, wrapX, ty);
-                  if (entry && entry.status === "loading" && entry.img) {
-                    pending.push(new Promise(res => {
-                      entry.img.addEventListener("load", res, { once: true });
-                      entry.img.addEventListener("error", res, { once: true });
-                    }));
-                  }
+          const layer = dashMapState.mapLayer;
+          if ((layer === "street" || layer === "satellite") && typeof requestSlippyTile === "function") {
+            const z = dashMapState.zoomLevel;
+            const tz = Math.max(5, Math.min(16, Math.round(z)));
+            const scale = Math.pow(2, z - tz);
+            const tileSize = 256 * scale;
+            const maxTile = Math.pow(2, tz);
+            const cWX = lonToWorldX(dashMapState.centerLon, z);
+            const cWY = latToWorldY(dashMapState.centerLat, z);
+            const tlWX = cWX - mapW / 2, tlWY = cWY - mapH / 2;
+            const xS = Math.floor(tlWX / tileSize), xE = Math.floor((tlWX + mapW) / tileSize);
+            const yS = Math.floor(tlWY / tileSize), yE = Math.floor((tlWY + mapH) / tileSize);
+            const pending = [];
+            for (let tx = xS; tx <= xE; tx++) {
+              for (let ty = yS; ty <= yE; ty++) {
+                if (ty < 0 || ty >= maxTile) continue;
+                const wrapX = ((tx % maxTile) + maxTile) % maxTile;
+                const entry = requestSlippyTile(layer, tz, wrapX, ty);
+                if (entry && entry.status === "loading" && entry.img) {
+                  pending.push(new Promise(res => {
+                    entry.img.addEventListener("load", res, { once: true });
+                    entry.img.addEventListener("error", res, { once: true });
+                  }));
                 }
               }
-              if (pending.length) {
-                await Promise.race([Promise.all(pending), new Promise(r => setTimeout(r, 2400))]);
-              }
+            }
+            if (pending.length) {
+              await Promise.race([Promise.all(pending), new Promise(r => setTimeout(r, 2400))]);
             }
           }
-        } catch (e) {}
+        }
+      } catch (e) {}
 
-        const out = document.createElement("canvas");
-        out.width = W; out.height = H;
-        const ctx = out.getContext("2d");
+      const out = document.createElement("canvas");
+      out.width = W; out.height = H;
+      const ctx = out.getContext("2d");
 
-        ctx.fillStyle = "#f8fafc";
-        ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = "#f8fafc";
+      ctx.fillRect(0, 0, W, H);
+
+      ctx.fillStyle = "#006837";
+      ctx.fillRect(0, 0, W, headerH);
+
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.roundRect(22, 10, 210, 80, 12);
+      ctx.fill();
+      const _dashLogo = document.getElementById("cmfb-logo-img");
+      if (_dashLogo && _dashLogo.complete && _dashLogo.naturalWidth > 0) {
+        const _la = _dashLogo.naturalWidth / _dashLogo.naturalHeight;
+        let _lh = 72, _lw = _lh * _la;
+        if (_lw > 194) { _lw = 194; _lh = _lw / _la; }
+        ctx.drawImage(_dashLogo, 22 + (210 - _lw) / 2, 10 + (80 - _lh) / 2, _lw, _lh);
+      }
+
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "800 32px Inter, system-ui, sans-serif";
+      ctx.textAlign = "left";
+      ctx.fillText("CMFB Commune Choropleth Win / Lose Map", 256, 61);
+      ctx.textAlign = "right";
+      ctx.font = "700 20px Inter, system-ui, sans-serif";
+      const emCnt = sortedTblNotes.filter(n => n.severity === "EMERGENCY").length;
+      const crCnt = sortedTblNotes.filter(n => n.severity === "CRITICAL").length;
+      ctx.fillText(`Outlets: ${snap.total}  |  Emergency (<5): ${emCnt}  •  Critical (5–7): ${crCnt}`, W - 36, 58);
+
+      const mapCanvas = document.createElement("canvas");
+      mapCanvas.width = mapW; mapCanvas.height = mapH;
+      const mCtx = mapCanvas.getContext("2d");
+      renderDashMapToContext(mCtx, mapW, mapH, false);
+      try {
+        ctx.drawImage(mapCanvas, 24, mapTop);
+        out.toDataURL("image/png");
+      } catch (e) {
+        renderDashMapToContext(mCtx, mapW, mapH, true);
+        ctx.drawImage(mapCanvas, 24, mapTop);
+      }
+      dashMapState.centerLon = prevCam.centerLon;
+      dashMapState.centerLat = prevCam.centerLat;
+      dashMapState.zoomLevel = prevCam.zoomLevel;
+
+      ctx.strokeStyle = "#cbd5e1";
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(24, mapTop, mapW, mapH);
+
+      // 3. Draw 1 or 2 Executive Summary Tables (# | Region | Dealer | Commune | Outlets | Movement | Status)
+      const drawSummaryTable = (rowsSlice, startIdx, tx, ty, tw, titleText) => {
+        if (!rowsSlice.length) return ty;
+        const tHdrH = 48;
+        const colHdrH = 38;
+        const rowsCap = Math.min(rowsSlice.length, maxRowsPerTbl);
+        const th = tHdrH + colHdrH + rowsCap * rowH + 10;
+
+        ctx.save();
+        ctx.shadowColor = "rgba(15, 23, 42, 0.34)";
+        ctx.shadowBlur = 16;
+        ctx.shadowOffsetY = 5;
+        ctx.fillStyle = "rgba(255, 255, 255, 0.96)";
+        ctx.beginPath();
+        ctx.roundRect(tx, ty, tw, th, 14);
+        ctx.fill();
+        ctx.restore();
+
+        ctx.strokeStyle = "rgba(15, 23, 42, 0.20)";
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.roundRect(tx, ty, tw, th, 14);
+        ctx.stroke();
 
         ctx.fillStyle = "#006837";
-        ctx.fillRect(0, 0, W, headerH);
-
-        ctx.fillStyle = "#ffffff";
         ctx.beginPath();
-        ctx.roundRect(22, 10, 210, 80, 12);
+        ctx.roundRect(tx, ty, tw, tHdrH, [14, 14, 0, 0]);
         ctx.fill();
-        const _dashLogo = document.getElementById("cmfb-logo-img");
-        if (_dashLogo && _dashLogo.complete && _dashLogo.naturalWidth > 0) {
-          const _la = _dashLogo.naturalWidth / _dashLogo.naturalHeight;
-          let _lh = 72, _lw = _lh * _la;
-          if (_lw > 194) { _lw = 194; _lh = _lw / _la; }
-          ctx.drawImage(_dashLogo, 22 + (210 - _lw) / 2, 10 + (80 - _lh) / 2, _lw, _lh);
-        }
 
         ctx.fillStyle = "#ffffff";
-        ctx.font = "800 32px Inter, system-ui, sans-serif";
+        ctx.font = "800 20px Inter, system-ui, sans-serif";
         ctx.textAlign = "left";
-        const _hdrTitle = sliceLabel
-          ? `CMFB Commune Choropleth Win / Lose Map  (${sliceLabel})`
-          : "CMFB Commune Choropleth Win / Lose Map";
-        ctx.fillText(_hdrTitle, 256, 61);
-        ctx.textAlign = "right";
-        ctx.font = "700 20px Inter, system-ui, sans-serif";
-        const emCnt = riskNotes.filter(n => n.severity === "EMERGENCY").length;
-        const crCnt = riskNotes.filter(n => n.severity === "CRITICAL").length;
-        ctx.fillText(`Outlets: ${snap.total}  |  Emergency (<5): ${emCnt}  •  Critical (5–7): ${crCnt}`, W - 36, 58);
+        ctx.fillText(titleText, tx + 16, ty + 31);
 
-        const mapCanvas = document.createElement("canvas");
-        mapCanvas.width = mapW; mapCanvas.height = mapH;
-        const mCtx = mapCanvas.getContext("2d");
-        renderDashMapToContext(mCtx, mapW, mapH, false);
-        try {
-          ctx.drawImage(mapCanvas, 24, mapTop);
-          out.toDataURL("image/png");
-        } catch (e) {
-          renderDashMapToContext(mCtx, mapW, mapH, true);
-          ctx.drawImage(mapCanvas, 24, mapTop);
-        }
-
+        const chY = ty + tHdrH;
+        ctx.fillStyle = "#f1f5f9";
+        ctx.fillRect(tx + 1, chY, tw - 2, colHdrH);
         ctx.strokeStyle = "#cbd5e1";
-        ctx.lineWidth = 1.5;
-        ctx.strokeRect(24, mapTop, mapW, mapH);
+        ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(tx, chY + colHdrH); ctx.lineTo(tx + tw, chY + colHdrH); ctx.stroke();
 
-        // 3. Bigger, Crisp Top-Left Floating Executive Summary Table (18px rows, sorted by Region-Dealer then Movement)
-        let _tblBottomY = mapTop + 18;
-        if (riskNotes.length > 0) {
-          const sortedTblNotes = [...riskNotes].sort((a, b) => {
-            const rdA = [a.region, a.dealer].filter(Boolean).join("-");
-            const rdB = [b.region, b.dealer].filter(Boolean).join("-");
-            const rdCmp = rdA.localeCompare(rdB, undefined, { numeric: true, sensitivity: "base" });
-            if (rdCmp !== 0) return rdCmp;
-            const mvA = (a.prodLines && a.prodLines[0] && Number.isFinite(a.prodLines[0].own)) ? a.prodLines[0].own : Number(a.finalOwn ?? 99);
-            const mvB = (b.prodLines && b.prodLines[0] && Number.isFinite(b.prodLines[0].own)) ? b.prodLines[0].own : Number(b.finalOwn ?? 99);
-            if (mvA !== mvB) return mvA - mvB;
-            return String(a.communeKh || a.commune || "").localeCompare(String(b.communeKh || b.commune || ""));
-          });
-          const tx = 44;
-          const ty = mapTop + 18;
-          const tw = 760;
-          const tHdrH = 52;
-          const colHdrH = 42;
-          const rowH = 42;
-          const maxRows = Math.min(sortedTblNotes.length, Math.floor((mapH - 170) / rowH));
-          const th = tHdrH + colHdrH + maxRows * rowH + 12;
-          _tblBottomY = ty + th;
+        // Column X offsets scaled cleanly to tw
+        const cNum = tx + 14;
+        const cReg = tx + 54;
+        const cDlr = tx + 130;
+        const cCom = tx + 224;
+        const cOut = tx + tw - 285;
+        const cMov = tx + tw - 175;
+        const cSta = tx + tw - 66;
 
-          ctx.save();
-          ctx.shadowColor = "rgba(15, 23, 42, 0.34)";
-          ctx.shadowBlur = 16;
-          ctx.shadowOffsetY = 5;
-          ctx.fillStyle = "rgba(255, 255, 255, 0.96)";
-          ctx.beginPath();
-          ctx.roundRect(tx, ty, tw, th, 14);
-          ctx.fill();
-          ctx.restore();
+        ctx.fillStyle = "#334155";
+        ctx.font = "800 16px Inter, system-ui, sans-serif";
+        ctx.textAlign = "left";
+        ctx.fillText("#", cNum, chY + 25);
+        ctx.fillText("Region", cReg, chY + 25);
+        ctx.fillText("Dealer", cDlr, chY + 25);
+        ctx.fillText("Commune", cCom, chY + 25);
+        ctx.textAlign = "center";
+        ctx.fillText("Outlets", cOut, chY + 25);
+        ctx.fillText("Movement", cMov, chY + 25);
+        ctx.fillText("Status", cSta, chY + 25);
 
-          ctx.strokeStyle = "rgba(15, 23, 42, 0.20)";
-          ctx.lineWidth = 1.4;
-          ctx.beginPath();
-          ctx.roundRect(tx, ty, tw, th, 14);
-          ctx.stroke();
+        rowsSlice.slice(0, rowsCap).forEach((n, idx) => {
+          const ry = chY + colHdrH + idx * rowH;
+          const isEm = n.severity === "EMERGENCY";
+          const isNorm = n.severity === "NORMAL";
 
-          ctx.fillStyle = "#006837";
-          ctx.beginPath();
-          ctx.roundRect(tx, ty, tw, tHdrH, [14, 14, 0, 0]);
-          ctx.fill();
-
-          ctx.fillStyle = "#ffffff";
-          ctx.font = "800 22px Inter, system-ui, sans-serif";
-          ctx.textAlign = "left";
-          const _tblTitle = sliceLabel
-            ? `Summary — ${sliceLabel} (${sortedTblNotes.length})`
-            : `Emergency (<5) & Critical (5–7) Summary (${sortedTblNotes.length})`;
-          ctx.fillText(_tblTitle, tx + 18, ty + 34);
-
-          const chY = ty + tHdrH;
-          ctx.fillStyle = "#f1f5f9";
-          ctx.fillRect(tx + 1, chY, tw - 2, colHdrH);
-          ctx.strokeStyle = "#cbd5e1";
+          if (idx % 2 === 1) {
+            ctx.fillStyle = "rgba(248, 250, 252, 0.92)";
+            ctx.fillRect(tx + 1, ry, tw - 2, rowH);
+          }
+          ctx.strokeStyle = "rgba(226, 232, 240, 0.85)";
           ctx.lineWidth = 1;
-          ctx.beginPath(); ctx.moveTo(tx, chY + colHdrH); ctx.lineTo(tx + tw, chY + colHdrH); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(tx + 8, ry + rowH); ctx.lineTo(tx + tw - 8, ry + rowH); ctx.stroke();
 
-          ctx.fillStyle = "#334155";
-          ctx.font = "800 18px Inter, system-ui, sans-serif";
           ctx.textAlign = "left";
-          ctx.fillText("#", tx + 16, chY + 28);
-          ctx.fillText("Region-Dealer", tx + 58, chY + 28);
-          ctx.fillText("Commune (Outlets)", tx + 240, chY + 28);
-          ctx.textAlign = "right";
-          ctx.fillText("Movement", tx + tw - 18, chY + 28);
+          ctx.fillStyle = "#64748b";
+          ctx.font = "700 16.5px Inter, system-ui, sans-serif";
+          ctx.fillText(String(startIdx + idx + 1), cNum, ry + 25);
 
-          sortedTblNotes.slice(0, maxRows).forEach((n, idx) => {
-            const ry = chY + colHdrH + idx * rowH;
-            const isEm = n.severity === "EMERGENCY";
+          ctx.fillStyle = "#0f172a";
+          ctx.font = "800 16.5px Inter, system-ui, sans-serif";
+          ctx.fillText(String(n.region || "—"), cReg, ry + 25);
+          ctx.fillText(String(n.dealer || "—"), cDlr, ry + 25);
 
-            if (idx % 2 === 1) {
-              ctx.fillStyle = "rgba(248, 250, 252, 0.92)";
-              ctx.fillRect(tx + 1, ry, tw - 2, rowH);
-            }
-            ctx.strokeStyle = "rgba(226, 232, 240, 0.85)";
-            ctx.lineWidth = 1;
-            ctx.beginPath(); ctx.moveTo(tx + 8, ry + rowH); ctx.lineTo(tx + tw - 8, ry + rowH); ctx.stroke();
+          const cKh = n.communeKh || n.commune || "—";
+          ctx.fillStyle = "#1e293b";
+          ctx.font = "700 16.5px 'Kantumruy Pro', 'Noto Sans Khmer', Inter, system-ui, sans-serif";
+          ctx.fillText(cKh.length > 22 ? cKh.slice(0, 21) + "…" : cKh, cCom, ry + 25);
 
-            ctx.textAlign = "left";
-            ctx.fillStyle = "#64748b";
-            ctx.font = "700 18px Inter, system-ui, sans-serif";
-            ctx.fillText(String(idx + 1), tx + 16, ry + 28);
+          ctx.textAlign = "center";
+          ctx.fillStyle = "#0f172a";
+          ctx.font = "800 16.5px Inter, system-ui, sans-serif";
+          ctx.fillText(String(n.count || 0), cOut, ry + 25);
 
-            const rd = [n.region, n.dealer].filter(Boolean).join("-");
-            ctx.fillStyle = "#0f172a";
-            ctx.font = "800 18px Inter, system-ui, sans-serif";
-            ctx.fillText(rd || "—", tx + 58, ry + 28);
-
-            const cKh = n.communeKh || n.commune || "—";
-            const cLbl = `${cKh} (${n.count})`;
-            ctx.fillStyle = "#1e293b";
-            ctx.font = "700 18px 'Kantumruy Pro', 'Noto Sans Khmer', Inter, system-ui, sans-serif";
-            ctx.fillText(cLbl.length > 28 ? cLbl.slice(0, 27) + "…" : cLbl, tx + 240, ry + 28);
-
-            const pl = (n.prodLines && n.prodLines[0]) || null;
-            const mvTxt = pl ? `${pl.own} : ${pl.compScore}` : `${n.finalOwn} : ${n.finalComp}`;
-            const pillW = 92, pillH = 30;
-            const px = tx + tw - pillW - 16;
-            const py = ry + (rowH - pillH) / 2;
-            ctx.fillStyle = isEm ? "#fef2f2" : "#fffbeb";
-            ctx.strokeStyle = isEm ? "#f87171" : "#fbbf24";
-            ctx.lineWidth = 1.5;
-            ctx.beginPath();
-            ctx.roundRect(px, py, pillW, pillH, 14);
-            ctx.fill(); ctx.stroke();
-
-            ctx.textAlign = "center";
-            ctx.fillStyle = isEm ? "#dc2626" : "#d97706";
-            ctx.font = "900 18px Inter, system-ui, sans-serif";
-            ctx.fillText(mvTxt, px + pillW / 2, py + 21.5);
-          });
-        }
-
-        // 4. Clean Boundary Line Color Legend directly BELOW the top-left Summary Table (Province = Blue, Dealer = Purple, Commune = Slate)
-        {
-          const lgW = 490, lgH = 46, lgX = 44, lgY = Math.min(mapTop + mapH - lgH - 14, _tblBottomY + 14);
-          ctx.save();
-          ctx.fillStyle = "rgba(255, 255, 255, 0.94)";
-          ctx.strokeStyle = "rgba(15, 23, 42, 0.22)";
+          // Movement Pill
+          const pl = (n.prodLines && n.prodLines[0]) || null;
+          const mvTxt = pl ? `${pl.own} : ${pl.compScore}` : `${n.finalOwn} : ${n.finalComp}`;
+          const pillW = 82, pillH = 27;
+          const px = cMov - pillW / 2;
+          const py = ry + (rowH - pillH) / 2;
+          ctx.fillStyle = isEm ? "#fef2f2" : (isNorm ? "#ecfdf5" : "#fffbeb");
+          ctx.strokeStyle = isEm ? "#f87171" : (isNorm ? "#34d399" : "#fbbf24");
           ctx.lineWidth = 1.4;
-          ctx.beginPath(); ctx.roundRect(lgX, lgY, lgW, lgH, 12); ctx.fill(); ctx.stroke();
-          ctx.font = "800 16px Inter, system-ui, sans-serif";
-          ctx.textAlign = "left";
-          const itemsLeg = [
-            { label: "Province", color: "#0284c7", dash: [8, 4], lw: 4 },
-            { label: "Dealer", color: "#7c3aed", dash: [], lw: 3 },
-            { label: "Commune", color: "#334155", dash: [], lw: 2 },
-          ];
-          let cxL = lgX + 18;
-          itemsLeg.forEach(it => {
-            ctx.strokeStyle = it.color; ctx.lineWidth = it.lw; ctx.setLineDash(it.dash);
-            ctx.beginPath(); ctx.moveTo(cxL, lgY + lgH / 2); ctx.lineTo(cxL + 34, lgY + lgH / 2); ctx.stroke();
-            ctx.setLineDash([]);
-            ctx.fillStyle = "#0f172a";
-            ctx.fillText(it.label, cxL + 42, lgY + lgH / 2 + 6);
-            cxL += 150;
-          });
-          ctx.restore();
-        }
+          ctx.beginPath();
+          ctx.roundRect(px, py, pillW, pillH, 13);
+          ctx.fill(); ctx.stroke();
+          ctx.fillStyle = isEm ? "#dc2626" : (isNorm ? "#059669" : "#d97706");
+          ctx.font = "900 16px Inter, system-ui, sans-serif";
+          ctx.fillText(mvTxt, cMov, py + 19);
 
-        const a = document.createElement("a");
-        a.download = `CMFB_Commune_Risk_Map_${new Date().toISOString().slice(0, 10)}${fileSuffix}.png`;
-        a.href = out.toDataURL("image/png");
-        a.click();
+          // Status Pill (Emergency / Critical / Normal)
+          const stLbl = isEm ? "Emergency" : (isNorm ? "Normal" : "Critical");
+          const stW = 104, stH = 27;
+          const sxP = cSta - stW / 2;
+          ctx.fillStyle = isEm ? "#dc2626" : (isNorm ? "#059669" : "#d97706");
+          ctx.beginPath();
+          ctx.roundRect(sxP, py, stW, stH, 13);
+          ctx.fill();
+          ctx.fillStyle = "#ffffff";
+          ctx.font = "800 14.5px Inter, system-ui, sans-serif";
+          ctx.fillText(stLbl, cSta, py + 18.5);
+        });
+        return ty + th;
       };
 
-      try {
-        for (let si = 0; si < slices.length; si++) {
-          await renderOneSlice(slices[si].notes, slices[si].label, slices[si].fileSuffix);
-          if (si < slices.length - 1) await new Promise(r => setTimeout(r, 380));
+      let _tblBottomY = mapTop + 18;
+      if (sortedTblNotes.length > 0) {
+        if (useTwoTables) {
+          const half = Math.ceil(sortedTblNotes.length / 2);
+          const leftRows = sortedTblNotes.slice(0, half);
+          const rightRows = sortedTblNotes.slice(half);
+          _tblBottomY = drawSummaryTable(leftRows, 0, 44, mapTop + 18, tblW, `Summary — Table 1/2 (1–${leftRows.length} of ${sortedTblNotes.length})`);
+          drawSummaryTable(rightRows, half, W - tblW - 44, mapTop + 18, tblW, `Summary — Table 2/2 (${half + 1}–${sortedTblNotes.length} of ${sortedTblNotes.length})`);
+        } else {
+          _tblBottomY = drawSummaryTable(sortedTblNotes, 0, 44, mapTop + 18, tblW, `Emergency (<5) & Critical (5–7) Summary (${sortedTblNotes.length})`);
         }
-      } finally {
-        window._pngExportAllowedCommKeys = null;
-        dashMapState.centerLon = prevCam.centerLon;
-        dashMapState.centerLat = prevCam.centerLat;
-        dashMapState.zoomLevel = prevCam.zoomLevel;
       }
-      if (typeof showToast === "function") {
-        showToast(slices.length > 1 ? `Exported 2 Zoomed Map PNGs (Part 1 North + Part 2 South)!` : `Exported High-Res Map PNG (${W}×${mapH})!`, "success");
+
+      // 4. Clean Boundary Line Color Legend directly BELOW Table 1 (Province = Blue, Dealer = Purple, Commune = Slate)
+      {
+        const lgW = 490, lgH = 46, lgX = 44, lgY = Math.min(mapTop + mapH - lgH - 14, _tblBottomY + 14);
+        ctx.save();
+        ctx.fillStyle = "rgba(255, 255, 255, 0.94)";
+        ctx.strokeStyle = "rgba(15, 23, 42, 0.22)";
+        ctx.lineWidth = 1.4;
+        ctx.beginPath(); ctx.roundRect(lgX, lgY, lgW, lgH, 12); ctx.fill(); ctx.stroke();
+        ctx.font = "800 16px Inter, system-ui, sans-serif";
+        ctx.textAlign = "left";
+        const itemsLeg = [
+          { label: "Province", color: "#0284c7", dash: [8, 4], lw: 4 },
+          { label: "Dealer", color: "#7c3aed", dash: [], lw: 3 },
+          { label: "Commune", color: "#334155", dash: [], lw: 2 },
+        ];
+        let cxL = lgX + 18;
+        itemsLeg.forEach(it => {
+          ctx.strokeStyle = it.color; ctx.lineWidth = it.lw; ctx.setLineDash(it.dash);
+          ctx.beginPath(); ctx.moveTo(cxL, lgY + lgH / 2); ctx.lineTo(cxL + 34, lgY + lgH / 2); ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.fillStyle = "#0f172a";
+          ctx.fillText(it.label, cxL + 42, lgY + lgH / 2 + 6);
+          cxL += 150;
+        });
+        ctx.restore();
       }
+
+      const a = document.createElement("a");
+      a.download = `CMFB_Commune_Risk_Map_${new Date().toISOString().slice(0, 10)}.png`;
+      a.href = out.toDataURL("image/png");
+      a.click();
+      if (typeof showToast === "function") showToast(`Exported High-Res Map PNG (${W}×${mapH})!`, "success");
     }"""
     html = re.sub(
         r'    function downloadDashboardMapPNG\(\) \{[\s\S]*?Exported Clean High-Res Map PNG!", "success"\);\s*\}, "image/png"\);\s*\}',
@@ -3256,7 +3258,7 @@ def build() -> None:
     # Show sleek compact callout notes with short arrows near each Emergency (<5) & Critical (5-7) commune boundary!
     html = html.replace(
         'const showCallouts = document.getElementById("dash-opt-callouts")?.checked ?? true;',
-        'const showCallouts = true;',
+        'const showCallouts = (W < 2000);',
     )
     html = html.replace(
         'const showPoints = document.getElementById("dash-opt-points")?.checked ?? true;',
