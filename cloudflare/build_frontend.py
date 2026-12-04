@@ -3932,6 +3932,7 @@ def build() -> None:
           });
         }
         const _pngContextComms = [];
+        const _drawnPolyScreenBoxes = [];
         dealers.forEach(d => {
           const inFilter = _activeDSet.has(d.code);
           const comms = getDealerCommunes(d.code);
@@ -3955,10 +3956,14 @@ def build() -> None:
               ctx.fillStyle = _isEm ? "rgba(220, 38, 38, 0.88)" : (_isCrit ? "rgba(245, 158, 11, 0.88)" : "rgba(0, 132, 69, 0.84)");
               ctx.fill();
               renderedCommunes.push({ comm: c, stats: st });
+              if (c.bbox) { const [x0, y1] = proj(c.bbox[0], c.bbox[1]); const [x1, y0] = proj(c.bbox[2], c.bbox[3]); _drawnPolyScreenBoxes.push([Math.min(x0,x1), Math.min(y0,y1), Math.max(x0,x1), Math.max(y0,y1)]); }
             } else {
               ctx.fillStyle = showDealerComms ? "rgba(255, 255, 255, 0.72)" : (isSat ? "rgba(255,255,255,0.12)" : "rgba(255, 255, 255, 0.78)");
               ctx.fill();
-              if (showDealerComms) _pngContextComms.push(c);
+              if (showDealerComms) {
+                _pngContextComms.push(c);
+                if (c.bbox) { const [x0, y1] = proj(c.bbox[0], c.bbox[1]); const [x1, y0] = proj(c.bbox[2], c.bbox[3]); _drawnPolyScreenBoxes.push([Math.min(x0,x1), Math.min(y0,y1), Math.max(x0,x1), Math.max(y0,y1)]); }
+              }
             }
 
             ctx.strokeStyle = isHov ? "#facc15" : (_isEm ? "#7f1d1d" : (_isCrit ? "#92400e" : (_isNorm ? "#065f46" : (showDealerComms ? "rgba(15, 23, 42, 0.62)" : (inFilter ? (isSat ? "rgba(255,255,255,0.82)" : "rgba(15, 23, 42, 0.48)") : (isSat ? "rgba(255,255,255,0.28)" : "rgba(148, 163, 184, 0.42)"))))));
@@ -4340,9 +4345,13 @@ def build() -> None:
             const coversPt = (x, y) => allPts.some(([px, py]) =>
               px > x - 14 && px < x + cardW + 14 && py > y - 14 && py < y + cardH + 14
             );
+            const _polyBoxes = (typeof _drawnPolyScreenBoxes !== "undefined") ? _drawnPolyScreenBoxes : [];
+            const overlapsPoly = (x, y) => _polyBoxes.some(([x0, y0, x1, y1]) =>
+              x < x1 + 10 && x + cardW + 10 > x0 && y < y1 + 10 && y + cardH + 10 > y0
+            );
             let cardX = Math.max(padM, Math.min(W - cardW - padM, sx + 34));
             let cardY = Math.max(padM + 44, Math.min(H - cardH - padM, sy - cardH / 2));
-            const rings = [32, 68, 112, 168, 232, 310, 400, 520, 660, 820, 1000, 1220, 1480];
+            const rings = [48, 96, 156, 224, 300, 390, 490, 610, 750, 920, 1120, 1360, 1620];
             const dirs = [
               [1, 0], [-1, 0], [0, -1], [0, 1],
               [1, -0.6], [-1, -0.6], [1, 0.6], [-1, 0.6],
@@ -4356,18 +4365,19 @@ def build() -> None:
                 const rx = Math.max(padM, Math.min(W - cardW - padM, cx));
                 const ry = Math.max(padM + 40, Math.min(H - cardH - padM, cy));
                 if (overlapsBox(rx, ry)) continue;
-                const pen = coversPt(rx, ry) ? 9000 : 0;
+                const pen = (overlapsPoly(rx, ry) ? 60000 : 0) + (coversPt(rx, ry) ? 9000 : 0);
                 const dist = Math.hypot((rx + cardW / 2) - sx, (ry + cardH / 2) - sy) + pen;
                 if (dist < bestScore) { bestScore = dist; bestPos = [rx, ry]; }
               }
               if (bestPos && bestScore < 4000) break;
             }
-            if (!bestPos) {
-              // Full-canvas guaranteed non-overlapping grid scan (closest open slot to commune)
+            if (!bestPos || bestScore >= 50000) {
+              // Full-canvas scan preferring completely open Satellite space OUTSIDE all District & Commune polygons!
               for (let gy = padM + 40; gy <= H - cardH - padM; gy += 36) {
                 for (let gx = padM; gx <= W - cardW - padM; gx += 48) {
                   if (overlapsBox(gx, gy)) continue;
-                  const dist = Math.hypot((gx + cardW / 2) - sx, (gy + cardH / 2) - sy) + (coversPt(gx, gy) ? 4000 : 0);
+                  const pen = (overlapsPoly(gx, gy) ? 60000 : 0) + (coversPt(gx, gy) ? 9000 : 0);
+                  const dist = Math.hypot((gx + cardW / 2) - sx, (gy + cardH / 2) - sy) + pen;
                   if (dist < bestScore) { bestScore = dist; bestPos = [gx, gy]; }
                 }
               }
