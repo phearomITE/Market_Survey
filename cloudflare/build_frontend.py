@@ -5075,6 +5075,40 @@ def build() -> None:
               ${statusButtons}
             </div>""",
     )
+    # Force Report Date display to Day/Month/Year (DD/MM/YYYY) across all phones (iOS/Android/Telegram WebView) while keeping native date picker & ISO backend value!
+    html = html.replace(
+        """                <input type="date" id="report_date" onchange="state.report_date = this.value"
+                  class="tma-input w-full rounded-xl px-3 py-2.5 text-xs font-medium" />""",
+        """                <div class="relative">
+                  <div id="report_date_dmy" class="tma-input w-full rounded-xl px-3 py-2.5 text-xs font-semibold flex items-center justify-between pointer-events-none select-none">
+                    <span id="report_date_dmy_text">--/--/----</span>
+                    <svg class="w-4 h-4 text-slate-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+                  </div>
+                  <input type="date" id="report_date" onchange="state.report_date = this.value; if (typeof syncReportDateDMY==='function') syncReportDateDMY();" oninput="state.report_date = this.value; if (typeof syncReportDateDMY==='function') syncReportDateDMY();"
+                    class="absolute inset-0 w-full h-full opacity-0 cursor-pointer" />
+                </div>""",
+    )
+    html = html.replace(
+        'document.getElementById("report_date").value = item.report_date;',
+        'document.getElementById("report_date").value = item.report_date; if (typeof syncReportDateDMY==="function") syncReportDateDMY();',
+    )
+    html = html.replace(
+        'document.getElementById("report_date").value = state.report_date;',
+        'document.getElementById("report_date").value = state.report_date; if (typeof syncReportDateDMY==="function") syncReportDateDMY();',
+    )
+    html = html.replace(
+        "function todayISO() {",
+        """function syncReportDateDMY() {
+      const inp = document.getElementById("report_date");
+      const txt = document.getElementById("report_date_dmy_text");
+      if (!txt) return;
+      const iso = String((inp && inp.value) || (typeof state !== "undefined" && state.report_date) || "").slice(0, 10);
+      const m = iso.match(/^(\\d{4})-(\\d{2})-(\\d{2})$/);
+      txt.textContent = m ? `${m[3]}/${m[2]}/${m[1]}` : (iso || "DD/MM/YYYY");
+    }
+    document.addEventListener("DOMContentLoaded", () => setTimeout(syncReportDateDMY, 60));
+    function todayISO() {""",
+    )
     # Remove Autofill & Reset buttons from survey form header cleanly
     html = re.sub(
         r'<div id="utility-actions"[\s\S]*?</div>\s*(?=</div>\s*</header>)',
