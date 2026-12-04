@@ -2702,15 +2702,26 @@ def build() -> None:
           return n.status === "lose" && (n.severity === "EMERGENCY" || n.severity === "CRITICAL");
         });
 
-      // Sort strictly by Movement ascending (worst first), then Region, then Dealer, then Commune!
+      // Keep each Region-Dealer grouped together (e.g. all R2-PKB4 rows adjacent!), ordered by each dealer's worst Movement ascending, then Region, then Dealer, then Movement ascending!
+      const _getRowMv = (n) => (n.prodLines && n.prodLines[0] && Number.isFinite(n.prodLines[0].own)) ? n.prodLines[0].own : Number(n.finalOwn ?? 99);
+      const _dealerMinMv = new Map();
+      riskNotes.forEach(n => {
+        const rd = `${String(n.region || "")}-${String(n.dealer || "")}`;
+        const mv = _getRowMv(n);
+        if (!_dealerMinMv.has(rd) || mv < _dealerMinMv.get(rd)) _dealerMinMv.set(rd, mv);
+      });
       const sortedTblNotes = [...riskNotes].sort((a, b) => {
-        const mvA = (a.prodLines && a.prodLines[0] && Number.isFinite(a.prodLines[0].own)) ? a.prodLines[0].own : Number(a.finalOwn ?? 99);
-        const mvB = (b.prodLines && b.prodLines[0] && Number.isFinite(b.prodLines[0].own)) ? b.prodLines[0].own : Number(b.finalOwn ?? 99);
-        if (mvA !== mvB) return mvA - mvB;
+        const rdA = `${String(a.region || "")}-${String(a.dealer || "")}`;
+        const rdB = `${String(b.region || "")}-${String(b.dealer || "")}`;
+        const dMinA = _dealerMinMv.get(rdA) ?? 99;
+        const dMinB = _dealerMinMv.get(rdB) ?? 99;
+        if (dMinA !== dMinB) return dMinA - dMinB;
         const rCmp = String(a.region || "").localeCompare(String(b.region || ""), undefined, { numeric: true, sensitivity: "base" });
         if (rCmp !== 0) return rCmp;
         const dCmp = String(a.dealer || "").localeCompare(String(b.dealer || ""), undefined, { numeric: true, sensitivity: "base" });
         if (dCmp !== 0) return dCmp;
+        const mvA = _getRowMv(a), mvB = _getRowMv(b);
+        if (mvA !== mvB) return mvA - mvB;
         return String(a.communeKh || a.commune || "").localeCompare(String(b.communeKh || b.commune || ""));
       });
 
