@@ -2979,6 +2979,33 @@ def build() -> None:
           });
         }
 
+        // 4. Clean Bottom-Right Boundary Line Color Legend (Province = Blue, Dealer = Purple, Commune = Slate)
+        {
+          const lgW = 470, lgH = 44, lgX = W - lgW - 40, lgY = mapTop + mapH - lgH - 16;
+          ctx.save();
+          ctx.fillStyle = "rgba(255, 255, 255, 0.94)";
+          ctx.strokeStyle = "rgba(15, 23, 42, 0.22)";
+          ctx.lineWidth = 1.4;
+          ctx.beginPath(); ctx.roundRect(lgX, lgY, lgW, lgH, 12); ctx.fill(); ctx.stroke();
+          ctx.font = "800 16px Inter, system-ui, sans-serif";
+          ctx.textAlign = "left";
+          const itemsLeg = [
+            { label: "Province", color: "#0284c7", dash: [8, 4], lw: 4 },
+            { label: "Dealer", color: "#7c3aed", dash: [], lw: 3 },
+            { label: "Commune", color: "#334155", dash: [], lw: 2 },
+          ];
+          let cxL = lgX + 18;
+          itemsLeg.forEach(it => {
+            ctx.strokeStyle = it.color; ctx.lineWidth = it.lw; ctx.setLineDash(it.dash);
+            ctx.beginPath(); ctx.moveTo(cxL, lgY + lgH / 2); ctx.lineTo(cxL + 34, lgY + lgH / 2); ctx.stroke();
+            ctx.setLineDash([]);
+            ctx.fillStyle = "#0f172a";
+            ctx.fillText(it.label, cxL + 42, lgY + lgH / 2 + 6);
+            cxL += 150;
+          });
+          ctx.restore();
+        }
+
         const a = document.createElement("a");
         a.download = `CMFB_Commune_Risk_Map_${new Date().toISOString().slice(0, 10)}${fileSuffix}.png`;
         a.href = out.toDataURL("image/png");
@@ -3232,7 +3259,7 @@ def build() -> None:
     # Show sleek compact callout notes with short arrows near each Emergency (<5) & Critical (5-7) commune boundary!
     html = html.replace(
         'const showCallouts = document.getElementById("dash-opt-callouts")?.checked ?? true;',
-        'const showCallouts = (W < 2000);',
+        'const showCallouts = true;',
     )
     html = html.replace(
         'const showPoints = document.getElementById("dash-opt-points")?.checked ?? true;',
@@ -3938,14 +3965,30 @@ def build() -> None:
             ctx.lineWidth = isHov ? 3.2 : (_showColor ? (_isPngExport ? 2.4 : 2.0) : (showDealerComms ? 1.3 : (inFilter ? 0.95 : 0.6)));
             ctx.stroke();
           });
-          // Bold dark outer territory / district-group boundary on Export PNG (matches Generate Report map style!)
-          if (showDealerComms) {
+          // Distinct Purple Dealer Territory boundary (different from Cyan Province & Dark Slate Commune!)
+          if (showDealerComms || (_isDetailView && inFilter)) {
+            ctx.save();
             traceRings(d.rings);
-            ctx.strokeStyle = "#0f172a";
-            ctx.lineWidth = 2.8;
+            ctx.strokeStyle = "#7c3aed";
+            ctx.lineWidth = _isPngExport ? 2.8 : 2.0;
             ctx.stroke();
+            ctx.restore();
           }
         });
+        // Distinct Cyan/Blue Province Boundaries (dashed bold line so Province vs Dealer vs Commune are immediately clear!)
+        if (typeof provinces !== "undefined" && Array.isArray(provinces) && provinces.length > 0) {
+          ctx.save();
+          ctx.strokeStyle = "#0284c7";
+          ctx.lineWidth = _isPngExport ? 4.0 : 2.5;
+          ctx.setLineDash(_isPngExport ? [12, 6] : [8, 4]);
+          provinces.forEach(p => {
+            if (!p || !p.rings) return;
+            traceRings(p.rings);
+            ctx.stroke();
+          });
+          ctx.setLineDash([]);
+          ctx.restore();
+        }
         // Crisp White-Haloed Khmer Commune & District Labels on Map Dashboard Export PNG!
         if (_isPngExport) {
           const placedGeoLbls = [];
@@ -4250,10 +4293,10 @@ def build() -> None:
       setW("dash-kpi-comm-lose-bar", _loseCommPct);
       setTxt("dash-kpi-comm-lose-sub", `Emerg (<5): ${_emCommCnt} · Crit (5–7): ${_crCommCnt}`);""",
     )
-    # Reserve the EXACT full top-left summary table height in placedBoxes on Export PNG so ZERO callout notes ever sit behind the table!
+    # Reserve the EXACT full top-left summary table height & width (760px + margin = 816px) in placedBoxes on Export PNG so ZERO callout notes ever sit behind the table!
     html = html.replace(
         "          const placedBoxes = [];",
-        "          const _tblRowEst = Math.min(36, [...commStatsMap.values()].filter(c => c.severity === \"EMERGENCY\" || c.severity === \"CRITICAL\").length);\n          const placedBoxes = (W >= 2000 && _tblRowEst > 0) ? [{ x: 0, y: 0, w: 636, h: Math.min(H - 40, 128 + _tblRowEst * 36) }] : [];",
+        "          const _tblRowEst = (window._pngExportAllowedCommKeys instanceof Set) ? window._pngExportAllowedCommKeys.size : Math.min(36, [...commStatsMap.values()].filter(c => c.severity === \"EMERGENCY\" || c.severity === \"CRITICAL\").length);\n          const placedBoxes = (W >= 2000 && _tblRowEst > 0) ? [{ x: 0, y: 0, w: 816, h: Math.min(H - 40, 130 + _tblRowEst * 42) }] : [];",
     )
     # Sleek compact callout cards placed NEAR each commune boundary with SHORT small arrows (+35% bigger on 3200px Export PNG for crisp readability!)
     html = html.replace(
