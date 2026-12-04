@@ -4979,7 +4979,7 @@ def build() -> None:
         el.style.setProperty("display", show ? disp : "none", "important");
       };
       setVis(document.getElementById("tab-new"), !isAdmin);
-      setVis(document.getElementById("tab-history"), !isAdmin);
+      setVis(document.getElementById("tab-history"), false);
       setVis(document.getElementById("tab-report"), isAdmin);
       setVis(document.getElementById("tab-map"), isAdmin);
       setVis(document.getElementById("tab-summary"), isAdmin);
@@ -5118,6 +5118,17 @@ def build() -> None:
     document.addEventListener("DOMContentLoaded", () => setTimeout(syncReportDateDMY, 60));
     function todayISO() {""",
     )
+    # Remove Submission History tab & view completely from the field form (users stay on New Survey after submit!)
+    html = html.replace(
+        '<button type="button" id="tab-history"',
+        '<button type="button" id="tab-history" style="display:none!important;"',
+    )
+    html = html.replace(
+        '<section id="view-history" class="hidden space-y-4 spring-in">',
+        '<section id="view-history" class="hidden space-y-4 spring-in" style="display:none!important;">',
+    )
+    html = html.replace('switchTab("history");', 'switchTab("new");')
+    html = html.replace('setVis(document.getElementById("tab-history"), !isAdmin);', 'setVis(document.getElementById("tab-history"), false);')
     # Remove Clear All button from Submission History so field users cannot accidentally wipe history
     html = re.sub(
         r'<button type="button" onclick="clearHistory\(\)"[\s\S]*?Clear All\s*</button>',
