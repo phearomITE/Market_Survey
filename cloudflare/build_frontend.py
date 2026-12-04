@@ -2765,17 +2765,16 @@ def build() -> None:
             const cLon = (fitMinLon + fitMaxLon) / 2;
             const cLat = (fitMinLat + fitMaxLat) / 2;
             const tblOffset = riskNotes.length > 0 ? 820 : 48;
-            const rightDockW = riskNotes.length > 0 ? 410 : 48;
-            const availW = mapW - tblOffset - rightDockW - 48;
+            const availW = mapW - tblOffset - 48;
             const availH = mapH - 72;
             const wxSpan = Math.max(0.00018, Math.abs(lonToWorldX(fitMaxLon, 0) - lonToWorldX(fitMinLon, 0)));
             const wySpan = Math.max(0.00018, Math.abs(latToWorldY(fitMinLat, 0) - latToWorldY(fitMaxLat, 0)));
-            const zX = Math.log2((availW * 0.92) / wxSpan);
-            const zY = Math.log2((availH * 0.92) / wySpan);
+            const zX = Math.log2((availW * 0.94) / wxSpan);
+            const zY = Math.log2((availH * 0.94) / wySpan);
             const autoZ = Math.max(7.8, Math.min(13.8, Math.min(zX, zY)));
             dashMapState.zoomLevel = slices.length > 1 ? autoZ : Math.max(autoZ, prevCam.zoomLevel > 9.8 ? prevCam.zoomLevel : 0);
             const lonPerPx = 360 / (256 * Math.pow(2, dashMapState.zoomLevel));
-            dashMapState.centerLon = cLon - (riskNotes.length > 0 ? ((tblOffset - rightDockW) / 2) * lonPerPx : 0);
+            dashMapState.centerLon = cLon - (riskNotes.length > 0 ? (tblOffset / 2) * lonPerPx : 0);
             dashMapState.centerLat = cLat;
 
             const layer = dashMapState.mapLayer;
@@ -4332,9 +4331,7 @@ def build() -> None:
             let cardY = Math.max(74, Math.min(H - cardH - 36, sy - cardH / 2 - 20));""",
         """            const _many = items.length > 3;
             const prods = s.prodLines.slice(0, 1);
-            const _dockSlotGap = 10;
-            const _dockAvailH = H - 90;
-            const cardH = _pngBoost ? Math.max(76, Math.min(98, Math.floor((_dockAvailH - _dockSlotGap * Math.max(0, items.length - 1)) / Math.max(1, items.length)))) : 66;
+            const cardH = _pngBoost ? 98 : 66;
             const allPts = items.map(it => [it.sx, it.sy]);
             const padM = 12;
             const overlapsBox = (x, y) => placedBoxes.some(pb =>
@@ -4349,37 +4346,38 @@ def build() -> None:
             );
             let cardX = Math.max(padM, Math.min(W - cardW - padM, sx + 34));
             let cardY = Math.max(padM + 44, Math.min(H - cardH - padM, sy - cardH / 2));
-            if (_pngBoost) {
-              // Dock cleanly on the RIGHT edge OUTSIDE all District & Commune polygons (matches Generate Report reference style!)
-              const _stackH = items.length * cardH + Math.max(0, items.length - 1) * _dockSlotGap;
-              const _startY = Math.max(18, Math.floor((H - 64 - _stackH) / 2));
-              cardX = W - cardW - 22;
-              cardY = _startY + _pngDockIdx * (cardH + _dockSlotGap);
-              _pngDockIdx++;
-            } else {
-              const rings = [48, 96, 156, 224, 300, 390, 490, 610, 750, 920];
-              const dirs = [
-                [1, 0], [-1, 0], [0, -1], [0, 1],
-                [1, -0.6], [-1, -0.6], [1, 0.6], [-1, 0.6],
-                [0.6, -1], [-0.6, -1], [0.6, 1], [-0.6, 1]
-              ];
-              let bestPos = null, bestScore = Infinity;
-              for (const rad of rings) {
-                for (const [ux, uy] of dirs) {
-                  const cx = sx + ux * (rad + (ux !== 0 ? cardW / 2 : 0)) - cardW / 2;
-                  const cy = sy + uy * (rad + (uy !== 0 ? cardH / 2 : 0)) - cardH / 2;
-                  const rx = Math.max(padM, Math.min(W - cardW - padM, cx));
-                  const ry = Math.max(padM + 40, Math.min(H - cardH - padM, cy));
-                  if (overlapsBox(rx, ry)) continue;
-                  const pen = (overlapsPoly(rx, ry) ? 60000 : 0) + (coversPt(rx, ry) ? 9000 : 0);
-                  const dist = Math.hypot((rx + cardW / 2) - sx, (ry + cardH / 2) - sy) + pen;
-                  if (dist < bestScore) { bestScore = dist; bestPos = [rx, ry]; }
-                }
-                if (bestPos && bestScore < 4000) break;
+            const rings = [48, 96, 156, 224, 300, 390, 490, 610, 750, 920, 1120, 1360, 1620];
+            const dirs = [
+              [1, 0], [-1, 0], [0, -1], [0, 1],
+              [1, -0.6], [-1, -0.6], [1, 0.6], [-1, 0.6],
+              [0.6, -1], [-0.6, -1], [0.6, 1], [-0.6, 1]
+            ];
+            let bestPos = null, bestScore = Infinity;
+            for (const rad of rings) {
+              for (const [ux, uy] of dirs) {
+                const cx = sx + ux * (rad + (ux !== 0 ? cardW / 2 : 0)) - cardW / 2;
+                const cy = sy + uy * (rad + (uy !== 0 ? cardH / 2 : 0)) - cardH / 2;
+                const rx = Math.max(padM, Math.min(W - cardW - padM, cx));
+                const ry = Math.max(padM + 40, Math.min(H - cardH - padM, cy));
+                if (overlapsBox(rx, ry)) continue;
+                const pen = (overlapsPoly(rx, ry) ? 60000 : 0) + (coversPt(rx, ry) ? 9000 : 0);
+                const dist = Math.hypot((rx + cardW / 2) - sx, (ry + cardH / 2) - sy) + pen;
+                if (dist < bestScore) { bestScore = dist; bestPos = [rx, ry]; }
               }
-              if (!bestPos) return;
-              cardX = bestPos[0]; cardY = bestPos[1];
-            }""",
+              if (bestPos && bestScore < 4000) break;
+            }
+            if (!bestPos || bestScore >= 50000) {
+              for (let gy = padM + 40; gy <= H - cardH - padM; gy += 36) {
+                for (let gx = padM; gx <= W - cardW - padM; gx += 48) {
+                  if (overlapsBox(gx, gy)) continue;
+                  const pen = (overlapsPoly(gx, gy) ? 60000 : 0) + (coversPt(gx, gy) ? 9000 : 0);
+                  const dist = Math.hypot((gx + cardW / 2) - sx, (gy + cardH / 2) - sy) + pen;
+                  if (dist < bestScore) { bestScore = dist; bestPos = [gx, gy]; }
+                }
+              }
+            }
+            if (!bestPos) return;
+            cardX = bestPos[0]; cardY = bestPos[1];""",
     )
     # Remove single-pass vertical nudge loop (bestPos is already strictly non-overlapping with all placedBoxes!)
     html = html.replace(
