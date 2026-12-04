@@ -5075,6 +5075,13 @@ def build() -> None:
               ${statusButtons}
             </div>""",
     )
+    # Remove Autofill & Reset buttons from survey form header cleanly
+    html = re.sub(
+        r'<div id="utility-actions"[\s\S]*?</div>\s*(?=</div>\s*</header>)',
+        '<div id="utility-actions" class="hidden" style="display:none!important;"></div>\n    ',
+        html,
+        count=1,
+    )
     html = html.replace("CMFB Commune Choropleth Win / Lose Map", "CMFB CB LITE Lose By Dealer with Commune Map")
     html = html.replace("🗺️ Territory Win / Lose Choropleth Map", "Territory Products Lose by Commune Map")
     html = html.replace(
