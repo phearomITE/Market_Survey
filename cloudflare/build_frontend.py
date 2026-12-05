@@ -5774,6 +5774,64 @@ def build() -> None:
           payload.phone_number_outlet = state.phone_number;
         }""",
     )
+    # Track exact losing outlet count per product per commune in computeCommuneChoroplethStats + show in Map Callout Cards
+    html = html.replace(
+        '''        activeProds.slice(0, 6).forEach(p => {
+          let pOwn = 0, pComp = 0, pCnt = 0;
+          const compFreq = {};
+          g.outlets.forEach(o => {
+            if (o.hasData && o.hasData[p.idx] === false) return;
+            pOwn += o.cwMove[p.idx];
+            pComp += o.compCwMove[p.idx];
+            pCnt++;
+            const cn = o.topCompName[p.idx] || p.comps[0];
+            compFreq[cn] = (compFreq[cn] || 0) + 1;
+          });
+          if (pCnt === 0) return;
+          const [nOwn, nComp] = normalizeBase10Pair(pOwn / pCnt, pComp / pCnt);
+          const compNm = Object.entries(compFreq).sort((a, b) => b[1] - a[1])[0]?.[0] || p.comps[0];
+          prodLines.push({ cmfb: p.cmfb, comp: compNm, own: nOwn, compScore: nComp });
+          sumOwn += nOwn; sumComp += nComp;
+        });''',
+        '''        activeProds.forEach(p => {
+          let pOwn = 0, pComp = 0, pCnt = 0, pLose = 0;
+          const compFreq = {};
+          g.outlets.forEach(o => {
+            if (o.hasData && o.hasData[p.idx] === false) return;
+            const om = Number(o.cwMove[p.idx] || 0);
+            const cm = Number(o.compCwMove[p.idx] || 0);
+            pOwn += om;
+            pComp += cm;
+            pCnt++;
+            if (om < cm) pLose++;
+            const cn = o.topCompName[p.idx] || p.comps[0];
+            compFreq[cn] = (compFreq[cn] || 0) + 1;
+          });
+          if (pCnt === 0) return;
+          const [nOwn, nComp] = normalizeBase10Pair(pOwn / pCnt, pComp / pCnt);
+          const compNm = Object.entries(compFreq).sort((a, b) => b[1] - a[1])[0]?.[0] || p.comps[0];
+          prodLines.push({ cmfb: p.cmfb, comp: compNm, own: nOwn, compScore: nComp, loseOutlets: pLose, totalOutlets: pCnt });
+          sumOwn += nOwn; sumComp += nComp;
+        });''',
+    )
+    html = html.replace(
+        '''            ctx.textAlign = "right";
+            ctx.fillStyle = pl.own < pl.compScore ? "#fca5a5" : "#6ee7b7";
+            ctx.font = `900 ${_repPng ? 24 : Math.round(11 * sf)}px Inter, system-ui, sans-serif`;
+            ctx.fillText(`${pl.own} : ${pl.compScore}`, cardX + cardW - (_repPng ? 20 : 12 * sf), py);''',
+        '''            ctx.textAlign = "right";
+            const rightX = cardX + cardW - (_repPng ? 20 : 12 * sf);
+            const scoreTxt = `${pl.own} : ${pl.compScore}`;
+            ctx.fillStyle = pl.own < pl.compScore ? "#fca5a5" : "#6ee7b7";
+            ctx.font = `900 ${_repPng ? 24 : Math.round(11 * sf)}px Inter, system-ui, sans-serif`;
+            ctx.fillText(scoreTxt, rightX, py);
+            if (pl.totalOutlets > 0) {
+              const sw = ctx.measureText(scoreTxt).width;
+              ctx.fillStyle = "#94a3b8";
+              ctx.font = `600 ${_repPng ? 18 : Math.round(9 * sf)}px Inter, system-ui, sans-serif`;
+              ctx.fillText(`(${pl.loseOutlets || 0}/${pl.totalOutlets} lose)`, rightX - sw - (_repPng ? 12 : 7 * sf), py);
+            }''',
+    )
     # Remove fake 11.556374, 104.92821 Phnom Penh GPS fallback & increase GPS timeout so provincial phones get real GPS!
     html = html.replace(
         '''      if ("geolocation" in navigator) {

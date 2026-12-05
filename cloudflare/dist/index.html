@@ -2445,7 +2445,7 @@
       return wasEdit;
     }
 
-    const CMFB_BUILD_VER = "20261205045909";
+    const CMFB_BUILD_VER = "20261205051214";
     async function _checkAppVersionAndReload() {
       try {
         let serverVer = null;
@@ -7271,21 +7271,24 @@
       byComm.forEach((g, key) => {
         let w = 0, l = 0, sumOwn = 0, sumComp = 0;
         const prodLines = [];
-        activeProds.slice(0, 6).forEach(p => {
-          let pOwn = 0, pComp = 0, pCnt = 0;
+        activeProds.forEach(p => {
+          let pOwn = 0, pComp = 0, pCnt = 0, pLose = 0;
           const compFreq = {};
           g.outlets.forEach(o => {
             if (o.hasData && o.hasData[p.idx] === false) return;
-            pOwn += o.cwMove[p.idx];
-            pComp += o.compCwMove[p.idx];
+            const om = Number(o.cwMove[p.idx] || 0);
+            const cm = Number(o.compCwMove[p.idx] || 0);
+            pOwn += om;
+            pComp += cm;
             pCnt++;
+            if (om < cm) pLose++;
             const cn = o.topCompName[p.idx] || p.comps[0];
             compFreq[cn] = (compFreq[cn] || 0) + 1;
           });
           if (pCnt === 0) return;
           const [nOwn, nComp] = normalizeBase10Pair(pOwn / pCnt, pComp / pCnt);
           const compNm = Object.entries(compFreq).sort((a, b) => b[1] - a[1])[0]?.[0] || p.comps[0];
-          prodLines.push({ cmfb: p.cmfb, comp: compNm, own: nOwn, compScore: nComp });
+          prodLines.push({ cmfb: p.cmfb, comp: compNm, own: nOwn, compScore: nComp, loseOutlets: pLose, totalOutlets: pCnt });
           sumOwn += nOwn; sumComp += nComp;
         });
         g.outlets.forEach(o => {
@@ -9515,9 +9518,17 @@
             ctx.textAlign = "left";
             ctx.fillText(`${pl.cmfb} vs ${pl.comp}`, cardX + (_repPng ? 20 : 12 * sf), py);
             ctx.textAlign = "right";
+            const rightX = cardX + cardW - (_repPng ? 20 : 12 * sf);
+            const scoreTxt = `${pl.own} : ${pl.compScore}`;
             ctx.fillStyle = pl.own < pl.compScore ? "#fca5a5" : "#6ee7b7";
             ctx.font = `900 ${_repPng ? 24 : Math.round(11 * sf)}px Inter, system-ui, sans-serif`;
-            ctx.fillText(`${pl.own} : ${pl.compScore}`, cardX + cardW - (_repPng ? 20 : 12 * sf), py);
+            ctx.fillText(scoreTxt, rightX, py);
+            if (pl.totalOutlets > 0) {
+              const sw = ctx.measureText(scoreTxt).width;
+              ctx.fillStyle = "#94a3b8";
+              ctx.font = `600 ${_repPng ? 18 : Math.round(9 * sf)}px Inter, system-ui, sans-serif`;
+              ctx.fillText(`(${pl.loseOutlets || 0}/${pl.totalOutlets} lose)`, rightX - sw - (_repPng ? 12 : 7 * sf), py);
+            }
           });
           ctx.restore();
         });
