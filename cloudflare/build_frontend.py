@@ -5156,27 +5156,20 @@ def build() -> None:
           payload.phone_number_outlet = state.phone_number;
         }""",
     )
-    # Make GPS Pin Location required (*) on outlet submissions & rename Get GPS button -> Pin Location
+    # Make GPS Pin Location required (*) on outlet submissions, readonly (must tap Pin Location), & rename Get GPS button -> Pin Location
     html = html.replace(
         '<label for="gps_location" class="text-xs font-semibold">GPS Location = Location of Visit</label>',
         '<label for="gps_location" class="text-xs font-semibold">GPS Location = Location of Visit <span style="color: var(--tma-danger-text);">*</span></label>',
     )
     html = html.replace("<span>Get GPS</span>", "<span>Pin Location</span>")
     html = html.replace(
+        '<input type="text" id="gps_location" oninput="onGpsManualInput(this.value)"',
+        '<input type="text" id="gps_location" readonly onclick="captureGPS()" oninput="onGpsManualInput(this.value)"',
+    )
+    html = html.replace(
         'if (!state.outlet_type) flag("outlet_type", "Outlet Type is required.");',
-        'if (!state.outlet_type) flag("outlet_type", "Outlet Type is required.");\n        const _gpsRaw = String(state.gps_location || (document.getElementById("gps_location") && document.getElementById("gps_location").value) || "").trim();\n        if (!_gpsRaw) flag("gps_location", "GPS Pin Location is required (សូមចុច Pin Location ដើម្បី Pin ទីតាំង).");',
+        'if (!state.outlet_type) flag("outlet_type", "Outlet Type is required.");\n        const _gpsRaw = String(state.gps_location || (document.getElementById("gps_location") && document.getElementById("gps_location").value) || "").trim();\n        const _gpsM = _gpsRaw.match(/(-?\\d+(?:\\.\\d+)?)[\\s,]+(-?\\d+(?:\\.\\d+)?)/);\n        const _gpsOk = Boolean(_gpsM && Number(_gpsM[1]) >= 9 && Number(_gpsM[1]) <= 16 && Number(_gpsM[2]) >= 101 && Number(_gpsM[2]) <= 109);\n        if (!_gpsOk) flag("gps_location", "GPS Pin Location is required (សូមចុច Pin Location ដើម្បី Pin ទីតាំង).");',
     )
-    # Remove Submission History tab & view completely from the field form (users stay on New Survey after submit!)
-    html = html.replace(
-        '<button type="button" id="tab-history"',
-        '<button type="button" id="tab-history" style="display:none!important;"',
-    )
-    html = html.replace(
-        '<section id="view-history" class="hidden space-y-4 spring-in">',
-        '<section id="view-history" class="hidden space-y-4 spring-in" style="display:none!important;">',
-    )
-    html = html.replace('switchTab("history");', 'switchTab("new");')
-    html = html.replace('setVis(document.getElementById("tab-history"), !isAdmin);', 'setVis(document.getElementById("tab-history"), false);')
     # Remove Clear All button from Submission History so field users cannot accidentally wipe history
     html = re.sub(
         r'<button type="button" onclick="clearHistory\(\)"[\s\S]*?Clear All\s*</button>',
@@ -5200,7 +5193,7 @@ def build() -> None:
           const rHtml = await fetch("/?t=" + Date.now(), { cache: "no-store" }).catch(() => null);
           if (rHtml && rHtml.ok) {
             const txt = await rHtml.text();
-            const m = txt.match(/CMFB_BUILD_VER\s*=\s*"([^"]+)"/);
+            const m = txt.match(/CMFB_BUILD_VER\\s*=\\s*"([^"]+)"/);
             if (m) serverVer = m[1];
           }
         }

@@ -2,6 +2,9 @@
 <html lang="km" data-theme="light">
 <head>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <meta http-equiv="Pragma" content="no-cache" />
+  <meta http-equiv="Expires" content="0" />
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>CMFB Market Survey — GT Field Survey (Cloudflare Production)</title>
@@ -435,18 +438,7 @@
         </button>
       </div>
 
-      <div id="utility-actions" class="flex items-center gap-1.5 text-[11px] py-1">
-        <button type="button" onclick="autofillSample()" title="Fill realistic sample data for testing"
-          class="tap-spring px-2.5 py-1 rounded-lg font-semibold border cursor-pointer"
-          style="background-color: var(--tma-card-alt); border-color: var(--tma-border); color: var(--tma-accent);">
-          <span class="inline-flex items-center gap-1"><svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg><span>Autofill</span></span>
-        </button>
-        <button type="button" onclick="resetForm(true)" title="Clear all answers"
-          class="tap-spring px-2.5 py-1 rounded-lg font-medium border cursor-pointer"
-          style="background-color: var(--tma-card-alt); border-color: var(--tma-border); color: var(--tma-muted);">
-          <span class="inline-flex items-center gap-1"><svg class="w-3 h-3 shrink-0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg><span>Reset</span></span>
-        </button>
-      </div>
+      <div id="utility-actions" class="hidden" style="display:none!important;"></div>
     </div>
   </header>
 
@@ -543,8 +535,14 @@
                 <label for="report_date" class="block text-xs font-semibold mb-1.5">
                   Report Date <span style="color: var(--tma-danger-text);">*</span>
                 </label>
-                <input type="date" id="report_date" onchange="state.report_date = this.value"
-                  class="tma-input w-full rounded-xl px-3 py-2.5 text-xs font-medium" />
+                <div class="relative">
+                  <div id="report_date_dmy" class="tma-input w-full rounded-xl px-3 py-2.5 text-xs font-semibold flex items-center justify-between pointer-events-none select-none">
+                    <span id="report_date_dmy_text">--/--/----</span>
+                    <svg class="w-4 h-4 text-slate-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+                  </div>
+                  <input type="date" id="report_date" onchange="state.report_date = this.value; if (typeof syncReportDateDMY==='function') syncReportDateDMY();" oninput="state.report_date = this.value; if (typeof syncReportDateDMY==='function') syncReportDateDMY();"
+                    class="absolute inset-0 w-full h-full opacity-0 cursor-pointer" />
+                </div>
               </div>
 
               <div class="grid grid-cols-2 gap-2.5">
@@ -587,15 +585,15 @@
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-3.5">
                   <div class="sm:col-span-2">
                     <div class="flex items-center justify-between mb-1.5">
-                      <label for="gps_location" class="text-xs font-semibold">GPS Location = Location of Visit</label>
+                      <label for="gps_location" class="text-xs font-semibold">GPS Location = Location of Visit <span style="color: var(--tma-danger-text);">*</span></label>
                       <button type="button" onclick="captureGPS()"
                         class="tap-spring text-[11px] font-semibold px-2.5 py-1 rounded-lg border cursor-pointer flex items-center gap-1"
                         style="background-color: var(--tma-accent-soft); border-color: var(--tma-accent-border); color: var(--tma-accent);">
                         <span>📍</span>
-                        <span>Get GPS</span>
+                        <span>Pin Location</span>
                       </button>
                     </div>
-                    <input type="text" id="gps_location" oninput="onGpsManualInput(this.value)"
+                    <input type="text" id="gps_location" readonly onclick="captureGPS()" oninput="onGpsManualInput(this.value)"
                       placeholder=""
                       class="tma-input w-full rounded-xl px-3 py-2.5 text-xs font-mono" />
                     <div class="flex items-center justify-between text-[10px] mt-1" style="color: var(--tma-subtle);">
@@ -754,11 +752,7 @@
             style="background-color: var(--tma-accent);">
             <span class="inline-flex items-center gap-1"><svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"/><path d="M12 12v9"/><path d="m16 16-4-4-4 4"/></svg><span>Sync Queued</span></span>
           </button>
-          <button type="button" onclick="clearHistory()"
-            class="tap-spring px-3 py-1.5 rounded-xl font-medium border cursor-pointer"
-            style="background-color: var(--tma-input); border-color: var(--tma-border); color: var(--tma-danger-text);">
-            Clear All
-          </button>
+          
         </div>
       </div>
 
@@ -1038,7 +1032,7 @@
             </div>
             <div>
               <div class="flex flex-wrap items-center gap-2">
-                <h2 class="text-base sm:text-lg font-extrabold text-slate-900 tracking-tight">CMFB CB LITE Commune By Dealer Win / Lose Map</h2>
+                <h2 class="text-base sm:text-lg font-extrabold text-slate-900 tracking-tight">CMFB CB LITE Lose By Dealer with Commune Map</h2>
                 <span id="dash-map-region-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200/80 tabular-nums">
                   64 Dealers • 787 Outlets • 2026-11-28
                 </span>
@@ -1166,6 +1160,37 @@
             </div>
           </div>
 
+          <div class="min-w-[168px] relative" id="dash-sev-root">
+            <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Severity Filter (Multi-Select)</label>
+            <button type="button" id="dash-sev-btn" onclick="toggleDashSevDropdown(event)"
+              class="w-full h-[34px] flex items-center justify-between gap-2 rounded-xl bg-slate-50/90 hover:bg-white border border-slate-200/90 px-2.5 text-xs font-semibold text-slate-800 transition-all cursor-pointer">
+              <span id="dash-sev-lbl" class="truncate">Emergency &amp; Critical</span>
+              <svg class="w-3.5 h-3.5 text-slate-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+            </button>
+            <div id="dash-sev-pop" class="hidden ms-popover absolute right-0 sm:left-0 top-full mt-1.5 w-56 bg-white rounded-2xl border border-slate-200 shadow-2xl p-2 z-50">
+              <div class="flex items-center justify-between px-1.5 pb-1.5 mb-1 border-b border-slate-100 text-[10px] font-bold">
+                <button type="button" onclick="setDashSevPreset('RISK')" class="text-rose-600 hover:underline cursor-pointer">Risk (&lt;5 &amp; 5–7)</button>
+                <button type="button" onclick="setDashSevPreset('ALL')" class="text-emerald-700 hover:underline cursor-pointer">All (3)</button>
+              </div>
+              <div class="space-y-1 text-xs font-semibold text-slate-700">
+                <label class="flex items-center gap-2 px-2 py-1.5 rounded-lg hover:bg-rose-50 cursor-pointer">
+                  <input type="checkbox" id="chk-dsev-EMERGENCY" checked onchange="toggleDashSevItem('EMERGENCY', this.checked)" class="accent-rose-600 w-3.5 h-3.5 rounded cursor-pointer" />
+                  <span class="w-2.5 h-2.5 rounded-full bg-red-600 shrink-0"></span>
+                  <span>Emergency (&lt;5)</span>
+                </label>
+                <label class="flex items-center gap-2 px-2 py-1.5 rounded-lg hover:bg-amber-50 cursor-pointer">
+                  <input type="checkbox" id="chk-dsev-CRITICAL" checked onchange="toggleDashSevItem('CRITICAL', this.checked)" class="accent-amber-500 w-3.5 h-3.5 rounded cursor-pointer" />
+                  <span class="w-2.5 h-2.5 rounded-full bg-amber-500 shrink-0"></span>
+                  <span>Critical (5–7)</span>
+                </label>
+                <label class="flex items-center gap-2 px-2 py-1.5 rounded-lg hover:bg-emerald-50 cursor-pointer">
+                  <input type="checkbox" id="chk-dsev-NORMAL" onchange="toggleDashSevItem('NORMAL', this.checked)" class="accent-emerald-600 w-3.5 h-3.5 rounded cursor-pointer" />
+                  <span class="w-2.5 h-2.5 rounded-full bg-emerald-600 shrink-0"></span>
+                  <span>Normal (8–10)</span>
+                </label>
+              </div>
+            </div>
+          </div>
           <div class="min-w-[136px]">
             <label for="dash-topn-sel" class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Top Losing Dealers</label>
             <select id="dash-topn-sel" onchange="onDashTopNChange(this.value)"
@@ -1184,83 +1209,109 @@
           </button>
         </div>
 
-        <!-- 3. Executive KPI Cards Row (4 Cards: Win & Lose ONLY — No Tie!) -->
-        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
-          <div class="cmfb-dash-card cmfb-kpi-lift p-4 flex flex-col justify-between">
-            <div class="flex items-center justify-between gap-2">
-              <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Outlets Visited</span>
-              <span id="dash-kpi-total-wow" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 tabular-nums">+4 vs LW</span>
+        <!-- 3. Compact 6-Card Executive KPI Row -->
+        <div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-2.5">
+          <div class="cmfb-dash-card cmfb-kpi-lift p-2.5 flex flex-col justify-between">
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-[9.5px] font-bold uppercase tracking-wider text-slate-400">Outlets Visited</span>
+              <span id="dash-kpi-total-wow" class="px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-emerald-50 text-emerald-700 tabular-nums">+0 vs LW</span>
             </div>
-            <div class="mt-2 flex items-baseline gap-2">
-              <span id="dash-kpi-total" class="text-2xl sm:text-[28px] font-extrabold text-slate-900 tabular-nums leading-none">25</span>
-              <span id="dash-kpi-lw-total" class="text-[11px] font-semibold text-slate-400 tabular-nums">LW: 21</span>
+            <div class="mt-1 flex items-baseline gap-1.5">
+              <span id="dash-kpi-total" class="text-lg sm:text-xl font-extrabold text-slate-900 tabular-nums leading-none">0</span>
+              <span id="dash-kpi-lw-total" class="text-[10px] font-semibold text-slate-400 tabular-nums">LW: 0</span>
             </div>
-            <div class="mt-3 h-1.5 w-full rounded-full bg-slate-100 overflow-hidden">
+            <div class="mt-1.5 h-1 w-full rounded-full bg-slate-100 overflow-hidden">
               <div id="dash-kpi-total-bar" class="h-full rounded-full bg-slate-800 transition-all duration-500" style="width: 100%"></div>
             </div>
-            <div class="text-[10px] text-slate-400 mt-1.5 flex items-center justify-between">
-              <span id="dash-kpi-communes-count">Active Communes</span>
-              <span id="dash-kpi-cov-pct" class="font-bold text-slate-600 tabular-nums">+19% WoW</span>
+            <div class="text-[9.5px] text-slate-400 mt-1 flex items-center justify-between">
+              <span id="dash-kpi-communes-count" class="truncate">0 Communes</span>
+              <span id="dash-kpi-cov-pct" class="font-bold text-slate-600 tabular-nums">+0% WoW</span>
             </div>
           </div>
 
-          <div class="cmfb-dash-card cmfb-kpi-lift p-4 flex flex-col justify-between">
-            <div class="flex items-center justify-between gap-2">
-              <span class="text-[10px] font-bold uppercase tracking-wider" style="color:#008445">Win Outlets</span>
-              <span id="dash-kpi-win-pct" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 tabular-nums">0%</span>
+          <div class="cmfb-dash-card cmfb-kpi-lift p-2.5 flex flex-col justify-between">
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-[9.5px] font-bold uppercase tracking-wider" style="color:#008445">Win Outlets</span>
+              <span id="dash-kpi-win-pct" class="px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-emerald-50 text-emerald-700 tabular-nums">0%</span>
             </div>
-            <div class="mt-2 flex items-baseline gap-2">
-              <span id="dash-kpi-win" class="text-2xl sm:text-[28px] font-extrabold tabular-nums leading-none" style="color:#008445">0</span>
-              <span class="text-[11px] font-semibold text-emerald-700/80">CMFB Win</span>
+            <div class="mt-1 flex items-baseline gap-1.5">
+              <span id="dash-kpi-win" class="text-lg sm:text-xl font-extrabold tabular-nums leading-none" style="color:#008445">0</span>
+              <span class="text-[10px] font-semibold text-emerald-700/80">CMFB Win</span>
             </div>
-            <div class="mt-3 h-1.5 w-full rounded-full bg-emerald-100/70 overflow-hidden">
+            <div class="mt-1.5 h-1 w-full rounded-full bg-emerald-100/70 overflow-hidden">
               <div id="dash-kpi-win-bar" class="h-full rounded-full bg-[#008445] transition-all duration-500" style="width: 0%"></div>
             </div>
-            <div class="text-[10px] text-slate-400 mt-1.5">Own movement ≥ competitor</div>
+            <div class="text-[9.5px] text-slate-400 mt-1 truncate">Own movement ≥ competitor</div>
           </div>
 
-          <div class="cmfb-dash-card cmfb-kpi-lift p-4 flex flex-col justify-between">
-            <div class="flex items-center justify-between gap-2">
-              <span class="text-[10px] font-bold uppercase tracking-wider text-red-600">Lose Outlets</span>
-              <span id="dash-kpi-lose-pct" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-50 text-red-600 tabular-nums">0%</span>
+          <div class="cmfb-dash-card cmfb-kpi-lift p-2.5 flex flex-col justify-between">
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-[9.5px] font-bold uppercase tracking-wider text-red-600">Lose Outlets</span>
+              <span id="dash-kpi-lose-pct" class="px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-red-50 text-red-600 tabular-nums">0%</span>
             </div>
-            <div class="mt-2 flex items-baseline gap-2">
-              <span id="dash-kpi-lose" class="text-2xl sm:text-[28px] font-extrabold text-red-600 tabular-nums leading-none">0</span>
-              <span class="text-[11px] font-semibold text-red-500/80">Competitor Win</span>
+            <div class="mt-1 flex items-baseline gap-1.5">
+              <span id="dash-kpi-lose" class="text-lg sm:text-xl font-extrabold text-red-600 tabular-nums leading-none">0</span>
+              <span class="text-[10px] font-semibold text-red-500/80">Comp Win</span>
             </div>
-            <div class="mt-3 h-1.5 w-full rounded-full bg-red-100/70 overflow-hidden">
+            <div class="mt-1.5 h-1 w-full rounded-full bg-red-100/70 overflow-hidden">
               <div id="dash-kpi-lose-bar" class="h-full rounded-full bg-red-600 transition-all duration-500" style="width: 0%"></div>
             </div>
-            <div class="text-[10px] text-slate-400 mt-1.5">Highlighted red on commune map</div>
+            <div class="text-[9.5px] text-slate-400 mt-1 truncate">Highlighted on commune map</div>
           </div>
 
-          <div class="rounded-[20px] p-4 bg-gradient-to-br from-[#006837] via-[#047857] to-[#065f46] text-white shadow-[0_14px_30px_-12px_rgba(0,104,55,0.48)] flex flex-col justify-between cmfb-kpi-lift transition-transform">
-            <div class="flex items-center justify-between gap-2">
-              <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-100/90">CMFB Win Rate</span>
-              <span id="dash-kpi-move-pill" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-white/15 text-white tabular-nums">Avg 8/10</span>
+          <div class="rounded-2xl p-2.5 bg-gradient-to-br from-[#006837] via-[#047857] to-[#065f46] text-white shadow-[0_10px_22px_-10px_rgba(0,104,55,0.45)] flex flex-col justify-between cmfb-kpi-lift transition-transform">
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-[9.5px] font-bold uppercase tracking-wider text-emerald-100/90">CMFB Win Rate</span>
+              <span id="dash-kpi-move-pill" class="px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-white/15 text-white tabular-nums">Avg 0/10</span>
             </div>
-            <div class="mt-2 flex items-baseline justify-between gap-2">
-              <span id="dash-kpi-rate" class="text-2xl sm:text-[28px] font-extrabold tabular-nums leading-none">0%</span>
-              <span id="dash-kpi-move-wow" class="text-[11px] font-bold text-emerald-200 tabular-nums">Win vs Lose</span>
+            <div class="mt-1 flex items-baseline justify-between gap-1">
+              <span id="dash-kpi-rate" class="text-lg sm:text-xl font-extrabold tabular-nums leading-none">0%</span>
+              <span id="dash-kpi-move-wow" class="text-[10px] font-bold text-emerald-200 tabular-nums">0W / 0L</span>
             </div>
-            <div class="mt-3 h-1.5 w-full rounded-full bg-white/20 overflow-hidden">
+            <div class="mt-1.5 h-1 w-full rounded-full bg-white/20 overflow-hidden">
               <div id="dash-kpi-rate-bar" class="h-full rounded-full bg-emerald-300 transition-all duration-500" style="width: 0%"></div>
             </div>
-            <div id="dash-kpi-top-sku" class="text-[10px] text-emerald-100/90 mt-1.5 truncate">Top SKU: CB LITE</div>
+            <div id="dash-kpi-top-sku" class="text-[9.5px] text-emerald-100/90 mt-1 truncate">Top: CB LITE</div>
+          </div>
+
+          <div class="cmfb-dash-card cmfb-kpi-lift p-2.5 flex flex-col justify-between">
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-[9.5px] font-bold uppercase tracking-wider text-slate-500">Area Coverage</span>
+              <span class="px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-slate-100 text-slate-600">Cambodia</span>
+            </div>
+            <div class="mt-1 grid grid-cols-3 gap-1 text-center">
+              <div class="rounded-lg bg-emerald-50/70 py-1 px-0.5">
+                <div id="dash-kpi-prov-cov" class="text-[11px] font-extrabold text-emerald-800 tabular-nums leading-tight">0 / 25</div>
+                <div class="text-[8.5px] font-semibold text-slate-500">Provinces</div>
+              </div>
+              <div class="rounded-lg bg-sky-50/70 py-1 px-0.5">
+                <div id="dash-kpi-dist-cov" class="text-[11px] font-extrabold text-sky-800 tabular-nums leading-tight">0 / 210</div>
+                <div class="text-[8.5px] font-semibold text-slate-500">Districts</div>
+              </div>
+              <div class="rounded-lg bg-amber-50/70 py-1 px-0.5">
+                <div id="dash-kpi-comm-cov" class="text-[11px] font-extrabold text-amber-800 tabular-nums leading-tight">0 / 1651</div>
+                <div class="text-[8.5px] font-semibold text-slate-500">Communes</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="cmfb-dash-card cmfb-kpi-lift p-2.5 flex flex-col justify-between border-rose-200/80 bg-rose-50/25">
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-[9.5px] font-bold uppercase tracking-wider text-rose-700">Commune Lose</span>
+              <span id="dash-kpi-comm-lose-pct" class="px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-rose-100 text-rose-700 tabular-nums">0%</span>
+            </div>
+            <div class="mt-1 flex items-baseline gap-1.5">
+              <span id="dash-kpi-comm-lose" class="text-lg sm:text-xl font-extrabold text-rose-600 tabular-nums leading-none">0</span>
+              <span id="dash-kpi-comm-lose-of" class="text-[10px] font-semibold text-slate-500 tabular-nums">/ 0 Communes</span>
+            </div>
+            <div class="mt-1.5 h-1 w-full rounded-full bg-rose-100 overflow-hidden">
+              <div id="dash-kpi-comm-lose-bar" class="h-full rounded-full bg-rose-600 transition-all duration-500" style="width: 0%"></div>
+            </div>
+            <div id="dash-kpi-comm-lose-sub" class="text-[9.5px] font-semibold text-slate-500 mt-1 truncate">Emerg: 0 · Crit: 0</div>
           </div>
         </div>
 
-        <!-- 4. Interactive Product Portfolio Strip (Win / Lose ONLY — Selected Rotate First!) -->
-        <div class="space-y-2">
-          <div class="flex items-center justify-between px-0.5">
-            <div class="flex items-center gap-2">
-              <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Product Matchup Cards</span>
-              <span id="dash-strip-count" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-200/70 text-slate-600 tabular-nums">18 SKUs</span>
-            </div>
-            <span class="text-[10px] text-slate-400">Win vs Lose only (No Tie) • Click to filter &amp; rotate first</span>
-          </div>
-          <div id="dash-product-cards" class="flex gap-2.5 overflow-x-auto pb-1.5 cmfb-scroll-strip snap-x"></div>
-        </div>
+
 
         <div id="dash-top-dealers-strip" class="hidden flex flex-wrap items-center gap-1.5 px-3.5 py-2.5 rounded-2xl bg-white border border-rose-200/80 shadow-2xs"></div>
         <!-- 5. FULL-WIDTH 12-Col Executive Commune Choropleth Map (3-Tier Scale + Non-Blocking Top 3 Emergency Callouts) -->
@@ -1276,8 +1327,8 @@
             <span class="text-[10px] font-medium text-slate-400">Hover any commune for details • Click any Risk Note card below to zoom in</span>
           </div>
 
-          <div id="dash-map-stage" class="relative w-full overflow-hidden bg-[#e5edf5] select-none" style="height: 84vh; min-height: 760px; max-height: 1020px;">
-            <canvas id="dash-map-canvas" width="1600" height="1040" class="w-full h-full block cursor-grab active:cursor-grabbing"></canvas>
+          <div id="dash-map-stage" class="relative w-full overflow-hidden bg-[#e5edf5] select-none" style="height: 90vh; min-height: 860px; max-height: 1180px;">
+            <canvas id="dash-map-canvas" width="1800" height="1140" class="w-full h-full block cursor-grab active:cursor-grabbing"></canvas>
 
             <!-- Floating Top-Left Layer & Overlay Switcher Pill -->
             <div class="absolute top-3.5 left-3.5 flex flex-wrap items-center gap-1 bg-white/96 backdrop-blur-md px-2 py-1.5 rounded-2xl border border-slate-200/90 shadow-lg z-10 text-xs font-semibold">
@@ -1601,6 +1652,15 @@
     let mapProductFilter = "all";
     let state = {};
 
+    function syncReportDateDMY() {
+      const inp = document.getElementById("report_date");
+      const txt = document.getElementById("report_date_dmy_text");
+      if (!txt) return;
+      const iso = String((inp && inp.value) || (typeof state !== "undefined" && state.report_date) || "").slice(0, 10);
+      const m = iso.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      txt.textContent = m ? `${m[3]}/${m[2]}/${m[1]}` : (iso || "DD/MM/YYYY");
+    }
+    document.addEventListener("DOMContentLoaded", () => setTimeout(syncReportDateDMY, 60));
     function todayISO() {
       const d = new Date();
       return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -1914,10 +1974,9 @@
 
         const statusButtons = [
           { val: "no_sale", text: "អត់មានលក់" },
-          { val: "sale", text: "មានលក់" },
-          { val: "fast_sale", text: "លក់ដាច់" }
+          { val: "sale", text: "មានលក់" }
         ].map(opt => {
-          const active = ps.status === opt.val;
+          const active = opt.val === "sale" ? (ps.status === "sale" || ps.status === "fast_sale") : (ps.status === opt.val);
           let style = "background-color: var(--tma-card); border-color: var(--tma-border); color: var(--tma-muted);";
           if (active && opt.val === "fast_sale") {
             style = "background-color: var(--tma-accent-soft); border-color: var(--tma-accent); color: var(--tma-accent); font-weight: 700;";
@@ -2001,7 +2060,7 @@
               </span>
             </div>
 
-            <div class="grid grid-cols-3 gap-1.5">
+            <div class="grid grid-cols-2 gap-2">
               ${statusButtons}
             </div>
 
@@ -2071,11 +2130,24 @@
       if (!summary) {
         if (state.gps_location) {
           payload.gps_location = state.gps_location;
-          payload.gps_latitude = state.gps_latitude;
-          payload.gps_longitude = state.gps_longitude;
+          let _pLat = Number(state.gps_latitude);
+          let _pLon = Number(state.gps_longitude);
+          if (!Number.isFinite(_pLat) || !Number.isFinite(_pLon)) {
+            const _mG = String(state.gps_location).trim().match(/(-?\d+(?:\.\d+)?)[\s,]+(-?\d+(?:\.\d+)?)/);
+            if (_mG) { _pLat = Number(_mG[1]); _pLon = Number(_mG[2]); }
+          }
+          if (Number.isFinite(_pLat) && Number.isFinite(_pLon)) {
+            payload.gps_latitude = _pLat;
+            payload.gps_longitude = _pLon;
+            payload.lat = _pLat;
+            payload.lon = _pLon;
+          }
         }
         if (state.location_of_visit_text) payload.location_of_visit_text = state.location_of_visit_text;
-        if (state.phone_number) payload.phone_number = state.phone_number;
+        if (state.phone_number) {
+          payload.phone_number = state.phone_number;
+          payload.phone_number_outlet = state.phone_number;
+        }
         if (state.outlet_type) payload.outlet_type = state.outlet_type;
         if (state.is_new_outlet) payload.is_new_outlet = state.is_new_outlet;
 
@@ -2129,6 +2201,10 @@
       const summary = isSummaryName(state.outlet_name);
       if (state.final_summary_report_type && !summary) {
         if (!state.outlet_type) flag("outlet_type", "Outlet Type is required.");
+        const _gpsRaw = String(state.gps_location || (document.getElementById("gps_location") && document.getElementById("gps_location").value) || "").trim();
+        const _gpsM = _gpsRaw.match(/(-?\d+(?:\.\d+)?)[\s,]+(-?\d+(?:\.\d+)?)/);
+        const _gpsOk = Boolean(_gpsM && Number(_gpsM[1]) >= 9 && Number(_gpsM[1]) <= 16 && Number(_gpsM[2]) >= 101 && Number(_gpsM[2]) <= 109);
+        if (!_gpsOk) flag("gps_location", "GPS Pin Location is required (សូមចុច Pin Location ដើម្បី Pin ទីតាំង).");
 
         getVisibleProducts().forEach(p => {
           const ps = getProductState(p.stem);
@@ -2271,7 +2347,117 @@
       return wasEdit;
     }
 
+    const CMFB_BUILD_VER = "20261205021543";
+    async function _checkAppVersionAndReload() {
+      try {
+        let serverVer = null;
+        const rApi = await fetch("/api/app-version?t=" + Date.now(), { cache: "no-store" }).catch(() => null);
+        if (rApi && rApi.ok) {
+          const j = await rApi.json().catch(() => null);
+          if (j && j.version) serverVer = String(j.version);
+        }
+        if (!serverVer) {
+          const rHtml = await fetch("/?t=" + Date.now(), { cache: "no-store" }).catch(() => null);
+          if (rHtml && rHtml.ok) {
+            const txt = await rHtml.text();
+            const m = txt.match(/CMFB_BUILD_VER\s*=\s*"([^"]+)"/);
+            if (m) serverVer = m[1];
+          }
+        }
+        if (serverVer && serverVer !== CMFB_BUILD_VER && sessionStorage.getItem("cmfb_reloaded_ver") !== serverVer) {
+          sessionStorage.setItem("cmfb_reloaded_ver", serverVer);
+          if (typeof saveFormWip === "function") saveFormWip();
+          const u = new URL(window.location.href);
+          u.searchParams.set("_v", serverVer);
+          window.location.replace(u.toString());
+        }
+      } catch (_) {}
+    }
+    setTimeout(_checkAppVersionAndReload, 1200);
+    document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") _checkAppVersionAndReload(); });
+    const CMFB_WIP_KEY = "cmfb_form_wip_v1";
+    let _wipSaveTimer = null;
+    function clearFormWip() {
+      try { localStorage.removeItem(CMFB_WIP_KEY); } catch (_) {}
+    }
+    function saveFormWip() {
+      try {
+        if (typeof editingId !== "undefined" && editingId) return;
+        if (typeof state === "undefined" || !state) return;
+        const hasAny = Boolean(
+          state.region || state.dealer || state.outlet_name || state.outlet_type ||
+          state.group_no || state.member_no || state.phone_number || state.location_of_visit_text ||
+          state.gps_location || state.key_issues_detail || state.initiative_idea_suggestion ||
+          (state.products && Object.keys(state.products).length > 0)
+        );
+        if (!hasAny) { localStorage.removeItem(CMFB_WIP_KEY); return; }
+        localStorage.setItem(CMFB_WIP_KEY, JSON.stringify({ state, savedAt: Date.now() }));
+      } catch (_) {}
+    }
+    function scheduleSaveFormWip() {
+      if (_wipSaveTimer) clearTimeout(_wipSaveTimer);
+      _wipSaveTimer = setTimeout(saveFormWip, 150);
+    }
+    function restoreFormWip() {
+      try {
+        if (typeof editingId !== "undefined" && editingId) return;
+        const raw = localStorage.getItem(CMFB_WIP_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (!parsed || !parsed.state) return;
+        if (parsed.savedAt && (Date.now() - Number(parsed.savedAt)) > 24 * 3600 * 1000) {
+          localStorage.removeItem(CMFB_WIP_KEY);
+          return;
+        }
+        const s = parsed.state;
+        const setVal = (id, v) => { const el = document.getElementById(id); if (el && v !== undefined && v !== null) el.value = v; };
+        if (s.region) {
+          state.region = s.region;
+          setVal("region", s.region);
+          if (typeof onRegionChange === "function") onRegionChange(s.region);
+        }
+        if (s.dealer) {
+          state.dealer = s.dealer;
+          setVal("dealer", s.dealer);
+        }
+        if (s.report_date) {
+          state.report_date = s.report_date;
+          setVal("report_date", s.report_date);
+          if (typeof syncReportDateDMY === "function") syncReportDateDMY();
+        }
+        ["group_no", "member_no", "outlet_name", "outlet_type", "is_new_outlet", "phone_number", "location_of_visit_text", "key_issues_detail", "initiative_idea_suggestion"].forEach(k => {
+          if (s[k] !== undefined && s[k] !== null && s[k] !== "") {
+            state[k] = s[k];
+            setVal(k, s[k]);
+          }
+        });
+        if (s.gps_location) {
+          state.gps_location = s.gps_location;
+          setVal("gps_location", s.gps_location);
+          if (typeof onGpsManualInput === "function") onGpsManualInput(s.gps_location);
+        }
+        if (s.products && typeof s.products === "object") {
+          state.products = JSON.parse(JSON.stringify(s.products));
+        }
+        if (typeof syncSummaryVisibility === "function") syncSummaryVisibility();
+        if (typeof renderProductList === "function") renderProductList();
+        if (typeof updateMainButton === "function") updateMainButton();
+      } catch (_) {}
+    }
+    document.addEventListener("DOMContentLoaded", () => {
+      const vNew = document.getElementById("view-new");
+      if (vNew) {
+        vNew.addEventListener("input", scheduleSaveFormWip, true);
+        vNew.addEventListener("change", scheduleSaveFormWip, true);
+        vNew.addEventListener("click", () => setTimeout(scheduleSaveFormWip, 40), true);
+      }
+      window.addEventListener("pagehide", saveFormWip);
+      window.addEventListener("beforeunload", saveFormWip);
+      document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") saveFormWip(); });
+      setTimeout(restoreFormWip, 180);
+    });
     function saveDraft() {
+      clearFormWip();
       if (!state.final_summary_report_type) {
         showToast("Select Report Type first");
         return;
@@ -2288,6 +2474,7 @@
 
     function submitSurvey() {
       if (!validateSurvey()) return;
+      clearFormWip();
       const mode = isOnline ? "synced" : "queued_offline";
       const payload = buildKoboPayload(mode);
       const wasEdit = upsertSubmission(payload, "sub");
@@ -2334,7 +2521,7 @@
         onReportTypeChange(item.final_summary_report_type);
       }
       if (item.report_date) {
-        document.getElementById("report_date").value = item.report_date;
+        document.getElementById("report_date").value = item.report_date; if (typeof syncReportDateDMY==="function") syncReportDateDMY();
         state.report_date = item.report_date;
       }
       if (item.group_no !== undefined && item.group_no !== "") {
@@ -2560,19 +2747,20 @@
         _activeView.classList.add("cmfb-view-anim");
       }
       if (tab === "summary") {
-        if (hInner) hInner.style.maxWidth = "84rem";
-        if (nInner) nInner.style.maxWidth = "84rem";
-        if (mainEl) mainEl.style.maxWidth = "84rem";
+        if (hInner) hInner.style.maxWidth = "100%";
+        if (nInner) nInner.style.maxWidth = "100%";
+        if (mainEl) mainEl.style.maxWidth = "100%";
         if (footer) footer.classList.add("hidden");
         if (util) util.classList.add("hidden");
         requestAnimationFrame(() => ensureCloudflareAdminDataLoaded().then(() => renderSummaryStatusPage()));
       }
 
       // Expand container width cleanly on Generate Report and Map Dashboard tabs
-      const isWide = tab === "report" || tab === "map";
+      const isWide = tab === "report" || tab === "map" || tab === "summary";
       [hInner, nInner, mainEl].forEach(el => {
-        el.classList.remove("max-w-3xl", "max-w-6xl", "max-w-7xl");
-        el.classList.add(tab === "map" ? "max-w-7xl" : (isWide ? "max-w-6xl" : "max-w-3xl"));
+        el.classList.remove("max-w-3xl", "max-w-6xl", "max-w-7xl", "max-w-none");
+        el.classList.add(isWide ? "max-w-none" : "max-w-3xl");
+        el.style.maxWidth = isWide ? "100%" : "";
       });
 
       if (tab === "new") {
@@ -2688,11 +2876,12 @@
     }
 
     function resetForm(notify) {
+      if (notify) clearFormWip();
       editingId = null;
       state = createEmptyState();
       document.getElementById("region").value = "";
       document.getElementById("dealer").innerHTML = `<option value="">-- Select Region First --</option>`;
-      document.getElementById("report_date").value = state.report_date;
+      document.getElementById("report_date").value = state.report_date; if (typeof syncReportDateDMY==="function") syncReportDateDMY();
       ["group_no", "member_no", "outlet_name", "gps_location", "location_of_visit_text", "phone_number", "key_issues_detail", "initiative_idea_suggestion"].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.value = "";
@@ -3309,7 +3498,7 @@
           if (c.ownMove > c.compMove) { ownClr = "#0b8043"; compClr = "#e53935"; }
           else if (c.ownMove < c.compMove) { ownClr = "#e53935"; compClr = "#0b8043"; }
         }
-        const winCell = `<span>${c.win}</span>
+        const winCell = `<span>${c.win}/${data.totalOutlets || 0}</span>
              <button type="button" onclick="deleteCustomCompRow(${cIdx})" title="Delete Row" class="ml-2 inline-flex items-center p-1 rounded bg-slate-100 hover:bg-rose-100 text-slate-500 hover:text-rose-600 cursor-pointer align-middle"><svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg></button>`;
         return `
           <tr class="border-b border-slate-100 text-[11px] hover:bg-emerald-50/40">
@@ -3338,7 +3527,7 @@
           return `
             <tr class="border-b border-slate-100 text-[10px] hover:bg-slate-50">
               <td class="py-1 px-1.5 font-medium text-slate-800 whitespace-nowrap">${escapeAttr(row.label)}</td>
-              <td class="py-1 px-1 text-center font-semibold ${isOwn ? 'text-[#0d6832]' : 'text-slate-500'}">${row.owner}</td>
+              <td class="py-1 px-1 text-center font-semibold ${isOwn ? 'text-[#0d6832]' : 'text-slate-500'}">${isOwn ? "CMFB" : row.owner}</td>
               <td class="py-1 px-1 text-center text-slate-600">${escapeAttr(row.bbe)}</td>
               <td class="py-1 px-1 text-center text-slate-700">${row.c1}</td>
               <td class="py-1 px-1 text-center text-slate-700">${row.c2}</td>
@@ -3448,7 +3637,7 @@
                     <th class="py-1.5 px-2 text-left">CMFB</th>
                     <th class="py-1.5 px-2 text-center">Movement</th>
                     <th class="py-1.5 px-2 text-center">Competitor</th>
-                    <th class="py-1.5 px-2 text-center">Outlet* Competitor Win</th>
+                    <th class="py-1.5 px-2 text-center">*Outlet Competitor Win</th>
                   </tr>
                 </thead>
                 <tbody>${compHtml}</tbody>
@@ -3467,7 +3656,7 @@
         <div class="rounded-xl border border-[#0d6832]/35 overflow-hidden bg-[#f7fbf9]">
           <div class="bg-[#0d6832] text-white px-3 py-1.5 flex items-center justify-between gap-2">
             <div class="flex items-center gap-2 text-xs font-bold">
-              <span>Territory Win / Lose Products Commune Map</span>
+              <span>Territory Products Lose by Commune Map</span>
               <span id="report-inline-map-dealer" class="px-2 py-0.5 rounded-full bg-white/15 text-[10px] font-bold">Dealer: All</span>
             </div>
             <div class="flex items-center gap-3 text-[10px] font-semibold">
@@ -3496,7 +3685,7 @@
             </div>
           </div>
           <div class="bg-[#eef4f7]">
-            <canvas id="report-inline-map-canvas" width="1260" height="430" class="w-full block" style="height: 390px;"></canvas>
+            <canvas id="report-inline-map-canvas" width="1600" height="620" class="w-full block" style="height: 620px;"></canvas>
           </div>
         </div>
 
@@ -4459,10 +4648,53 @@
       const nMapped = nWin + nLose + nTie;
       const winRatePct = nMapped > 0 ? Math.round((nWin / nMapped) * 100) : 0;
 
-      const _maxNotes = Math.max((data.dontRules || []).length, (data.issues || []).length, (data.suggestions || []).length, 4);
-      const _dynBh = Math.max(480, 96 + _maxNotes * 38);
-      const H = Math.max(2480, 1954 + _dynBh + 28);
+      const _maxTblRows = Math.max((data.leftRows || []).length, (data.rightRows || []).length, 28);
+      const _tblEndY = 498 + 54 + 46 + _maxTblRows * 40;
+      const _measC = document.createElement("canvas");
+      const _measCtx = _measC.getContext("2d");
+      const _noteFont = "600 29px 'Kantumruy Pro', 'Noto Sans Khmer', 'Khmer OS Siemreap', 'Inter', Arial, sans-serif";
+      const wrapNoteLines = (rawLines, maxW) => {
+        const out = [];
+        _measCtx.font = _noteFont;
+        const seg = (typeof Intl !== "undefined" && Intl.Segmenter) ? new Intl.Segmenter("km", { granularity: "grapheme" }) : null;
+        (rawLines || []).forEach(raw => {
+          const str = String(raw || "").trim();
+          if (!str) return;
+          if (_measCtx.measureText(str).width <= maxW) { out.push(str); return; }
+          const tokens = str.split(/(\s+)/);
+          let cur = "";
+          tokens.forEach(tok => {
+            if (!tok) return;
+            if (_measCtx.measureText(cur + tok).width <= maxW) { cur += tok; return; }
+            if (cur.trim()) { out.push(cur.trimEnd()); cur = tok.trimStart(); }
+            else { cur = tok; }
+            while (_measCtx.measureText(cur).width > maxW) {
+              const units = seg ? Array.from(seg.segment(cur), s => s.segment) : Array.from(cur);
+              if (units.length <= 1) break;
+              let cut = units.length - 1;
+              while (cut > 1 && _measCtx.measureText(units.slice(0, cut).join("")).width > maxW) cut--;
+              out.push(units.slice(0, cut).join(""));
+              cur = units.slice(cut).join("");
+            }
+          });
+          if (cur.trim()) out.push(cur.trimEnd());
+        });
+        return out;
+      };
+      const _estW = Math.round((Math.max(2560, _tblEndY + 620) * 16) / 9);
+      const _estBoxMaxW = Math.floor((Math.round(_estW * 0.618) - 24 - 48) / 3) - 32;
+      const _wDont = wrapNoteLines(data.dontRules, _estBoxMaxW);
+      const _wIss = wrapNoteLines(data.issues, _estBoxMaxW);
+      const _wSug = wrapNoteLines(data.suggestions, _estBoxMaxW);
+      const _maxNotes = Math.max(_wDont.length, _wIss.length, _wSug.length, 4);
+      const _dynBh = Math.max(500, 108 + _maxNotes * 40);
+      const H = Math.max(2520, _tblEndY + 20 + _dynBh + 24);
       const W = Math.round((H * 16) / 9);
+      const leftEnd = Math.round(W * 0.618);
+      const leftTotalW = leftEnd - 24;
+      const colGap = 28;
+      const halfW = Math.floor((leftTotalW - colGap) / 2);
+      const rightColX = 24 + halfW + colGap;
       const canvas = document.createElement("canvas");
       canvas.width = W;
       canvas.height = H;
@@ -4474,7 +4706,7 @@
 
       // Banner
       ctx.fillStyle = "#0d6832";
-      ctx.fillRect(0, 0, W, 134);
+      ctx.fillRect(0, 0, W, 148);
       ctx.fillStyle = "#ffffff";
       roundRectPath(ctx, 18, 12, 230, 94, 14);
       ctx.fill();
@@ -4485,7 +4717,7 @@
         ctx.drawImage(logoImg, 18 + (230 - lw) / 2, 21, lw, lh);
       }
       ctx.fillStyle = "#ffffff";
-      ctx.font = `bold 38px ${fontFamily}`;
+      ctx.font = `bold 50px ${fontFamily}`;
       ctx.fillText(`Own Product Win / Lose Map: ${data.regionDealer}  |  CB LITE · CAMBODIA WATER 500ml · EXPREZ Can · WURKZ`, 275, 52);
       ctx.fillStyle = "#d1fae5";
       ctx.font = `600 23px ${fontFamily}`;
@@ -4512,10 +4744,10 @@
         ctx.font = `bold 18px ${fontFamily}`;
         ctx.fillText(lbl, kx + kw / 2, ky + 28);
         ctx.fillStyle = clr;
-        ctx.font = `bold 44px ${fontFamily}`;
+        ctx.font = `bold 54px ${fontFamily}`;
         ctx.fillText(val, kx + kw / 2, ky + 78);
         ctx.fillStyle = "#64748b";
-        ctx.font = `600 24px ${fontFamily}`;
+        ctx.font = `600 29px ${fontFamily}`;
         ctx.fillText(sub, kx + kw / 2, ky + 108);
       });
       ctx.textAlign = "left";
@@ -4536,7 +4768,7 @@
       roundRectPath(ctx, rx, 282, rw, 42, 8);
       ctx.fill();
       ctx.fillStyle = "#ffffff";
-      ctx.font = `bold 28px ${fontFamily}`;
+      ctx.font = `bold 34px ${fontFamily}`;
       ctx.fillText("Win / Lose by Product (Head-to-Head Movement)", rx + 16, 310);
 
       ctx.fillStyle = "#e2e8f0";
@@ -4577,13 +4809,13 @@
       roundRectPath(ctx, rx, py, rw, 42, 8);
       ctx.fill();
       ctx.fillStyle = "#ffffff";
-      ctx.font = `bold 28px ${fontFamily}`;
+      ctx.font = `bold 34px ${fontFamily}`;
       ctx.fillText("Win / Lose by Province (Top Active Provinces)", rx + 16, py + 28);
 
       ctx.fillStyle = "#e2e8f0";
       ctx.fillRect(rx, py + 44, rw, 34);
       ctx.fillStyle = "#1e293b";
-      ctx.font = `bold 20px ${fontFamily}`;
+      ctx.font = `bold 25px ${fontFamily}`;
       ctx.fillText("Province", rx + 14, py + 67);
       ctx.textAlign = "center";
       ["Win", "Lose", "Tie", "Outlets", "Win Rate"].forEach((h, i) => {
@@ -4609,7 +4841,7 @@
         ctx.fillRect(rx, ry, rw, 40);
         ctx.textAlign = "left";
         ctx.fillStyle = p.tot > 0 ? "#0f172a" : "#94a3b8";
-        ctx.font = `700 20px ${fontFamily}`;
+        ctx.font = `700 25px ${fontFamily}`;
         ctx.fillText(p.name, rx + 14, ry + 26);
         ctx.textAlign = "center";
         ctx.fillStyle = "#0b8043"; ctx.fillText(String(p.w), rx + 425, ry + 26);
@@ -4665,10 +4897,53 @@
     async function downloadReportPNG() {
       const data = getActiveReportData();
       if (activeReportSheet === 'sheet2') { downloadSheet2MapPNG(data); return; }
-      const _maxNotes = Math.max((data.dontRules || []).length, (data.issues || []).length, (data.suggestions || []).length, 4);
-      const _dynBh = Math.max(480, 96 + _maxNotes * 38);
-      const H = Math.max(2480, 1954 + _dynBh + 28);
+      const _maxTblRows = Math.max((data.leftRows || []).length, (data.rightRows || []).length, 28);
+      const _tblEndY = 498 + 54 + 46 + _maxTblRows * 40;
+      const _measC = document.createElement("canvas");
+      const _measCtx = _measC.getContext("2d");
+      const _noteFont = "600 29px 'Kantumruy Pro', 'Noto Sans Khmer', 'Khmer OS Siemreap', 'Inter', Arial, sans-serif";
+      const wrapNoteLines = (rawLines, maxW) => {
+        const out = [];
+        _measCtx.font = _noteFont;
+        const seg = (typeof Intl !== "undefined" && Intl.Segmenter) ? new Intl.Segmenter("km", { granularity: "grapheme" }) : null;
+        (rawLines || []).forEach(raw => {
+          const str = String(raw || "").trim();
+          if (!str) return;
+          if (_measCtx.measureText(str).width <= maxW) { out.push(str); return; }
+          const tokens = str.split(/(\s+)/);
+          let cur = "";
+          tokens.forEach(tok => {
+            if (!tok) return;
+            if (_measCtx.measureText(cur + tok).width <= maxW) { cur += tok; return; }
+            if (cur.trim()) { out.push(cur.trimEnd()); cur = tok.trimStart(); }
+            else { cur = tok; }
+            while (_measCtx.measureText(cur).width > maxW) {
+              const units = seg ? Array.from(seg.segment(cur), s => s.segment) : Array.from(cur);
+              if (units.length <= 1) break;
+              let cut = units.length - 1;
+              while (cut > 1 && _measCtx.measureText(units.slice(0, cut).join("")).width > maxW) cut--;
+              out.push(units.slice(0, cut).join(""));
+              cur = units.slice(cut).join("");
+            }
+          });
+          if (cur.trim()) out.push(cur.trimEnd());
+        });
+        return out;
+      };
+      const _estW = Math.round((Math.max(2560, _tblEndY + 620) * 16) / 9);
+      const _estBoxMaxW = Math.floor((Math.round(_estW * 0.618) - 24 - 48) / 3) - 32;
+      const _wDont = wrapNoteLines(data.dontRules, _estBoxMaxW);
+      const _wIss = wrapNoteLines(data.issues, _estBoxMaxW);
+      const _wSug = wrapNoteLines(data.suggestions, _estBoxMaxW);
+      const _maxNotes = Math.max(_wDont.length, _wIss.length, _wSug.length, 4);
+      const _dynBh = Math.max(500, 108 + _maxNotes * 40);
+      const H = Math.max(2520, _tblEndY + 20 + _dynBh + 24);
       const W = Math.round((H * 16) / 9);
+      const leftEnd = Math.round(W * 0.618);
+      const leftTotalW = leftEnd - 24;
+      const colGap = 28;
+      const halfW = Math.floor((leftTotalW - colGap) / 2);
+      const rightColX = 24 + halfW + colGap;
       const canvas = document.createElement("canvas");
       canvas.width = W;
       canvas.height = H;
@@ -4681,43 +4956,43 @@
 
       // Top Header Banner
       ctx.fillStyle = "#0d6832";
-      ctx.fillRect(0, 0, W, 134);
+      ctx.fillRect(0, 0, W, 148);
       ctx.fillStyle = "#ffffff";
-      roundRectPath(ctx, 16, 8, 286, 114, 14);
+      roundRectPath(ctx, 16, 10, 300, 128, 14);
       ctx.fill();
 
       const logoImg = document.getElementById("cmfb-logo-img");
       if (logoImg && logoImg.complete && logoImg.naturalWidth > 0) {
         const aspect = logoImg.naturalWidth / logoImg.naturalHeight;
-        const maxH = 104;
-        const maxW = 264;
+        const maxH = 116;
+        const maxW = 278;
         let lh = maxH;
         let lw = lh * aspect;
         if (lw > maxW) { lw = maxW; lh = lw / aspect; }
-        ctx.drawImage(logoImg, 16 + (286 - lw) / 2, 8 + (114 - lh) / 2, lw, lh);
+        ctx.drawImage(logoImg, 16 + (300 - lw) / 2, 10 + (128 - lh) / 2, lw, lh);
       }
 
       ctx.fillStyle = "#ffffff";
-      ctx.font = `bold 38px ${fontFamily}`;
-      ctx.fillText(`Market Improvement Report: ${data.regionDealer}  |  Location of Visit: ${data.location}`, 322, 56);
+      ctx.font = `bold 50px ${fontFamily}`;
+      ctx.fillText(`Market Improvement Report: ${data.regionDealer}  |  Location of Visit: ${data.location}`, 336, 62);
       ctx.fillStyle = "#d1fae5";
-      ctx.font = `600 28px ${fontFamily}`;
-      ctx.fillText(`Report date: ${fmtReportDateNice(data.reportDate)}    Report type: ${data.reportType}    Group: ${data.groupNo}    Members: ${data.memberNo}`, 322, 100);
+      ctx.font = `600 34px ${fontFamily}`;
+      ctx.fillText(`Report date: ${fmtReportDateNice(data.reportDate)}    Report type: ${data.reportType}    Group: ${data.groupNo}    Members: ${data.memberNo}`, 336, 114);
 
       // Card 1: Outlet Visit By Outlet Type
       ctx.fillStyle = "#f4fbf7";
       ctx.strokeStyle = "#b7dfc8";
       ctx.lineWidth = 2;
-      roundRectPath(ctx, 24, 138, 1160, 290, 20);
+      roundRectPath(ctx, 24, 160, halfW, 324, 20);
       ctx.fill();
       ctx.stroke();
 
       ctx.fillStyle = "#0d6832";
-      ctx.font = `bold 28px ${fontFamily}`;
-      ctx.fillText("Outlet Visit By Outlet Type", 50, 182);
+      ctx.font = `bold 34px ${fontFamily}`;
+      ctx.fillText("Outlet Visit By Outlet Type", 50, 208);
 
       // Donut Chart
-      const cx = 195, cy = 298, outerR = 92, innerR = 52;
+      const cx = 205, cy = 342, outerR = 102, innerR = 58;
       const tot = data.totalOutlets || 0;
       let startAng = -Math.PI / 2;
       if (tot > 0) {
@@ -4741,56 +5016,62 @@
         ctx.fill();
       }
       ctx.fillStyle = "#17394B";
-      ctx.font = `bold 44px ${fontFamily}`;
+      ctx.font = `bold 54px ${fontFamily}`;
       ctx.textAlign = "center";
       ctx.fillText(String(tot), cx, cy + 15);
       ctx.textAlign = "left";
 
       // Legend
       data.outletBuckets.forEach((b, i) => {
-        const ly = 232 + i * 44;
+        const ly = 266 + i * 52;
         const pct = tot > 0 ? Math.round((b.count / tot) * 100) : 0;
         ctx.fillStyle = b.color;
-        roundRectPath(ctx, 355, ly - 20, 24, 24, 5);
+        roundRectPath(ctx, 368, ly - 24, 28, 28, 6);
         ctx.fill();
         ctx.fillStyle = "#0f172a";
-        ctx.font = `bold 24px ${fontFamily}`;
-        ctx.fillText(`${b.label}: ${b.count} (${pct}%)`, 394, ly);
+        ctx.font = `bold 30px ${fontFamily}`;
+        ctx.fillText(`${b.label}: ${b.count} (${pct}%)`, 412, ly);
       });
 
       // Card 2: CMFB vs Competitor Product Movement
       ctx.fillStyle = "#f4fbf7";
       ctx.strokeStyle = "#b7dfc8";
-      roundRectPath(ctx, 1216, 138, 1160, 290, 20);
+      roundRectPath(ctx, rightColX, 160, halfW, 324, 20);
       ctx.fill();
       ctx.stroke();
 
       ctx.fillStyle = "#0d6832";
-      ctx.font = `bold 28px ${fontFamily}`;
+      ctx.font = `bold 34px ${fontFamily}`;
       ctx.textAlign = "center";
-      ctx.fillText("CMFB vs Competitor Product Movement", 1796, 180);
+      ctx.fillText("CMFB vs Competitor Product Movement", rightColX + halfW / 2, 208);
+
+      const cmpPad = 24, cmpTW = halfW - cmpPad * 2;
+      const cmpX = rightColX + cmpPad;
+      const cmpMoveX = cmpX + Math.round(cmpTW * 0.39);
+      const cmpCompX = cmpX + Math.round(cmpTW * 0.60);
+      const cmpWinX = cmpX + Math.round(cmpTW * 0.85);
 
       // Table Header
       ctx.fillStyle = "#0d6832";
-      roundRectPath(ctx, 1244, 198, 1104, 44, 8);
+      roundRectPath(ctx, cmpX, 224, cmpTW, 48, 8);
       ctx.fill();
       ctx.fillStyle = "#ffffff";
-      ctx.font = `bold 28px ${fontFamily}`;
+      ctx.font = `bold 26px ${fontFamily}`;
       ctx.textAlign = "left";
-      ctx.fillText("CMFB", 1265, 227);
+      ctx.fillText("CMFB", cmpX + 18, 257);
       ctx.textAlign = "center";
-      ctx.fillText("Movement", 1630, 227);
-      ctx.fillText("Competitor", 1915, 227);
-      ctx.fillText("Outlet* Win", 2225, 227);
+      ctx.fillText("Movement", cmpMoveX, 257);
+      ctx.fillText("Competitor", cmpCompX, 257);
+      ctx.fillText("*Outlet Competitor Win", cmpWinX, 257);
 
       data.comparisons.forEach((c, i) => {
-        const ry = 244 + i * 44;
+        const ry = 274 + i * 50;
         ctx.fillStyle = i % 2 === 0 ? "#ffffff" : "#f8fafc";
-        ctx.fillRect(1244, ry, 1104, 42);
+        ctx.fillRect(cmpX, ry, cmpTW, 48);
         ctx.fillStyle = "#0f172a";
-        ctx.font = `600 21px ${fontFamily}`;
+        ctx.font = `700 27px ${fontFamily}`;
         ctx.textAlign = "left";
-        ctx.fillText(c.own, 1265, ry + 28);
+        ctx.fillText(c.own, cmpX + 18, ry + 34);
 
         const om = c.ownMove === null ? "—" : String(c.ownMove);
         const cm = c.compMove === null ? "—" : String(c.compMove);
@@ -4800,57 +5081,58 @@
           else if (c.ownMove < c.compMove) { oc = "#e53935"; cc = "#0b8043"; }
         }
         ctx.textAlign = "center";
-        ctx.font = `bold 22px ${fontFamily}`;
-        ctx.fillStyle = oc; ctx.fillText(om, 1590, ry + 28);
-        ctx.fillStyle = "#64748b"; ctx.fillText(":", 1630, ry + 28);
-        ctx.fillStyle = cc; ctx.fillText(cm, 1670, ry + 28);
+        ctx.font = `bold 28px ${fontFamily}`;
+        ctx.fillStyle = oc; ctx.fillText(om, cmpMoveX - 46, ry + 34);
+        ctx.fillStyle = "#64748b"; ctx.fillText(":", cmpMoveX, ry + 34);
+        ctx.fillStyle = cc; ctx.fillText(cm, cmpMoveX + 46, ry + 34);
 
         ctx.fillStyle = "#1e293b";
-        ctx.font = `600 21px ${fontFamily}`;
-        ctx.fillText(c.comp, 1915, ry + 28);
-        ctx.fillText(String(c.win), 2225, ry + 28);
+        ctx.font = `700 27px ${fontFamily}`;
+        ctx.fillText(c.comp, cmpCompX, ry + 34);
+        ctx.fillText(`${c.win}/${tot}`, cmpWinX, ry + 34);
       });
       ctx.textAlign = "left";
 
       // Draw Left & Right Product Tables
       const bShorts = data.outletBuckets.map(b => b.short);
       const drawTableBlock = (rows, startX, startY) => {
-        const tw = 1160;
+        const tw = halfW;
+        const _sx = tw / 1160;
         ctx.fillStyle = "#0d6832";
-        roundRectPath(ctx, startX, startY, tw, 46, 8);
+        roundRectPath(ctx, startX, startY, tw, 52, 8);
         ctx.fill();
         ctx.fillStyle = "#ffffff";
-        ctx.font = `bold 28px ${fontFamily}`;
-        ctx.fillText("Summary Performance By Product", startX + 14, startY + 32);
+        ctx.font = `bold 34px ${fontFamily}`;
+        ctx.fillText("Summary Performance By Product", startX + 14, startY + 37);
 
-        const hy = startY + 48;
+        const hy = startY + 54;
         ctx.fillStyle = "#e2e8f0";
-        ctx.fillRect(startX, hy, tw, 38);
-        const cols = [0, 265, 375, 455, 515, 575, 635, 695, 825, 945, 1055];
+        ctx.fillRect(startX, hy, tw, 44);
+        const cols = [0, 265, 375, 455, 515, 575, 635, 695, 825, 945, 1055].map(v => Math.round(v * _sx));
         const hdrs = ["Product", "Ownership", "BBE", bShorts[0], bShorts[1], bShorts[2], bShorts[3], "Avail / Vis", "Availability", "Move /10", "NCP"];
         ctx.fillStyle = "#1e293b";
-        ctx.font = `bold 20px ${fontFamily}`;
+        ctx.font = `bold 25px ${fontFamily}`;
         hdrs.forEach((h, i) => {
           if (i === 0) {
             ctx.textAlign = "left";
-            ctx.fillText(h, startX + 10, hy + 22);
+            ctx.fillText(h, startX + 10, hy + 30);
           } else {
             ctx.textAlign = "center";
             const nextX = i < cols.length - 1 ? cols[i + 1] : tw;
-            ctx.fillText(h, startX + (cols[i] + nextX) / 2, hy + 22);
+            ctx.fillText(h, startX + (cols[i] + nextX) / 2, hy + 30);
           }
         });
         ctx.textAlign = "left";
 
-        let curY = hy + 40;
-        const rowH = 38;
+        let curY = hy + 46;
+        const rowH = 40;
         rows.forEach((row, idx) => {
           if (row.type === "section") {
             ctx.fillStyle = "#e9f5ee";
             ctx.fillRect(startX, curY, tw, rowH);
             ctx.fillStyle = "#0d6832";
-            ctx.font = `bold 20px ${fontFamily}`;
-            ctx.fillText(row.label, startX + 10, curY + 26);
+            ctx.font = `bold 25px ${fontFamily}`;
+            ctx.fillText(row.label, startX + 10, curY + 28);
           } else {
             ctx.fillStyle = idx % 2 === 0 ? "#ffffff" : "#f8fafc";
             ctx.fillRect(startX, curY, tw, rowH);
@@ -4859,60 +5141,62 @@
             ctx.strokeRect(startX, curY, tw, rowH);
 
             ctx.fillStyle = "#0f172a";
-            ctx.font = `700 20px ${fontFamily}`;
-            ctx.fillText(row.label, startX + 10, curY + 26);
+            ctx.font = `700 25px ${fontFamily}`;
+            ctx.fillText(row.label, startX + 10, curY + 28);
 
             ctx.textAlign = "center";
             ctx.fillStyle = row.owner === "Own" ? "#0d6832" : "#64748b";
-            ctx.font = `700 20px ${fontFamily}`;
-            ctx.fillText(row.owner, startX + 320, curY + 26);
+            ctx.font = `700 25px ${fontFamily}`;
+            ctx.fillText(row.owner === "Own" ? "CMFB" : row.owner, startX + (cols[1] + cols[2]) / 2, curY + 28);
 
             ctx.fillStyle = "#334155";
-            ctx.fillText(String(row.bbe), startX + 415, curY + 26);
-            ctx.fillText(String(row.c1), startX + 485, curY + 26);
-            ctx.fillText(String(row.c2), startX + 545, curY + 26);
-            ctx.fillText(String(row.c3), startX + 605, curY + 26);
-            ctx.fillText(String(row.c4), startX + 665, curY + 26);
-            ctx.fillText(`${row.avail} / ${tot}`, startX + 760, curY + 26);
+            ctx.fillText(String(row.bbe), startX + (cols[2] + cols[3]) / 2, curY + 28);
+            ctx.fillText(String(row.c1), startX + (cols[3] + cols[4]) / 2, curY + 28);
+            ctx.fillText(String(row.c2), startX + (cols[4] + cols[5]) / 2, curY + 28);
+            ctx.fillText(String(row.c3), startX + (cols[5] + cols[6]) / 2, curY + 28);
+            ctx.fillText(String(row.c4), startX + (cols[6] + cols[7]) / 2, curY + 28);
+            ctx.fillText(`${row.avail} / ${tot}`, startX + (cols[7] + cols[8]) / 2, curY + 28);
 
             // Availability bar
             const pctInt = Math.round((row.pct || 0) * 100);
+            const avBarX = startX + cols[8] + 8, avBarW = Math.max(88, (cols[9] - cols[8]) - 16);
             ctx.fillStyle = "#f1f5f9";
-            ctx.fillRect(startX + 835, curY + 5, 100, 19);
+            ctx.fillRect(avBarX, curY + 6, avBarW, 28);
             if (pctInt > 0) {
               ctx.fillStyle = "#5CB874";
-              ctx.fillRect(startX + 835, curY + 5, pctInt, 19);
+              ctx.fillRect(avBarX, curY + 6, (pctInt / 100) * avBarW, 28);
             }
             ctx.fillStyle = "#0f172a";
-            ctx.font = `bold 14px ${fontFamily}`;
-            ctx.fillText(`${pctInt}%`, startX + 885, curY + 26);
+            ctx.font = `bold 24px ${fontFamily}`;
+            ctx.fillText(`${pctInt}%`, avBarX + avBarW / 2, curY + 28);
 
             // Move /10 bar
+            const mvBarX = startX + cols[9] + 8, mvBarW = Math.max(80, (cols[10] - cols[9]) - 16);
             if (row.move !== null && row.move !== undefined) {
               ctx.fillStyle = "#f1f5f9";
-              ctx.fillRect(startX + 955, curY + 5, 90, 19);
+              ctx.fillRect(mvBarX, curY + 6, mvBarW, 28);
               ctx.fillStyle = "#F2B735";
-              ctx.fillRect(startX + 955, curY + 5, (row.move / 10) * 90, 19);
+              ctx.fillRect(mvBarX, curY + 6, (row.move / 10) * mvBarW, 28);
               ctx.fillStyle = "#0f172a";
-              ctx.fillText(String(row.move), startX + 1000, curY + 26);
+              ctx.fillText(String(row.move), mvBarX + mvBarW / 2, curY + 28);
             } else {
               ctx.fillStyle = "#94a3b8";
-              ctx.fillText("—", startX + 1000, curY + 26);
+              ctx.fillText("—", mvBarX + mvBarW / 2, curY + 28);
             }
 
             ctx.fillStyle = "#475569";
-            ctx.fillText(String(row.ncp), startX + 1107, curY + 26);
+            ctx.fillText(String(row.ncp), startX + (cols[10] + tw) / 2, curY + 28);
             ctx.textAlign = "left";
           }
           curY += rowH;
         });
       };
 
-      drawTableBlock(data.leftRows, 24, 446);
-      drawTableBlock(data.rightRows, 1216, 446);
+      drawTableBlock(data.leftRows, 24, 498);
+      drawTableBlock(data.rightRows, rightColX, 498);
 
       // Combined Compact Auto-Fitted Territory Choropleth Map Card
-      const mapBoxX = 2404, mapBoxY = 142, mapBoxW = W - 2404 - 24, mapBoxH = H - 170, mapHdrH = 48;
+      const mapBoxX = leftEnd + 24, mapBoxY = 160, mapBoxW = W - (leftEnd + 24) - 24, mapBoxH = H - 184, mapHdrH = 54;
       ctx.fillStyle = "#f7fbf9";
       ctx.strokeStyle = "#b7dfc8";
       ctx.lineWidth = 2;
@@ -4924,10 +5208,10 @@
       roundRectPath(ctx, mapBoxX, mapBoxY, mapBoxW, mapHdrH, 16);
       ctx.fill();
       ctx.fillStyle = "#ffffff";
-      ctx.font = `bold 28px ${fontFamily}`;
+      ctx.font = `bold 34px ${fontFamily}`;
       ctx.textAlign = "left";
       const mapDCode = typeof resolveReportDealerCode === "function" ? resolveReportDealerCode(data) : data.regionDealer;
-      ctx.fillText(`Territory Win / Lose Products Commune Map — Dealer: ${mapDCode === "ALL" ? "All" : mapDCode}`, mapBoxX + 18, mapBoxY + 29);
+      ctx.fillText(`Territory Products Lose by Commune Map — Dealer: ${mapDCode}`, mapBoxX + 18, mapBoxY + 37);
 
       if (typeof renderCompactReportMap === "function") {
         const mc = document.createElement("canvas");
@@ -4947,7 +5231,7 @@
       }
 
       // Bottom 3 Khmer Note Boxes
-      const by = 1954, bh = H - 1954 - 28;
+      const by = _tblEndY + 20, bh = H - (_tblEndY + 20) - 24;
       const drawBottomBox = (x, w, title, lines) => {
         ctx.fillStyle = "#f7fbf9";
         ctx.strokeStyle = "#b7dfc8";
@@ -4957,23 +5241,24 @@
         ctx.stroke();
 
         ctx.fillStyle = "#d7efe1";
-        roundRectPath(ctx, x, by, w, 48, 14);
+        roundRectPath(ctx, x, by, w, 54, 14);
         ctx.fill();
         ctx.fillStyle = "#0d6832";
-        ctx.font = `bold 28px ${fontFamily}`;
-        ctx.fillText(title, x + 16, by + 33);
+        ctx.font = `bold 34px ${fontFamily}`;
+        ctx.fillText(title, x + 16, by + 38);
 
         ctx.fillStyle = "#1e293b";
-        ctx.font = `600 24px ${fontFamily}`;
-        lines.forEach((ln, idx) => {
-          const text = ln.length > 58 ? ln.slice(0, 55) + "..." : ln;
-          ctx.fillText(text, x + 16, by + 80 + idx * 38);
+        ctx.font = `600 29px ${fontFamily}`;
+        wrapNoteLines(lines, w - 32).forEach((text, idx) => {
+          ctx.fillText(text, x + 16, by + 88 + idx * 40);
         });
       };
 
-      drawBottomBox(24, 760, data.dontTitle, data.dontRules);
-      drawBottomBox(808, 780, "បញ្ហាទីផ្សារ", data.issues);
-      drawBottomBox(1612, 764, "បញ្ហាត្រូវដោះស្រាយ", data.suggestions);
+      const _bGap = 24;
+      const _bW = Math.floor((leftTotalW - _bGap * 2) / 3);
+      drawBottomBox(24, _bW, data.dontTitle, data.dontRules);
+      drawBottomBox(24 + _bW + _bGap, _bW, "បញ្ហាទីផ្សារ", data.issues);
+      drawBottomBox(24 + (_bW + _bGap) * 2, leftTotalW - (_bW + _bGap) * 2, "បញ្ហាត្រូវដោះស្រាយ", data.suggestions);
 
       canvas.toBlob(blob => {
         if (!blob) { showToast("PNG export failed"); return; }
@@ -5305,7 +5590,7 @@
           sxml = setXmlCell(sxml, `AG${r}`, "num", c.ownMove !== null ? c.ownMove : "", "2");
           sxml = setXmlCell(sxml, `AH${r}`, "inline", c.comp, "2");
           sxml = setXmlCell(sxml, `AI${r}`, "num", c.compMove !== null ? c.compMove : "", "2");
-          sxml = setXmlCell(sxml, `AJ${r}`, "num", c.win, "2");
+          sxml = setXmlCell(sxml, `AJ${r}`, "str", `${c.win}/${tot}`, "2");
           sxml = setXmlCell(sxml, `BA${81 + i}`, "inline", c.comp, "2");
           sxml = setXmlCell(sxml, `BB${81 + i}`, "num", c.win, "2");
 
@@ -5320,7 +5605,7 @@
 
           dxml = setDrawingTextLink(dxml, `$AF$${r}`, c.own);
           dxml = setDrawingTextLink(dxml, `$AH$${r}`, c.comp);
-          dxml = setDrawingTextLink(dxml, `$AJ$${r}`, String(c.win));
+          dxml = setDrawingTextLink(dxml, `$AJ$${r}`, `${c.win}/${tot}`);
           dxml = setDrawingTextLink(dxml, `$AP$${r}`, (om !== null && cm !== null && om > cm) ? String(om) : "");
           dxml = setDrawingTextLink(dxml, `$AQ$${r}`, (om !== null && cm !== null && om < cm) ? String(om) : "");
           dxml = setDrawingTextLink(dxml, `$AR$${r}`, (om !== null && cm !== null && om === cm) ? String(om) : "");
@@ -5496,7 +5781,7 @@
       mapLayer: "satellite",        // Street basemap matches reference diverging choropleth map!
       centerLat: 12.56,
       centerLon: 104.95,
-      zoomLevel: 7.35,
+      zoomLevel: 8.55,
       dragging: false,
       lastX: 0,
       lastY: 0,
@@ -5895,7 +6180,64 @@
       renderDashMapDashboard();
     }
 
+    window._dashSeveritySet = window._dashSeveritySet || new Set(["EMERGENCY", "CRITICAL"]);
+    document.addEventListener("click", (e) => {
+      const root = document.getElementById("dash-sev-root");
+      if (root && !root.contains(e.target)) {
+        const pop = document.getElementById("dash-sev-pop");
+        if (pop) pop.classList.add("hidden");
+      }
+    });
+    function _getDashSevSet() {
+      if (!(window._dashSeveritySet instanceof Set)) window._dashSeveritySet = new Set(["EMERGENCY", "CRITICAL"]);
+      return window._dashSeveritySet;
+    }
+    function _dashMatchesSev(sev) {
+      const set = _getDashSevSet();
+      if (!set.size || set.size >= 3) return true;
+      return set.has(sev);
+    }
+    function _syncDashSevUI() {
+      const set = _getDashSevSet();
+      ["EMERGENCY", "CRITICAL", "NORMAL"].forEach(k => {
+        const chk = document.getElementById("chk-dsev-" + k);
+        if (chk) chk.checked = set.has(k);
+      });
+      const lbl = document.getElementById("dash-sev-lbl");
+      if (lbl) {
+        if (!set.size || set.size >= 3) lbl.textContent = "All Severities (3)";
+        else if (set.size === 2 && set.has("EMERGENCY") && set.has("CRITICAL")) lbl.textContent = "Emergency & Critical";
+        else {
+          const names = { EMERGENCY: "Emergency (<5)", CRITICAL: "Critical (5–7)", NORMAL: "Normal (8–10)" };
+          lbl.textContent = [...set].map(k => names[k] || k).join(" + ");
+        }
+      }
+    }
+    function toggleDashSevDropdown(e) {
+      if (e) e.stopPropagation();
+      const pop = document.getElementById("dash-sev-pop");
+      if (pop) pop.classList.toggle("hidden");
+      _syncDashSevUI();
+    }
+    function toggleDashSevItem(level, checked) {
+      const set = _getDashSevSet();
+      if (checked) set.add(level); else set.delete(level);
+      if (set.size === 0) set.add(level);
+      _syncDashSevUI();
+      if (typeof renderMapDashboard === "function") renderMapDashboard();
+    }
+    function setDashSevPreset(mode) {
+      window._dashSeveritySet = mode === "ALL"
+        ? new Set(["EMERGENCY", "CRITICAL", "NORMAL"])
+        : new Set(["EMERGENCY", "CRITICAL"]);
+      _syncDashSevUI();
+      const pop = document.getElementById("dash-sev-pop");
+      if (pop) pop.classList.add("hidden");
+      if (typeof renderMapDashboard === "function") renderMapDashboard();
+    }
     function resetDashAllFilters() {
+      window._dashSeveritySet = new Set(["EMERGENCY", "CRITICAL"]);
+      _syncDashSevUI();
       _dashTopN = "ALL";
       _dashTopDealerFocus = null;
       const _tn = document.getElementById("dash-topn-sel");
@@ -5910,7 +6252,7 @@
       dashMapState.riskFilter = "ALL";
       dashMapState.centerLat = 12.56;
       dashMapState.centerLon = 104.95;
-      dashMapState.zoomLevel = 7.35;
+      dashMapState.zoomLevel = 8.55;
       closeAllMsPopovers();
       updateMsButtonLabels();
       syncMapFiltersToReport("all");
@@ -6233,7 +6575,7 @@
       else if (dashMapState.regions.size > 0) boxes = dealers.filter(d => dashMapState.regions.has(d.region)).map(d => d.bbox);
 
       if (!boxes.length) {
-        dashMapState.centerLat = 12.56; dashMapState.centerLon = 104.95; dashMapState.zoomLevel = 7.35;
+        dashMapState.centerLat = 12.56; dashMapState.centerLon = 104.95; dashMapState.zoomLevel = 8.55;
         return;
       }
       let minLon = Infinity, minLat = Infinity, maxLon = -Infinity, maxLat = -Infinity;
@@ -6969,6 +7311,21 @@
       setTxt("dash-kpi-move-wow", `${winC}W / ${loseC}L`);
       setW("dash-kpi-rate-bar", winPct);
       setTxt("dash-kpi-top-sku", bestStat && total ? `Top: ${bestStat.prod.cmfb} (${bestStat.winPct}%)` : "No outlets in filter");
+      const _visProv = new Set(filtered.map(o => String(o.province || "").trim()).filter(Boolean)).size;
+      const _visDist = new Set(filtered.map(o => `${String(o.province || "").trim()}|${String(o.district || "").trim()}`).filter(k => !k.endsWith("|"))).size;
+      const _visComm = commStatsList.length;
+      setTxt("dash-kpi-prov-cov", `${_visProv} / 25`);
+      setTxt("dash-kpi-dist-cov", `${_visDist} / 210`);
+      setTxt("dash-kpi-comm-cov", `${_visComm} / 1651`);
+      const _emCommCnt = commStatsList.filter(c => c.severity === "EMERGENCY").length;
+      const _crCommCnt = commStatsList.filter(c => c.severity === "CRITICAL").length;
+      const _loseCommCnt = _emCommCnt + _crCommCnt;
+      const _loseCommPct = _visComm ? Math.round((_loseCommCnt / _visComm) * 100) : 0;
+      setTxt("dash-kpi-comm-lose", String(_loseCommCnt));
+      setTxt("dash-kpi-comm-lose-of", `/ ${_visComm} Communes`);
+      setTxt("dash-kpi-comm-lose-pct", `${_loseCommPct}%`);
+      setW("dash-kpi-comm-lose-bar", _loseCommPct);
+      setTxt("dash-kpi-comm-lose-sub", `Emerg (<5): ${_emCommCnt} · Crit (5–7): ${_crCommCnt}`);
 
       // Product Matchup Cards (WIN & LOSE ONLY — NO TIE!)
       const stripCount = document.getElementById("dash-strip-count");
@@ -7029,9 +7386,11 @@
       const baseRiskNotes = _dashTopN !== "ALL"
         ? sortedNotes.filter(n => n.status === "lose" && (n.severity === "EMERGENCY" || n.severity === "CRITICAL"))
         : sortedNotes;
-      const visibleRiskNotes = dashMapState.riskFilter === "ALL"
-        ? baseRiskNotes
-        : baseRiskNotes.filter(n => n.severity === dashMapState.riskFilter);
+      const visibleRiskNotes = baseRiskNotes.filter(n => {
+        if (typeof _dashMatchesSev === "function" && !_dashMatchesSev(n.severity)) return false;
+        if (dashMapState.riskFilter !== "ALL" && n.severity !== dashMapState.riskFilter) return false;
+        return true;
+      });
 
       const riskHost = document.getElementById("dash-risk-notes-grid");
       if (riskHost) {
@@ -7156,21 +7515,57 @@
       );
 
       const renderedCommunes = [];
-      const showAllCommunePolys = (dashMapState.dealers.size > 0 || dashMapState.provinces.size > 0 || z >= 8.4);
+      const showAllCommunePolys = true;
 
       if (showAllCommunePolys) {
         ctx.save();
         ctx.lineJoin = "round";
         ctx.lineCap = "round";
         const _activeDSet = new Set(activeDealers.map(d => d.code));
-        const _loseOnlyMode = (_dashTopN !== "ALL" || dashMapState.riskFilter === "EMERGENCY" || dashMapState.riskFilter === "CRITICAL");
+        const _dSevSet = (typeof _getDashSevSet === "function") ? _getDashSevSet() : new Set(["EMERGENCY", "CRITICAL"]);
+        const _isDetailView = (dashMapState.dealers.size > 0 || dashMapState.provinces.size > 0 || z >= 8.6);
+        const _sevMatch = (st) => {
+          if (!st) return false;
+          if (W >= 2000 && window._pngExportAllowedCommKeys instanceof Set && !window._pngExportAllowedCommKeys.has(st.key)) return false;
+          if (_dashTopN !== "ALL" && !(st.status === "lose" && (st.severity === "EMERGENCY" || st.severity === "CRITICAL"))) return false;
+          if (dashMapState.riskFilter !== "ALL" && st.severity !== dashMapState.riskFilter) return false;
+          if (_dSevSet.size > 0 && _dSevSet.size < 3 && !_dSevSet.has(st.severity)) return false;
+          return true;
+        };
+        // Subtle Cambodia/Dealer outline context when zoomed out
+        if (!_isDetailView) {
+          activeDealers.forEach(d => {
+            traceRings(d.rings);
+            ctx.fillStyle = isSat ? "rgba(255,255,255,0.06)" : "rgba(255,255,255,0.45)";
+            ctx.fill();
+            ctx.strokeStyle = isSat ? "rgba(255,255,255,0.32)" : "rgba(100,116,139,0.45)";
+            ctx.lineWidth = 0.85;
+            ctx.stroke();
+          });
+        }
+        const _isPngExport = (W >= 2000);
+        const _hlDealerSet = new Set();
+        if (_isPngExport) {
+          dealers.forEach(d => {
+            if (!_activeDSet.has(d.code)) return;
+            const comms = getDealerCommunes(d.code);
+            if (comms.some(c => _sevMatch(commStatsMap.get(c.key)))) _hlDealerSet.add(d.code);
+          });
+        }
+        const _pngContextComms = [];
+        window._drawnPolyScreenBoxes = [];
         dealers.forEach(d => {
           const inFilter = _activeDSet.has(d.code);
           const comms = getDealerCommunes(d.code);
+          const showDealerComms = _isPngExport && inFilter && (_hlDealerSet.has(d.code) || dashMapState.dealers.size > 0 || dashMapState.provinces.size > 0);
           comms.forEach(c => {
             const st = inFilter ? commStatsMap.get(c.key) : null;
             const isHov = dashMapState.hoveredCommuneKey === c.key;
-            const _isLoseComm = st && st.status === "lose" && (st.severity === "EMERGENCY" || st.severity === "CRITICAL");
+            const _showColor = _sevMatch(st);
+            if (!_showColor && !_isDetailView && !showDealerComms) return;
+            const _isEm = _showColor && st && st.severity === "EMERGENCY";
+            const _isCrit = _showColor && st && st.severity === "CRITICAL";
+            const _isNorm = _showColor && st && st.severity === "NORMAL";
             ctx.beginPath();
             c.ring.forEach((pt, idx) => {
               const [x, y] = proj(pt[0], pt[1]);
@@ -7178,21 +7573,119 @@
             });
             ctx.closePath();
 
-            if (st && (!_loseOnlyMode || _isLoseComm)) {
-              ctx.fillStyle = st.fillColor;
+            if (_showColor) {
+              ctx.fillStyle = _isEm ? "rgba(220, 38, 38, 0.88)" : (_isCrit ? "rgba(245, 158, 11, 0.88)" : "rgba(0, 132, 69, 0.84)");
               ctx.fill();
               renderedCommunes.push({ comm: c, stats: st });
+              if (c.bbox) { const [x0, y1] = proj(c.bbox[0], c.bbox[1]); const [x1, y0] = proj(c.bbox[2], c.bbox[3]); window._drawnPolyScreenBoxes.push([Math.min(x0,x1), Math.min(y0,y1), Math.max(x0,x1), Math.max(y0,y1)]); }
             } else {
-              // Simple clean white for all communes not in filter (or normal communes in lose-only mode)
-              ctx.fillStyle = isSat ? "rgba(255,255,255,0.12)" : "rgba(255, 255, 255, 0.78)";
+              ctx.fillStyle = showDealerComms ? "rgba(255, 255, 255, 0.72)" : (isSat ? "rgba(255,255,255,0.12)" : "rgba(255, 255, 255, 0.78)");
               ctx.fill();
+              if (showDealerComms) {
+                _pngContextComms.push(c);
+                if (c.bbox) { const [x0, y1] = proj(c.bbox[0], c.bbox[1]); const [x1, y0] = proj(c.bbox[2], c.bbox[3]); window._drawnPolyScreenBoxes.push([Math.min(x0,x1), Math.min(y0,y1), Math.max(x0,x1), Math.max(y0,y1)]); }
+              }
             }
 
-            ctx.strokeStyle = isHov ? "#facc15" : (_isLoseComm ? (st.severity === "EMERGENCY" ? "#991b1b" : "#b45309") : (inFilter ? (isSat ? "rgba(255,255,255,0.82)" : "rgba(15, 23, 42, 0.48)") : (isSat ? "rgba(255,255,255,0.28)" : "rgba(148, 163, 184, 0.42)")));
-            ctx.lineWidth = isHov ? 3.2 : (_isLoseComm ? 2.2 : (inFilter ? 0.95 : 0.6));
+            ctx.strokeStyle = isHov ? "#facc15" : (_isEm ? "#7f1d1d" : (_isCrit ? "#92400e" : (_isNorm ? "#065f46" : (showDealerComms ? "rgba(15, 23, 42, 0.62)" : (inFilter ? (isSat ? "rgba(255,255,255,0.82)" : "rgba(15, 23, 42, 0.48)") : (isSat ? "rgba(255,255,255,0.28)" : "rgba(148, 163, 184, 0.42)"))))));
+            ctx.lineWidth = isHov ? 3.2 : (_showColor ? (_isPngExport ? 2.4 : 2.0) : (showDealerComms ? 1.3 : (inFilter ? 0.95 : 0.6)));
             ctx.stroke();
           });
+          // Distinct Purple Dealer Territory boundary (different from Cyan Province & Dark Slate Commune!)
+          if (showDealerComms || (_isDetailView && inFilter)) {
+            ctx.save();
+            traceRings(d.rings);
+            ctx.strokeStyle = "#7c3aed";
+            ctx.lineWidth = _isPngExport ? 2.8 : 2.0;
+            ctx.stroke();
+            ctx.restore();
+          }
         });
+        // Distinct Cyan/Blue Province Boundaries (dashed bold line so Province vs Dealer vs Commune are immediately clear!)
+        if (typeof provinces !== "undefined" && Array.isArray(provinces) && provinces.length > 0) {
+          ctx.save();
+          ctx.strokeStyle = "#0284c7";
+          ctx.lineWidth = _isPngExport ? 4.0 : 2.5;
+          ctx.setLineDash(_isPngExport ? [12, 6] : [8, 4]);
+          provinces.forEach(p => {
+            if (!p || !p.rings) return;
+            traceRings(p.rings);
+            ctx.stroke();
+          });
+          ctx.setLineDash([]);
+          ctx.restore();
+        }
+        // Crisp White-Haloed Khmer Commune & District Labels on Map Dashboard Export PNG!
+        if (_isPngExport) {
+          const placedGeoLbls = [];
+          const _inTblZone = (x, y) => (x < 810 && y < H - 40);
+          const _canPlace = (x, y, dx, dy) => {
+            if (x < 24 || x > W - 24 || y < 24 || y > H - 24) return false;
+            if (_inTblZone(x, y)) return false;
+            return !placedGeoLbls.some(p => Math.abs(p[0] - x) < dx && Math.abs(p[1] - y) < dy);
+          };
+          // 1. Highlighted Commune Khmer Names (bold 16px with crisp white halo)
+          renderedCommunes.forEach(({ comm, stats }) => {
+            const lbl = comm.communeKh || comm.commune || "";
+            if (!lbl) return;
+            const [lx, ly] = proj(comm.label[0], comm.label[1]);
+            if (!_canPlace(lx, ly, 76, 22)) return;
+            placedGeoLbls.push([lx, ly]);
+            ctx.save();
+            ctx.textAlign = "center"; ctx.lineJoin = "round";
+            ctx.font = "800 16px 'Kantumruy Pro', 'Noto Sans Khmer', Inter, system-ui, sans-serif";
+            ctx.lineWidth = 2.2;
+            ctx.strokeStyle = "rgba(255, 255, 255, 0.96)";
+            ctx.strokeText(lbl, lx, ly + 5);
+            ctx.fillStyle = "#0f172a";
+            ctx.fillText(lbl, lx, ly + 5);
+            ctx.restore();
+          });
+          // 2. Surrounding Active District Names (bold 17px emerald with white halo)
+          const _distPts = new Map();
+          [...renderedCommunes.map(r => r.comm), ..._pngContextComms].forEach(c => {
+            const dn = String(c.district || "").trim();
+            if (!dn) return;
+            if (!_distPts.has(dn)) _distPts.set(dn, { sx: 0, sy: 0, n: 0 });
+            const [px, py] = proj(c.label[0], c.label[1]);
+            const acc = _distPts.get(dn);
+            acc.sx += px; acc.sy += py; acc.n += 1;
+          });
+          _distPts.forEach((acc, dn) => {
+            const dx = acc.sx / acc.n, dy = (acc.sy / acc.n) - 22;
+            if (!_canPlace(dx, dy, 120, 28)) return;
+            placedGeoLbls.push([dx, dy]);
+            ctx.save();
+            ctx.textAlign = "center"; ctx.lineJoin = "round";
+            ctx.font = "800 17px 'Kantumruy Pro', 'Noto Sans Khmer', Inter, system-ui, sans-serif";
+            ctx.lineWidth = 5.0;
+            ctx.strokeStyle = "rgba(255, 255, 255, 0.96)";
+            ctx.strokeText(dn, dx, dy);
+            ctx.fillStyle = "#006837";
+            ctx.fillText(dn, dx, dy);
+            ctx.restore();
+          });
+          // 3. Context White-Polygon Commune Khmer Names where polygon has room
+          _pngContextComms.forEach(c => {
+            const lbl = c.communeKh || c.commune || "";
+            if (!lbl) return;
+            const [bx0, by1] = proj(c.bbox[0], c.bbox[1]);
+            const [bx1, by0] = proj(c.bbox[2], c.bbox[3]);
+            if (Math.abs(bx1 - bx0) < 54 || Math.abs(by1 - by0) < 22) return;
+            const [lx, ly] = proj(c.label[0], c.label[1]);
+            if (!_canPlace(lx, ly, 84, 22)) return;
+            placedGeoLbls.push([lx, ly]);
+            ctx.save();
+            ctx.textAlign = "center"; ctx.lineJoin = "round";
+            ctx.font = "700 13.5px 'Kantumruy Pro', 'Noto Sans Khmer', Inter, system-ui, sans-serif";
+            ctx.lineWidth = 3.8;
+            ctx.strokeStyle = "rgba(255, 255, 255, 0.94)";
+            ctx.strokeText(lbl, lx, ly + 4);
+            ctx.fillStyle = "#334155";
+            ctx.fillText(lbl, lx, ly + 4);
+            ctx.restore();
+          });
+        }
         ctx.restore();
 
         // Bold White-Haloed Labels Directly Inside Each Visited Commune (sized cleanly to polygon bounds)
@@ -7365,11 +7858,13 @@
       }
 
       // 6. Top 3 Worst Losing (Emergency) Commune Callout Notes — Placed Close in Open Space with Short Bold Straight Arrows!
-      const showCallouts = true;
+      const showCallouts = (W < 2000);
       if (showCallouts && renderedCommunes.length > 0) {
-        const _maxNotes = (_dashTopN !== "ALL" || dashMapState.riskFilter === "EMERGENCY" || dashMapState.riskFilter === "CRITICAL") ? 24 : 3;
+        const _dSevSetNote = (typeof _getDashSevSet === "function") ? _getDashSevSet() : new Set(["EMERGENCY", "CRITICAL"]);
+        const _onlyNormalSev = (_dSevSetNote.size === 1 && _dSevSetNote.has("NORMAL"));
+        const _maxNotes = (_dashTopN !== "ALL" || _dSevSetNote.size < 3 || dashMapState.riskFilter === "EMERGENCY" || dashMapState.riskFilter === "CRITICAL") ? 24 : 3;
         const losingComms = renderedCommunes
-          .filter(rc => rc.stats.status === "lose" && (rc.stats.severity === "EMERGENCY" || rc.stats.severity === "CRITICAL"))
+          .filter(rc => _onlyNormalSev ? rc.stats.severity === "NORMAL" : (rc.stats.status === "lose" && (rc.stats.severity === "EMERGENCY" || rc.stats.severity === "CRITICAL") && (_dSevSetNote.size === 0 || _dSevSetNote.size >= 3 || _dSevSetNote.has(rc.stats.severity))))
           .sort((a, b) => a.stats.finalOwn - b.stats.finalOwn || (a.stats.severity === "EMERGENCY" ? -1 : 1) || b.stats.count - a.stats.count)
           .slice(0, _maxNotes);
 
@@ -7394,11 +7889,13 @@
               });
             });
             return { rc, sx, sy, localMaxX };
-          }).sort((a, b) => (a.rc.stats.severity === "EMERGENCY" ? 0 : 1) - (b.rc.stats.severity === "EMERGENCY" ? 0 : 1) || a.rc.stats.finalOwn - b.rc.stats.finalOwn || a.sy - b.sy);
+          }).sort((a, b) => (W >= 2000) ? (a.sy - b.sy) : ((a.rc.stats.severity === "EMERGENCY" ? 0 : 1) - (b.rc.stats.severity === "EMERGENCY" ? 0 : 1) || a.rc.stats.finalOwn - b.rc.stats.finalOwn || a.sy - b.sy));
 
           const _pngBoost = W >= 2000;
           const cardW = _pngBoost ? 344 : (items.length > 3 ? 228 : 254);
-          const placedBoxes = (W >= 2000 && items.length > 0) ? [{ x: 12, y: 12, w: 604, h: Math.min(H - 100, 96 + items.length * 34) }] : [];
+          const _tblRowEst = (window._pngExportAllowedCommKeys instanceof Set) ? window._pngExportAllowedCommKeys.size : Math.min(36, [...commStatsMap.values()].filter(c => c.severity === "EMERGENCY" || c.severity === "CRITICAL").length);
+          const placedBoxes = (W >= 2000 && _tblRowEst > 0) ? [{ x: 0, y: 0, w: 816, h: Math.min(H - 20, 196 + _tblRowEst * 42) }] : [];
+          let _pngDockIdx = 0;
 
           items.forEach(({ rc, sx, sy, localMaxX }) => {
             const s = rc.stats;
@@ -7408,14 +7905,18 @@
             const allPts = items.map(it => [it.sx, it.sy]);
             const padM = 12;
             const overlapsBox = (x, y) => placedBoxes.some(pb =>
-              x < pb.x + pb.w + 8 && x + cardW + 8 > pb.x && y < pb.y + pb.h + 8 && y + cardH + 8 > pb.y
+              x < pb.x + pb.w + 14 && x + cardW + 14 > pb.x && y < pb.y + pb.h + 14 && y + cardH + 14 > pb.y
             );
             const coversPt = (x, y) => allPts.some(([px, py]) =>
               px > x - 14 && px < x + cardW + 14 && py > y - 14 && py < y + cardH + 14
             );
+            const _polyBoxes = Array.isArray(window._drawnPolyScreenBoxes) ? window._drawnPolyScreenBoxes : [];
+            const overlapsPoly = (x, y) => _polyBoxes.some(([x0, y0, x1, y1]) =>
+              x < x1 + 10 && x + cardW + 10 > x0 && y < y1 + 10 && y + cardH + 10 > y0
+            );
             let cardX = Math.max(padM, Math.min(W - cardW - padM, sx + 34));
             let cardY = Math.max(padM + 44, Math.min(H - cardH - padM, sy - cardH / 2));
-            const rings = [32, 68, 112, 168, 232, 310, 400];
+            const rings = [48, 96, 156, 224, 300, 390, 490, 610, 750, 920, 1120, 1360, 1620];
             const dirs = [
               [1, 0], [-1, 0], [0, -1], [0, 1],
               [1, -0.6], [-1, -0.6], [1, 0.6], [-1, 0.6],
@@ -7429,25 +7930,26 @@
                 const rx = Math.max(padM, Math.min(W - cardW - padM, cx));
                 const ry = Math.max(padM + 40, Math.min(H - cardH - padM, cy));
                 if (overlapsBox(rx, ry)) continue;
-                const pen = coversPt(rx, ry) ? 9000 : 0;
+                const pen = (overlapsPoly(rx, ry) ? 60000 : 0) + (coversPt(rx, ry) ? 9000 : 0);
                 const dist = Math.hypot((rx + cardW / 2) - sx, (ry + cardH / 2) - sy) + pen;
                 if (dist < bestScore) { bestScore = dist; bestPos = [rx, ry]; }
               }
               if (bestPos && bestScore < 4000) break;
             }
-            if (bestPos) { cardX = bestPos[0]; cardY = bestPos[1]; }
-
-            // Avoid vertical overlap with any previously placed card
-            for (const pb of placedBoxes) {
-              const overlapX = !(cardX + cardW + 8 < pb.x || cardX > pb.x + pb.w + 8);
-              const overlapY = !(cardY + cardH + 12 < pb.y || cardY > pb.y + pb.h + 12);
-              if (overlapX && overlapY) {
-                cardY = pb.y + pb.h + 14;
-                if (cardY + cardH > H - 30) {
-                  cardY = Math.max(74, pb.y - cardH - 14);
+            if (!bestPos || bestScore >= 50000) {
+              for (let gy = padM + 40; gy <= H - cardH - padM; gy += 36) {
+                for (let gx = padM; gx <= W - cardW - padM; gx += 48) {
+                  if (overlapsBox(gx, gy)) continue;
+                  const pen = (overlapsPoly(gx, gy) ? 60000 : 0) + (coversPt(gx, gy) ? 9000 : 0);
+                  const dist = Math.hypot((gx + cardW / 2) - sx, (gy + cardH / 2) - sy) + pen;
+                  if (dist < bestScore) { bestScore = dist; bestPos = [gx, gy]; }
                 }
               }
             }
+            if (!bestPos) return;
+            cardX = bestPos[0]; cardY = bestPos[1];
+
+            // Strictly placed with zero overlap against all placedBoxes and top-left summary table
             placedBoxes.push({ x: cardX, y: cardY, w: cardW, h: cardH });
 
             const isEm = s.severity === "EMERGENCY";
@@ -7593,28 +8095,59 @@
       if (!snap) return;
 
       const allCommList = snap.commStatsMap ? [...snap.commStatsMap.values()] : (snap.visibleRiskNotes || []);
-      const rk = { EMERGENCY: 0, CRITICAL: 1, NORMAL: 2 };
+      const _dSev = (typeof _getDashSevSet === "function") ? _getDashSevSet() : new Set(["EMERGENCY", "CRITICAL"]);
       const riskNotes = allCommList
-        .filter(n => n.status === "lose" && (n.severity === "EMERGENCY" || n.severity === "CRITICAL"))
-        .sort((a, b) => rk[a.severity] - rk[b.severity] || a.finalOwn - b.finalOwn || b.count - a.count);
+        .filter(n => {
+          if (_dSev.size > 0 && _dSev.size < 3 && !_dSev.has(n.severity)) return false;
+          if (_dSev.size === 1 && _dSev.has("NORMAL")) return n.severity === "NORMAL";
+          return n.status === "lose" && (n.severity === "EMERGENCY" || n.severity === "CRITICAL");
+        });
+
+      // Keep each Region-Dealer grouped together (e.g. all R2-PKB4 rows adjacent!), ordered by each dealer's worst Movement ascending, then Region, then Dealer, then Movement ascending!
+      const _getRowMv = (n) => (n.prodLines && n.prodLines[0] && Number.isFinite(n.prodLines[0].own)) ? n.prodLines[0].own : Number(n.finalOwn ?? 99);
+      const _dealerMinMv = new Map();
+      riskNotes.forEach(n => {
+        const rd = `${String(n.region || "")}-${String(n.dealer || "")}`;
+        const mv = _getRowMv(n);
+        if (!_dealerMinMv.has(rd) || mv < _dealerMinMv.get(rd)) _dealerMinMv.set(rd, mv);
+      });
+      const sortedTblNotes = [...riskNotes].sort((a, b) => {
+        const rdA = `${String(a.region || "")}-${String(a.dealer || "")}`;
+        const rdB = `${String(b.region || "")}-${String(b.dealer || "")}`;
+        const dMinA = _dealerMinMv.get(rdA) ?? 99;
+        const dMinB = _dealerMinMv.get(rdB) ?? 99;
+        if (dMinA !== dMinB) return dMinA - dMinB;
+        const rCmp = String(a.region || "").localeCompare(String(b.region || ""), undefined, { numeric: true, sensitivity: "base" });
+        if (rCmp !== 0) return rCmp;
+        const dCmp = String(a.dealer || "").localeCompare(String(b.dealer || ""), undefined, { numeric: true, sensitivity: "base" });
+        if (dCmp !== 0) return dCmp;
+        const mvA = _getRowMv(a), mvB = _getRowMv(b);
+        if (mvA !== mvB) return mvA - mvB;
+        return String(a.communeKh || a.commune || "").localeCompare(String(b.communeKh || b.commune || ""));
+      });
 
       const W = 3200;
       const headerH = 100;
       const mapH = 1668;
       const H = 1800;
-
       const mapTop = headerH + 18;
       const mapW = W - 48;
 
-      // Save current interactive camera and auto-zoom TIGHTLY to highlighted Emergency/Critical communes for a BIG crisp PNG map!
+      const rowH = 38;
+      const maxRowsPerTbl = Math.max(12, Math.floor((mapH - 180) / rowH));
+      const useTwoTables = sortedTblNotes.length > maxRowsPerTbl;
+      const tblW = useTwoTables ? 820 : 900;
+
       const prevCam = {
         centerLon: dashMapState.centerLon,
         centerLat: dashMapState.centerLat,
         zoomLevel: dashMapState.zoomLevel
       };
+
+      window._pngExportAllowedCommKeys = null;
       try {
         let minLon = Infinity, maxLon = -Infinity, minLat = Infinity, maxLat = -Infinity;
-        const targetList = riskNotes.length ? riskNotes : allCommList;
+        const targetList = sortedTblNotes.length ? sortedTblNotes : allCommList;
         targetList.forEach(s => {
           const comms = typeof getDealerCommunes === "function" ? getDealerCommunes(s.dealer) : [];
           const match = comms.find(c => c.key === s.key || c.commune === s.commune);
@@ -7631,20 +8164,24 @@
           }
         });
         if (Number.isFinite(minLon) && typeof lonToWorldX === "function" && typeof latToWorldY === "function") {
-          const cLon = (minLon + maxLon) / 2;
-          const cLat = (minLat + maxLat) / 2;
-          const availW = mapW - 48;
-          const availH = mapH - 48;
-          const wxSpan = Math.max(0.00018, Math.abs(lonToWorldX(maxLon, 0) - lonToWorldX(minLon, 0)));
-          const wySpan = Math.max(0.00018, Math.abs(latToWorldY(minLat, 0) - latToWorldY(maxLat, 0)));
-          const zX = Math.log2((availW * 0.96) / wxSpan);
-          const zY = Math.log2((availH * 0.96) / wySpan);
-          const minZ = riskNotes.length <= 3 ? 11.2 : 9.0;
-          dashMapState.zoomLevel = Math.max(minZ, Math.min(14.0, Math.min(zX, zY)));
-          dashMapState.centerLon = cLon;
+          const fitMinLon = minLon - 0.08, fitMaxLon = maxLon + 0.08;
+          const fitMinLat = minLat - 0.08, fitMaxLat = maxLat + 0.08;
+          const cLon = (fitMinLon + fitMaxLon) / 2;
+          const cLat = (fitMinLat + fitMaxLat) / 2;
+          const leftReserve = sortedTblNotes.length > 0 ? (tblW + 64) : 48;
+          const rightReserve = useTwoTables ? (tblW + 64) : 48;
+          const availW = Math.max(800, mapW - leftReserve - rightReserve);
+          const availH = mapH - 72;
+          const wxSpan = Math.max(0.00018, Math.abs(lonToWorldX(fitMaxLon, 0) - lonToWorldX(fitMinLon, 0)));
+          const wySpan = Math.max(0.00018, Math.abs(latToWorldY(fitMinLat, 0) - latToWorldY(fitMaxLat, 0)));
+          const zX = Math.log2((availW * 0.94) / wxSpan);
+          const zY = Math.log2((availH * 0.94) / wySpan);
+          const autoZ = Math.max(7.8, Math.min(13.8, Math.min(zX, zY)));
+          dashMapState.zoomLevel = Math.max(autoZ, prevCam.zoomLevel > 9.8 ? prevCam.zoomLevel : 0);
+          const lonPerPx = 360 / (256 * Math.pow(2, dashMapState.zoomLevel));
+          dashMapState.centerLon = cLon - ((leftReserve - rightReserve) / 2) * lonPerPx;
           dashMapState.centerLat = cLat;
 
-          // Preload slippy map tiles for the exact zoomed-in PNG viewport so basemap is crisp!
           const layer = dashMapState.mapLayer;
           if ((layer === "street" || layer === "satellite") && typeof requestSlippyTile === "function") {
             const z = dashMapState.zoomLevel;
@@ -7685,11 +8222,9 @@
       ctx.fillStyle = "#f8fafc";
       ctx.fillRect(0, 0, W, H);
 
-      // 1. Clean Executive Header Banner with Chip Mong FoodBev Logo (Uncut, Fitted Cleanly!)
       ctx.fillStyle = "#006837";
       ctx.fillRect(0, 0, W, headerH);
 
-      // White Logo Badge on Left
       ctx.fillStyle = "#ffffff";
       ctx.beginPath();
       ctx.roundRect(22, 10, 210, 80, 12);
@@ -7705,14 +8240,13 @@
       ctx.fillStyle = "#ffffff";
       ctx.font = "800 32px Inter, system-ui, sans-serif";
       ctx.textAlign = "left";
-      ctx.fillText("CMFB CB LITE Commune By Dealer Win / Lose Map", 256, 61);
+      ctx.fillText("CMFB CB LITE Lose By Dealer with Commune Map", 256, 61);
       ctx.textAlign = "right";
       ctx.font = "700 20px Inter, system-ui, sans-serif";
-      const emCnt = riskNotes.filter(n => n.severity === "EMERGENCY").length;
-      const crCnt = riskNotes.filter(n => n.severity === "CRITICAL").length;
+      const emCnt = sortedTblNotes.filter(n => n.severity === "EMERGENCY").length;
+      const crCnt = sortedTblNotes.filter(n => n.severity === "CRITICAL").length;
       ctx.fillText(`Outlets: ${snap.total}  |  Emergency (<5): ${emCnt}  •  Critical (5–7): ${crCnt}`, W - 36, 58);
 
-      // 2. Large, Crisp, Tightly Zoomed Commune Choropleth Map Frame
       const mapCanvas = document.createElement("canvas");
       mapCanvas.width = mapW; mapCanvas.height = mapH;
       const mCtx = mapCanvas.getContext("2d");
@@ -7724,7 +8258,6 @@
         renderDashMapToContext(mCtx, mapW, mapH, true);
         ctx.drawImage(mapCanvas, 24, mapTop);
       }
-      // Restore interactive camera immediately after rendering PNG map
       dashMapState.centerLon = prevCam.centerLon;
       dashMapState.centerLat = prevCam.centerLat;
       dashMapState.zoomLevel = prevCam.zoomLevel;
@@ -7733,16 +8266,13 @@
       ctx.lineWidth = 1.5;
       ctx.strokeRect(24, mapTop, mapW, mapH);
 
-      // 3. Bigger, Crisp Top-Left Floating Executive Summary Table (Region-Dealer | Commune | Movement)
-      if (riskNotes.length > 0) {
-        const tx = 44;
-        const ty = mapTop + 18;
-        const tw = 580;
-        const tHdrH = 44;
-        const colHdrH = 34;
-        const rowH = 34;
-        const maxRows = Math.min(riskNotes.length, Math.floor((mapH - 100) / rowH));
-        const th = tHdrH + colHdrH + maxRows * rowH + 10;
+      // 3. Draw 1 or 2 Executive Summary Tables (# | Region | Dealer | Commune | Outlets | Movement | Status)
+      const drawSummaryTable = (rowsSlice, startIdx, tx, ty, tw, titleText) => {
+        if (!rowsSlice.length) return ty;
+        const tHdrH = 48;
+        const colHdrH = 38;
+        const rowsCap = Math.min(rowsSlice.length, maxRowsPerTbl);
+        const th = tHdrH + colHdrH + rowsCap * rowH + 10;
 
         ctx.save();
         ctx.shadowColor = "rgba(15, 23, 42, 0.34)";
@@ -7760,18 +8290,16 @@
         ctx.roundRect(tx, ty, tw, th, 14);
         ctx.stroke();
 
-        // Table Header Bar (CMFB Green)
         ctx.fillStyle = "#006837";
         ctx.beginPath();
         ctx.roundRect(tx, ty, tw, tHdrH, [14, 14, 0, 0]);
         ctx.fill();
 
         ctx.fillStyle = "#ffffff";
-        ctx.font = "800 16px Inter, system-ui, sans-serif";
+        ctx.font = "800 20px Inter, system-ui, sans-serif";
         ctx.textAlign = "left";
-        ctx.fillText(`Emergency (<5) & Critical (5–7) Summary (${riskNotes.length})`, tx + 16, ty + 28);
+        ctx.fillText(titleText, tx + 16, ty + 31);
 
-        // Column Header Row
         const chY = ty + tHdrH;
         ctx.fillStyle = "#f1f5f9";
         ctx.fillRect(tx + 1, chY, tw - 2, colHdrH);
@@ -7779,19 +8307,31 @@
         ctx.lineWidth = 1;
         ctx.beginPath(); ctx.moveTo(tx, chY + colHdrH); ctx.lineTo(tx + tw, chY + colHdrH); ctx.stroke();
 
-        ctx.fillStyle = "#334155";
-        ctx.font = "800 13.5px Inter, system-ui, sans-serif";
-        ctx.textAlign = "left";
-        ctx.fillText("#", tx + 14, chY + 22);
-        ctx.fillText("Region-Dealer", tx + 46, chY + 22);
-        ctx.fillText("Commune (Outlets)", tx + 196, chY + 22);
-        ctx.textAlign = "right";
-        ctx.fillText("Movement", tx + tw - 16, chY + 22);
+        // Column X offsets scaled cleanly to tw
+        const cNum = tx + 14;
+        const cReg = tx + 54;
+        const cDlr = tx + 130;
+        const cCom = tx + 224;
+        const cOut = tx + tw - 285;
+        const cMov = tx + tw - 175;
+        const cSta = tx + tw - 66;
 
-        // Data Rows
-        riskNotes.slice(0, maxRows).forEach((n, idx) => {
+        ctx.fillStyle = "#334155";
+        ctx.font = "800 16px Inter, system-ui, sans-serif";
+        ctx.textAlign = "left";
+        ctx.fillText("#", cNum, chY + 25);
+        ctx.fillText("Region", cReg, chY + 25);
+        ctx.fillText("Dealer", cDlr, chY + 25);
+        ctx.fillText("Commune", cCom, chY + 25);
+        ctx.textAlign = "center";
+        ctx.fillText("Outlets", cOut, chY + 25);
+        ctx.fillText("Movement", cMov, chY + 25);
+        ctx.fillText("Status", cSta, chY + 25);
+
+        rowsSlice.slice(0, rowsCap).forEach((n, idx) => {
           const ry = chY + colHdrH + idx * rowH;
           const isEm = n.severity === "EMERGENCY";
+          const isNorm = n.severity === "NORMAL";
 
           if (idx % 2 === 1) {
             ctx.fillStyle = "rgba(248, 250, 252, 0.92)";
@@ -7801,43 +8341,95 @@
           ctx.lineWidth = 1;
           ctx.beginPath(); ctx.moveTo(tx + 8, ry + rowH); ctx.lineTo(tx + tw - 8, ry + rowH); ctx.stroke();
 
-          // Row #
           ctx.textAlign = "left";
           ctx.fillStyle = "#64748b";
-          ctx.font = "700 13.5px Inter, system-ui, sans-serif";
-          ctx.fillText(String(idx + 1), tx + 14, ry + 22);
+          ctx.font = "700 16.5px Inter, system-ui, sans-serif";
+          ctx.fillText(String(startIdx + idx + 1), cNum, ry + 25);
 
-          // Region-Dealer
-          const rd = [n.region, n.dealer].filter(Boolean).join("-");
           ctx.fillStyle = "#0f172a";
-          ctx.font = "800 14.5px Inter, system-ui, sans-serif";
-          ctx.fillText(rd || "—", tx + 46, ry + 22);
+          ctx.font = "800 16.5px Inter, system-ui, sans-serif";
+          ctx.fillText(String(n.region || "—"), cReg, ry + 25);
+          ctx.fillText(String(n.dealer || "—"), cDlr, ry + 25);
 
-          // Khmer Commune (Outlets)
           const cKh = n.communeKh || n.commune || "—";
-          const cLbl = `${cKh} (${n.count})`;
           ctx.fillStyle = "#1e293b";
-          ctx.font = "700 14.5px 'Kantumruy Pro', 'Noto Sans Khmer', Inter, system-ui, sans-serif";
-          ctx.fillText(cLbl.length > 26 ? cLbl.slice(0, 25) + "…" : cLbl, tx + 196, ry + 22);
+          ctx.font = "700 16.5px 'Kantumruy Pro', 'Noto Sans Khmer', Inter, system-ui, sans-serif";
+          ctx.fillText(cKh.length > 22 ? cKh.slice(0, 21) + "…" : cKh, cCom, ry + 25);
+
+          ctx.textAlign = "center";
+          ctx.fillStyle = "#0f172a";
+          ctx.font = "800 16.5px Inter, system-ui, sans-serif";
+          ctx.fillText(String(n.count || 0), cOut, ry + 25);
 
           // Movement Pill
           const pl = (n.prodLines && n.prodLines[0]) || null;
           const mvTxt = pl ? `${pl.own} : ${pl.compScore}` : `${n.finalOwn} : ${n.finalComp}`;
-          const pillW = 70, pillH = 24;
-          const px = tx + tw - pillW - 14;
+          const pillW = 82, pillH = 27;
+          const px = cMov - pillW / 2;
           const py = ry + (rowH - pillH) / 2;
-          ctx.fillStyle = isEm ? "#fef2f2" : "#fffbeb";
-          ctx.strokeStyle = isEm ? "#f87171" : "#fbbf24";
-          ctx.lineWidth = 1.3;
+          ctx.fillStyle = isEm ? "#fef2f2" : (isNorm ? "#ecfdf5" : "#fffbeb");
+          ctx.strokeStyle = isEm ? "#f87171" : (isNorm ? "#34d399" : "#fbbf24");
+          ctx.lineWidth = 1.4;
           ctx.beginPath();
-          ctx.roundRect(px, py, pillW, pillH, 12);
+          ctx.roundRect(px, py, pillW, pillH, 13);
           ctx.fill(); ctx.stroke();
+          ctx.fillStyle = isEm ? "#dc2626" : (isNorm ? "#059669" : "#d97706");
+          ctx.font = "900 16px Inter, system-ui, sans-serif";
+          ctx.fillText(mvTxt, cMov, py + 19);
 
-          ctx.textAlign = "center";
-          ctx.fillStyle = isEm ? "#dc2626" : "#d97706";
-          ctx.font = "900 14px Inter, system-ui, sans-serif";
-          ctx.fillText(mvTxt, px + pillW / 2, py + 16.5);
+          // Status Pill (Emergency / Critical / Normal)
+          const stLbl = isEm ? "Emergency" : (isNorm ? "Normal" : "Critical");
+          const stW = 104, stH = 27;
+          const sxP = cSta - stW / 2;
+          ctx.fillStyle = isEm ? "#dc2626" : (isNorm ? "#059669" : "#d97706");
+          ctx.beginPath();
+          ctx.roundRect(sxP, py, stW, stH, 13);
+          ctx.fill();
+          ctx.fillStyle = "#ffffff";
+          ctx.font = "800 14.5px Inter, system-ui, sans-serif";
+          ctx.fillText(stLbl, cSta, py + 18.5);
         });
+        return ty + th;
+      };
+
+      let _tblBottomY = mapTop + 18;
+      if (sortedTblNotes.length > 0) {
+        if (useTwoTables) {
+          const half = Math.ceil(sortedTblNotes.length / 2);
+          const leftRows = sortedTblNotes.slice(0, half);
+          const rightRows = sortedTblNotes.slice(half);
+          _tblBottomY = drawSummaryTable(leftRows, 0, 44, mapTop + 18, tblW, `Summary — Table 1/2 (1–${leftRows.length} of ${sortedTblNotes.length})`);
+          drawSummaryTable(rightRows, half, W - tblW - 44, mapTop + 18, tblW, `Summary — Table 2/2 (${half + 1}–${sortedTblNotes.length} of ${sortedTblNotes.length})`);
+        } else {
+          _tblBottomY = drawSummaryTable(sortedTblNotes, 0, 44, mapTop + 18, tblW, `Emergency (<5) & Critical (5–7) Summary (${sortedTblNotes.length})`);
+        }
+      }
+
+      // 4. Clean Boundary Line Color Legend directly BELOW Table 1 (Province = Blue, Dealer = Purple, Commune = Slate)
+      {
+        const lgW = 490, lgH = 46, lgX = 44, lgY = Math.min(mapTop + mapH - lgH - 14, _tblBottomY + 14);
+        ctx.save();
+        ctx.fillStyle = "rgba(255, 255, 255, 0.94)";
+        ctx.strokeStyle = "rgba(15, 23, 42, 0.22)";
+        ctx.lineWidth = 1.4;
+        ctx.beginPath(); ctx.roundRect(lgX, lgY, lgW, lgH, 12); ctx.fill(); ctx.stroke();
+        ctx.font = "800 16px Inter, system-ui, sans-serif";
+        ctx.textAlign = "left";
+        const itemsLeg = [
+          { label: "Province", color: "#0284c7", dash: [8, 4], lw: 4 },
+          { label: "Dealer", color: "#7c3aed", dash: [], lw: 3 },
+          { label: "Commune", color: "#334155", dash: [], lw: 2 },
+        ];
+        let cxL = lgX + 18;
+        itemsLeg.forEach(it => {
+          ctx.strokeStyle = it.color; ctx.lineWidth = it.lw; ctx.setLineDash(it.dash);
+          ctx.beginPath(); ctx.moveTo(cxL, lgY + lgH / 2); ctx.lineTo(cxL + 34, lgY + lgH / 2); ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.fillStyle = "#0f172a";
+          ctx.fillText(it.label, cxL + 42, lgY + lgH / 2 + 6);
+          cxL += 150;
+        });
+        ctx.restore();
       }
 
       const a = document.createElement("a");
@@ -8394,11 +8986,12 @@
           return { rc, ax, ay };
         }).sort((a, b) => a.ay - b.ay);
 
-        const cardW = Math.min(W * 0.34, 385 * sf);
-        const cardX = W - cardW - 18 * sf;
-        const slotGap = 10 * sf;
+        const _repPng = !!useSatellite;
+        const cardW = _repPng ? Math.min(W * 0.44, 740) : Math.min(W * 0.34, 385 * sf);
+        const cardX = W - cardW - (_repPng ? 22 : 18 * sf);
+        const slotGap = _repPng ? 18 : 10 * sf;
         const availH = H - 24 * sf;
-        const cardH = Math.min(126 * sf, (availH - slotGap * (items.length - 1)) / items.length);
+        const cardH = _repPng ? Math.min(265, (availH - slotGap * (items.length - 1)) / items.length) : Math.min(126 * sf, (availH - slotGap * (items.length - 1)) / items.length);
         const totalStackH = items.length * cardH + (items.length - 1) * slotGap;
         const startY = Math.max(12 * sf, (H - totalStackH) / 2);
 
@@ -8465,25 +9058,25 @@
 
           ctx.textAlign = "left";
           ctx.fillStyle = "#ffffff";
-          ctx.font = `800 ${Math.round(12 * sf)}px 'Kantumruy Pro', 'Noto Sans Khmer', Inter, system-ui, sans-serif`;
+          ctx.font = `800 ${_repPng ? 26 : Math.round(12 * sf)}px 'Kantumruy Pro', 'Noto Sans Khmer', Inter, system-ui, sans-serif`;
           const titleTxt = commKh.length > 26 ? commKh.slice(0, 25) + "…" : commKh;
-          ctx.fillText(titleTxt, cardX + 12 * sf, cardY + 21 * sf);
+          ctx.fillText(titleTxt, cardX + (_repPng ? 20 : 12 * sf), cardY + (_repPng ? 38 : 21 * sf));
 
           const badgeTxt = isEm ? "EMERGENCY" : "CRITICAL";
-          ctx.font = `800 ${Math.round(8.5 * sf)}px Inter, system-ui, sans-serif`;
-          const bw = ctx.measureText(badgeTxt).width + 12 * sf;
+          ctx.font = `800 ${_repPng ? 17 : Math.round(8.5 * sf)}px Inter, system-ui, sans-serif`;
+          const bw = ctx.measureText(badgeTxt).width + (_repPng ? 24 : 12 * sf);
           ctx.fillStyle = isEm ? "rgba(220,38,38,0.25)" : "rgba(245,158,11,0.25)";
-          ctx.beginPath(); ctx.roundRect(cardX + cardW - bw - 10 * sf, cardY + 9 * sf, bw, 16 * sf, 8 * sf); ctx.fill();
+          ctx.beginPath(); ctx.roundRect(cardX + cardW - bw - (_repPng ? 18 : 10 * sf), cardY + (_repPng ? 14 : 9 * sf), bw, _repPng ? 28 : 16 * sf, _repPng ? 14 : 8 * sf); ctx.fill();
           ctx.fillStyle = isEm ? "#fca5a5" : "#fde68a";
           ctx.textAlign = "center";
-          ctx.fillText(badgeTxt, cardX + cardW - bw / 2 - 10 * sf, cardY + 20 * sf);
+          ctx.fillText(badgeTxt, cardX + cardW - bw / 2 - (_repPng ? 18 : 10 * sf), cardY + (_repPng ? 34 : 20 * sf));
 
           ctx.textAlign = "left";
           ctx.fillStyle = "#cbd5e1";
-          ctx.font = `600 ${Math.round(9.5 * sf)}px 'Kantumruy Pro', 'Noto Sans Khmer', Inter, system-ui, sans-serif`;
+          ctx.font = `600 ${_repPng ? 20 : Math.round(9.5 * sf)}px 'Kantumruy Pro', 'Noto Sans Khmer', Inter, system-ui, sans-serif`;
           const rdTxt = [s.region, s.dealer || (rc.comm && rc.comm.dealer)].filter(Boolean).join("-");
           const metaTxt = `${rdTxt ? rdTxt + " • " : ""}${provKh} • ${s.district} • ${s.count} ${s.count === 1 ? "Outlet" : "Outlets"}`;
-          ctx.fillText(metaTxt.length > 58 ? metaTxt.slice(0, 57) + "…" : metaTxt, cardX + 12 * sf, cardY + 38 * sf);
+          ctx.fillText(metaTxt.length > 58 ? metaTxt.slice(0, 57) + "…" : metaTxt, cardX + (_repPng ? 20 : 12 * sf), cardY + (_repPng ? 72 : 38 * sf));
 
           const _pSev = typeof _getActiveSevSet === "function" ? _getActiveSevSet() : new Set(["EMERGENCY", "CRITICAL"]);
           const prods = s.prodLines.filter(pl => {
@@ -8494,16 +9087,16 @@
             return pl.own < pl.compScore && pl.own <= 7;
           }).slice(0, 3);
           prods.forEach((pl, pi) => {
-            const py = cardY + 56 * sf + pi * (18 * sf);
-            if (py > cardY + cardH - 6 * sf) return;
+            const py = _repPng ? (cardY + 114 + pi * 36) : (cardY + 56 * sf + pi * (18 * sf));
+            if (py > cardY + cardH - (_repPng ? 12 : 6 * sf)) return;
             ctx.fillStyle = "#f8fafc";
-            ctx.font = `700 ${Math.round(10 * sf)}px Inter, system-ui, sans-serif`;
+            ctx.font = `700 ${_repPng ? 22 : Math.round(10 * sf)}px Inter, system-ui, sans-serif`;
             ctx.textAlign = "left";
-            ctx.fillText(`${pl.cmfb} vs ${pl.comp}`, cardX + 12 * sf, py);
+            ctx.fillText(`${pl.cmfb} vs ${pl.comp}`, cardX + (_repPng ? 20 : 12 * sf), py);
             ctx.textAlign = "right";
             ctx.fillStyle = pl.own < pl.compScore ? "#fca5a5" : "#6ee7b7";
-            ctx.font = `900 ${Math.round(11 * sf)}px Inter, system-ui, sans-serif`;
-            ctx.fillText(`${pl.own} : ${pl.compScore}`, cardX + cardW - 12 * sf, py);
+            ctx.font = `900 ${_repPng ? 24 : Math.round(11 * sf)}px Inter, system-ui, sans-serif`;
+            ctx.fillText(`${pl.own} : ${pl.compScore}`, cardX + cardW - (_repPng ? 20 : 12 * sf), py);
           });
           ctx.restore();
         });
@@ -8715,8 +9308,8 @@
     }
 
     // ==================== EDITABLE CMFB VS COMPETITOR PRODUCT MOVEMENT TABLE ====================
-    const COMP_STORAGE_KEY = "cmfb_custom_comp_rows_v1";
-    const DEFAULT_COMP_OWN_LIST = ["CB LITE", "CAMBODIA WATER 500ml", "EXPREZ Can", "WURKZ"];
+    const COMP_STORAGE_KEY = "cmfb_custom_comp_rows_v2";
+    const DEFAULT_COMP_OWN_LIST = ["CB LITE", "WURKZ", "CAMBODIA WATER 500ml", "EXPREZ Can"];
 
     function loadCustomCompConfig() {
       try {
@@ -8782,6 +9375,15 @@
           compMove: best.move,
           win: (item.customWin !== null && item.customWin !== undefined && item.customWin !== "") ? Number(item.customWin) : compWinOutlets
         };
+      });
+      const _compOrder = ["cb lite", "wurkz", "cambodia water 500ml", "exprez can"];
+      comparisons.sort((a, b) => {
+        const ia = _compOrder.indexOf(String(a.own || "").trim().toLowerCase());
+        const ib = _compOrder.indexOf(String(b.own || "").trim().toLowerCase());
+        if (ia !== -1 && ib !== -1) return ia - ib;
+        if (ia !== -1) return -1;
+        if (ib !== -1) return 1;
+        return 0;
       });
       return { ...data, comparisons };
     }
@@ -8885,9 +9487,28 @@
       refreshReportPreview();
     }
 
-    // ==================== WEEKLY DON'T / NO COMPROMISE ALTERNATION (2026-11-28 = Don't, 2026-12-05 = No Compromise) ====================
+    // ==================== WEEKLY DON'T / NO COMPROMISE (TELEGRAM /update + WEEKLY ALTERNATION) ====================
+    window._cfWeeklyRules = window._cfWeeklyRules || null;
+    (async function _loadWeeklyRulesFromKV() {
+      try {
+        const res = await fetch("/api/weekly-rules", { cache: "no-store" });
+        if (res.ok) {
+          window._cfWeeklyRules = await res.json();
+          if (typeof refreshReportPreview === "function") refreshReportPreview();
+        }
+      } catch (_) {}
+    })();
+
     function resolveWeeklyDontBlock(isoDate) {
-      const [y, m, d] = String(isoDate || "2026-11-28").slice(0, 10).split("-").map(Number);
+      const key = String(isoDate || "2026-11-28").slice(0, 10);
+      const custom = window._cfWeeklyRules && window._cfWeeklyRules.byDate && window._cfWeeklyRules.byDate[key];
+      if (custom && Array.isArray(custom.rules) && custom.rules.length > 0) {
+        return {
+          dontTitle: String(custom.title || "Don't"),
+          dontRules: custom.rules,
+        };
+      }
+      const [y, m, d] = key.split("-").map(Number);
       const repMs = Date.UTC(y || 2026, (m || 11) - 1, d || 28);
       const baseMs = Date.UTC(2026, 10, 28); // 2026-11-28 = Don't; +7 days (2026-12-05) = No Compromise
       const weekIdx = Math.floor((repMs - baseMs) / (7 * 86400000));
@@ -9536,8 +10157,8 @@
                 outlet_type: p.outlet_type || String(row.outlet_type || "drink_shop").toLowerCase().replace(/\s+/g, "_"),
                 outlet_type_label: row.outlet_type || "Drink Shop",
                 location_of_visit_text: row.location_text || p.location_of_visit_text || "",
-                lat: row.lat,
-                lon: row.lon,
+                lat: row.lat ?? p.lat ?? p.gps_latitude ?? null,
+                lon: row.lon ?? p.lon ?? p.gps_longitude ?? null,
                 province: row.province || "",
                 district: row.district || "",
                 commune: row.commune || "",
@@ -9709,7 +10330,7 @@
         el.style.setProperty("display", show ? disp : "none", "important");
       };
       setVis(document.getElementById("tab-new"), !isAdmin);
-      setVis(document.getElementById("tab-history"), !isAdmin);
+      setVis(document.getElementById("tab-history"), false);
       setVis(document.getElementById("tab-report"), isAdmin);
       setVis(document.getElementById("tab-map"), isAdmin);
       setVis(document.getElementById("tab-summary"), isAdmin);
@@ -9747,7 +10368,7 @@
         });
       }
       state = createEmptyState();
-      document.getElementById("report_date").value = state.report_date;
+      document.getElementById("report_date").value = state.report_date; if (typeof syncReportDateDMY==="function") syncReportDateDMY();
       loadHistory(); // auto-prune older weeks immediately on boot
       updateHistoryBadge();
       updateCategoryButtons();

@@ -196,12 +196,24 @@ async function resolveGeoFromLatLon(env, lat, lon, dealer, locationHint = "") {
   if (!geo) return { province: "", district: "", commune: "", commune_key: "" };
   const fallbackProv = geo.dealerProv[dCode] || "";
   const dComms = Array.isArray(geo.comms[dCode]) ? geo.comms[dCode] : [];
-  const makeRes = (c, k) => ({
-    province: String((c && c[3]) || geo.dealerProv[k] || fallbackProv || ""),
-    district: String((c && c[1]) || ""),
-    commune: String((c && (c[4] || c[0])) || ""),
-    commune_key: c && c[0] ? `${dCode || k}|${c[0]}` : "",
-  });
+  const makeRes = (c, k) => {
+    let clat = null, clon = null;
+    const r = c && Array.isArray(c[2]) ? c[2] : null;
+    if (r && r.length >= 4) {
+      let sx = 0, sy = 0, cnt = r.length / 2;
+      for (let i = 0; i < r.length; i += 2) { sx += r[i]; sy += r[i + 1]; }
+      clon = Number(((sx / cnt) / geo.scale).toFixed(6));
+      clat = Number(((sy / cnt) / geo.scale).toFixed(6));
+    }
+    return {
+      province: String((c && c[3]) || geo.dealerProv[k] || fallbackProv || ""),
+      district: String((c && c[1]) || ""),
+      commune: String((c && (c[4] || c[0])) || ""),
+      commune_key: c && c[0] ? `${dCode || k}|${c[0]}` : "",
+      centroidLat: clat,
+      centroidLon: clon,
+    };
+  };
 
   if (Number.isFinite(lat) && Number.isFinite(lon)) {
     const px = lon * geo.scale, py = lat * geo.scale;
@@ -247,7 +259,29 @@ async function resolveGeoFromLatLon(env, lat, lon, dealer, locationHint = "") {
       }
     }
   }
-  return { province: fallbackProv, district: "", commune: "", commune_key: "" };
+  // 5. Dealer centroid fallback when GPS & text both missing
+  if (dComms.length) {
+    let sx = 0, sy = 0, cnt = 0;
+    for (const c of dComms) {
+      const r = Array.isArray(c) && Array.isArray(c[2]) ? c[2] : null;
+      if (!r || r.length < 4) continue;
+      for (let i = 0; i < r.length; i += 2) { sx += r[i]; sy += r[i + 1]; cnt++; }
+    }
+    if (cnt > 0) {
+      const clat = Number(((sy / cnt) / geo.scale).toFixed(6));
+      const clon = Number(((sx / cnt) / geo.scale).toFixed(6));
+      const firstC = dComms[0];
+      return {
+        province: fallbackProv || String((firstC && firstC[3]) || ""),
+        district: String((firstC && firstC[1]) || ""),
+        commune: String((firstC && (firstC[4] || firstC[0])) || ""),
+        commune_key: firstC && firstC[0] ? `${dCode}|${firstC[0]}` : "",
+        centroidLat: clat,
+        centroidLon: clon,
+      };
+    }
+  }
+  return { province: fallbackProv, district: "", commune: "", commune_key: "", centroidLat: null, centroidLon: null };
 }
 
 function normalizeOutletType(v) {
@@ -674,9 +708,14 @@ export default {
               }
             }
           }
-          if (!Number.isFinite(lat) || !Number.isFinite(lon)) stillNoGps++;
-          const locHint = `${r.location_text || ""} ${payload.location_of_visit_text || ""} ${gpsStr}`.trim();
+          const locHint = `${r.location_text || ""} ${payload.location_of_visit_text || ""} ${gpsStr} ${r.commune || ""}`.trim();
           const res = await resolveGeoFromLatLon(env, lat, lon, r.dealer, locHint);
+          if ((!Number.isFinite(lat) || !Number.isFinite(lon)) && Number.isFinite(res.centroidLat) && Number.isFinite(res.centroidLon)) {
+            lat = res.centroidLat;
+            lon = res.centroidLon;
+            latFilled++;
+          }
+          if (!Number.isFinite(lat) || !Number.isFinite(lon)) stillNoGps++;
           const prov = String(r.province || "").trim() || res.province;
           const dist = String(r.district || "").trim() || res.district;
           const comm = String(r.commune || "").trim() || res.commune;
@@ -793,8 +832,12 @@ export default {
         let comm = String(body.commune || "").trim();
         let commKey = String(body.commune_key || "").trim();
         const locHint = `${body.location_of_visit_text || ""} ${body.gps_location || ""}`.trim();
-        if (!prov || !dist || !comm || !commKey) {
+        if (!prov || !dist || !comm || !commKey || !Number.isFinite(lat) || !Number.isFinite(lon)) {
           const resolved = await resolveGeoFromLatLon(env, lat, lon, dealer, locHint);
+          if ((!Number.isFinite(lat) || !Number.isFinite(lon)) && Number.isFinite(resolved.centroidLat) && Number.isFinite(resolved.centroidLon)) {
+            lat = resolved.centroidLat;
+            lon = resolved.centroidLon;
+          }
           if (!prov) prov = resolved.province;
           if (!dist) dist = resolved.district;
           if (!comm) comm = resolved.commune;
