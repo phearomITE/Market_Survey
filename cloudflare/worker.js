@@ -152,6 +152,104 @@ function getLastSaturday1500SqliteUtc(nowMs = Date.now()) {
   return cutoffUtc.toISOString().replace("T", " ").slice(0, 19);
 }
 
+let _geoCache = null;
+async function loadGeoCache(env) {
+  if (_geoCache) return _geoCache;
+  try {
+    const [cRaw, tRaw] = await Promise.all([
+      env.ASSETS_KV.get("kml_communes.json"),
+      env.ASSETS_KV.get("kml_territories.json"),
+    ]);
+    const comms = cRaw ? JSON.parse(cRaw) : {};
+    const terr = tRaw ? JSON.parse(tRaw) : {};
+    const dealerProv = {};
+    if (Array.isArray(terr.dealers)) {
+      for (const d of terr.dealers) {
+        if (Array.isArray(d) && d[0]) {
+          dealerProv[String(d[0]).toUpperCase()] = Array.isArray(d[2]) && d[2][0] ? String(d[2][0]) : "";
+        }
+      }
+    }
+    _geoCache = { scale: Number(comms._scale || 10000), comms, dealerProv };
+    return _geoCache;
+  } catch (_) {
+    return null;
+  }
+}
+
+function pointInFlatRing(px, py, ring) {
+  let inside = false;
+  const n = ring.length;
+  for (let i = 0, j = n - 2; i < n; j = i, i += 2) {
+    const xi = ring[i], yi = ring[i + 1];
+    const xj = ring[j], yj = ring[j + 1];
+    if (((yi > py) !== (yj > py)) && (px < ((xj - xi) * (py - yi)) / ((yj - yi) || 1e-9) + xi)) {
+      inside = !inside;
+    }
+  }
+  return inside;
+}
+
+async function resolveGeoFromLatLon(env, lat, lon, dealer, locationHint = "") {
+  const dCode = String(dealer || "").trim().toUpperCase();
+  const geo = await loadGeoCache(env);
+  if (!geo) return { province: "", district: "", commune: "", commune_key: "" };
+  const fallbackProv = geo.dealerProv[dCode] || "";
+  const dComms = Array.isArray(geo.comms[dCode]) ? geo.comms[dCode] : [];
+  const makeRes = (c, k) => ({
+    province: String((c && c[3]) || geo.dealerProv[k] || fallbackProv || ""),
+    district: String((c && c[1]) || ""),
+    commune: String((c && (c[4] || c[0])) || ""),
+    commune_key: c && c[0] ? `${dCode || k}|${c[0]}` : "",
+  });
+
+  if (Number.isFinite(lat) && Number.isFinite(lon)) {
+    const px = lon * geo.scale, py = lat * geo.scale;
+    // 1. Exact point-in-polygon inside the submitted dealer's communes
+    for (const c of dComms) {
+      if (Array.isArray(c) && Array.isArray(c[2]) && pointInFlatRing(px, py, c[2])) {
+        return makeRes(c, dCode);
+      }
+    }
+    // 2. Exact point-in-polygon across all Cambodia communes
+    for (const [k, list] of Object.entries(geo.comms)) {
+      if (k === "_scale" || k === dCode || !Array.isArray(list)) continue;
+      for (const c of list) {
+        if (Array.isArray(c) && Array.isArray(c[2]) && pointInFlatRing(px, py, c[2])) {
+          return makeRes(c, k);
+        }
+      }
+    }
+    // 3. Nearest commune centroid inside the dealer's territory
+    let best = null, bestD2 = Infinity;
+    for (const c of dComms) {
+      const r = Array.isArray(c) && Array.isArray(c[2]) ? c[2] : null;
+      if (!r || r.length < 4) continue;
+      let sx = 0, sy = 0, cnt = r.length / 2;
+      for (let i = 0; i < r.length; i += 2) { sx += r[i]; sy += r[i + 1]; }
+      const dx = (sx / cnt) - px, dy = (sy / cnt) - py;
+      const d2 = dx * dx + dy * dy;
+      if (d2 < bestD2) { bestD2 = d2; best = c; }
+    }
+    if (best) return makeRes(best, dCode);
+  }
+
+  // 4. Text fallback when GPS is missing: match Khmer/English commune name in locationHint
+  const hint = String(locationHint || "").trim();
+  if (hint && dComms.length) {
+    const hintLow = hint.toLowerCase();
+    for (const c of dComms) {
+      const en = String(c[0] || "").trim().toLowerCase();
+      const kh = String(c[4] || "").trim();
+      const khShort = kh.replace(/^(ឃុំ|សង្កាត់)/, "").trim();
+      if ((kh && hint.includes(kh)) || (khShort.length >= 3 && hint.includes(khShort)) || (en.length >= 4 && hintLow.includes(en))) {
+        return makeRes(c, dCode);
+      }
+    }
+  }
+  return { province: fallbackProv, district: "", commune: "", commune_key: "" };
+}
+
 function normalizeOutletType(v) {
   const s = String(v || "").trim().toLowerCase();
   if (s.includes("wholesale") || s === "wholesale") return "Wholesale";
@@ -542,6 +640,61 @@ export default {
         return jsonResponse({ ok: true, inserted: rows.length });
       }
 
+      // 4c. Admin-only (5400514256): Backfill lat, lon, province, district, commune, commune_key on all live rows
+      if (path === "/api/admin/backfill-geo" && request.method === "POST") {
+        if (!caller.isAdmin) return jsonResponse({ error: "Admin access required (Telegram ID 5400514256)" }, 403);
+        const rowsRes = await env.DB.prepare(
+          `SELECT id, dealer, location_text, lat, lon, province, district, commune, commune_key, payload_json
+           FROM submissions
+           WHERE id NOT LIKE 'S28-%'
+             AND (lat IS NULL OR lon IS NULL OR province = '' OR district = '' OR commune = '' OR commune_key = '')
+           LIMIT 1000`
+        ).all();
+        const rows = rowsRes.results || [];
+        const stmt = env.DB.prepare(
+          `UPDATE submissions
+           SET lat = ?, lon = ?, province = ?, district = ?, commune = ?, commune_key = ?
+           WHERE id = ?`
+        );
+        const updates = [];
+        let latFilled = 0, geoFilled = 0, stillNoGps = 0;
+        for (const r of rows) {
+          let lat = r.lat !== null && r.lat !== undefined && r.lat !== "" ? Number(r.lat) : NaN;
+          let lon = r.lon !== null && r.lon !== undefined && r.lon !== "" ? Number(r.lon) : NaN;
+          let payload = {};
+          try { payload = JSON.parse(r.payload_json || "{}"); } catch (_) {}
+          const gpsStr = String(payload.gps_location || "").trim();
+          if ((!Number.isFinite(lat) || !Number.isFinite(lon)) && gpsStr) {
+            const mg = gpsStr.match(/(-?\d+(?:\.\d+)?)[\s,]+(-?\d+(?:\.\d+)?)/);
+            if (mg) {
+              const a = Number(mg[1]), b = Number(mg[2]);
+              if (Number.isFinite(a) && Number.isFinite(b) && a >= 9 && a <= 16 && b >= 101 && b <= 109) {
+                lat = a; lon = b;
+                latFilled++;
+              }
+            }
+          }
+          if (!Number.isFinite(lat) || !Number.isFinite(lon)) stillNoGps++;
+          const locHint = `${r.location_text || ""} ${payload.location_of_visit_text || ""} ${gpsStr}`.trim();
+          const res = await resolveGeoFromLatLon(env, lat, lon, r.dealer, locHint);
+          const prov = String(r.province || "").trim() || res.province;
+          const dist = String(r.district || "").trim() || res.district;
+          const comm = String(r.commune || "").trim() || res.commune;
+          const commKey = String(r.commune_key || "").trim() || res.commune_key;
+          if (prov || dist || comm || commKey) geoFilled++;
+          updates.push(stmt.bind(
+            Number.isFinite(lat) ? lat : null,
+            Number.isFinite(lon) ? lon : null,
+            prov, dist, comm, commKey, r.id
+          ));
+        }
+        // D1 batch in chunks of 100
+        for (let i = 0; i < updates.length; i += 100) {
+          await env.DB.batch(updates.slice(i, i + 100));
+        }
+        return jsonResponse({ ok: true, scanned: rows.length, updated: updates.length, latFilled, geoFilled, stillNoGps });
+      }
+
       // 5. Submissions CRUD (D1 Database — Replaces KoboToolbox 100%)
       if (path === "/api/submissions" && request.method === "GET") {
         const limit = Math.min(200, Math.max(1, Number(url.searchParams.get("limit") || 100)));
@@ -630,6 +783,18 @@ export default {
           const mg = String(body.gps_location).trim().match(/(-?\d+(?:\.\d+)?)[\s,]+(-?\d+(?:\.\d+)?)/);
           if (mg) { lat = Number(mg[1]); lon = Number(mg[2]); }
         }
+        let prov = String(body.province || "").trim();
+        let dist = String(body.district || "").trim();
+        let comm = String(body.commune || "").trim();
+        let commKey = String(body.commune_key || "").trim();
+        const locHint = `${body.location_of_visit_text || ""} ${body.gps_location || ""}`.trim();
+        if (!prov || !dist || !comm || !commKey) {
+          const resolved = await resolveGeoFromLatLon(env, lat, lon, dealer, locHint);
+          if (!prov) prov = resolved.province;
+          if (!dist) dist = resolved.district;
+          if (!comm) comm = resolved.commune;
+          if (!commKey) commKey = resolved.commune_key;
+        }
         const uid = caller.userId || Number(body.telegram_user_id || 0);
         const uname = caller.username || String(body.telegram_username || "");
         const ufull = caller.fullName || String(body.telegram_full_name || "");
@@ -656,6 +821,10 @@ export default {
              location_text = excluded.location_text,
              lat = excluded.lat,
              lon = excluded.lon,
+             province = excluded.province,
+             district = excluded.district,
+             commune = excluded.commune,
+             commune_key = excluded.commune_key,
              key_issues = excluded.key_issues,
              suggestions = excluded.suggestions,
              payload_json = excluded.payload_json,
@@ -670,14 +839,14 @@ export default {
           outletName,
           outletType,
           String(body.is_new_outlet || ""),
-          String(body.phone_number_outlet || ""),
+          String(body.phone_number_outlet || body.phone_number || ""),
           String(body.location_of_visit_text || ""),
           Number.isFinite(lat) ? lat : null,
           Number.isFinite(lon) ? lon : null,
-          String(body.province || ""),
-          String(body.district || ""),
-          String(body.commune || ""),
-          String(body.commune_key || ""),
+          prov,
+          dist,
+          comm,
+          commKey,
           String(body.key_issues_detail || ""),
           String(body.initiative_idea_suggestion || ""),
           JSON.stringify(body),
