@@ -5126,6 +5126,36 @@ def build() -> None:
         '<head>\n  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />\n  <meta http-equiv="Pragma" content="no-cache" />\n  <meta http-equiv="Expires" content="0" />',
         1,
     )
+    # Send numeric lat & lon (parsed from gps_latitude/gps_longitude or gps_location) + phone_number_outlet in buildKoboPayload so D1 lat/lon columns populate on every submission!
+    html = html.replace(
+        """        if (state.gps_location) {
+          payload.gps_location = state.gps_location;
+          payload.gps_latitude = state.gps_latitude;
+          payload.gps_longitude = state.gps_longitude;
+        }
+        if (state.location_of_visit_text) payload.location_of_visit_text = state.location_of_visit_text;
+        if (state.phone_number) payload.phone_number = state.phone_number;""",
+        """        if (state.gps_location) {
+          payload.gps_location = state.gps_location;
+          let _pLat = Number(state.gps_latitude);
+          let _pLon = Number(state.gps_longitude);
+          if (!Number.isFinite(_pLat) || !Number.isFinite(_pLon)) {
+            const _mG = String(state.gps_location).trim().match(/(-?\\d+(?:\\.\\d+)?)[\\s,]+(-?\\d+(?:\\.\\d+)?)/);
+            if (_mG) { _pLat = Number(_mG[1]); _pLon = Number(_mG[2]); }
+          }
+          if (Number.isFinite(_pLat) && Number.isFinite(_pLon)) {
+            payload.gps_latitude = _pLat;
+            payload.gps_longitude = _pLon;
+            payload.lat = _pLat;
+            payload.lon = _pLon;
+          }
+        }
+        if (state.location_of_visit_text) payload.location_of_visit_text = state.location_of_visit_text;
+        if (state.phone_number) {
+          payload.phone_number = state.phone_number;
+          payload.phone_number_outlet = state.phone_number;
+        }""",
+    )
     # Make GPS Pin Location required (*) on outlet submissions & rename Get GPS button -> Pin Location
     html = html.replace(
         '<label for="gps_location" class="text-xs font-semibold">GPS Location = Location of Visit</label>',

@@ -622,8 +622,14 @@ export default {
         }
 
         const outletType = normalizeOutletType(body.outlet_type);
-        const lat = body.lat !== undefined && body.lat !== "" && body.lat !== null ? Number(body.lat) : null;
-        const lon = body.lon !== undefined && body.lon !== "" && body.lon !== null ? Number(body.lon) : null;
+        let lat = body.lat !== undefined && body.lat !== "" && body.lat !== null ? Number(body.lat)
+          : (body.gps_latitude !== undefined && body.gps_latitude !== "" && body.gps_latitude !== null ? Number(body.gps_latitude) : null);
+        let lon = body.lon !== undefined && body.lon !== "" && body.lon !== null ? Number(body.lon)
+          : (body.gps_longitude !== undefined && body.gps_longitude !== "" && body.gps_longitude !== null ? Number(body.gps_longitude) : null);
+        if ((!Number.isFinite(lat) || !Number.isFinite(lon)) && body.gps_location) {
+          const mg = String(body.gps_location).trim().match(/(-?\d+(?:\.\d+)?)[\s,]+(-?\d+(?:\.\d+)?)/);
+          if (mg) { lat = Number(mg[1]); lon = Number(mg[2]); }
+        }
         const uid = caller.userId || Number(body.telegram_user_id || 0);
         const uname = caller.username || String(body.telegram_username || "");
         const ufull = caller.fullName || String(body.telegram_full_name || "");
