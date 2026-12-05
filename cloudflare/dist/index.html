@@ -2435,7 +2435,7 @@
       return wasEdit;
     }
 
-    const CMFB_BUILD_VER = "20261205043503";
+    const CMFB_BUILD_VER = "20261205043954";
     async function _checkAppVersionAndReload() {
       try {
         let serverVer = null;
@@ -3649,6 +3649,27 @@
     }
 
 
+    function getVisitedCommunesForReport(data) {
+      try {
+        const rd = String((data && data.regionDealer) || "").trim().toUpperCase();
+        const isAll = !rd || rd === "ALL" || rd.includes("ALL CAMBODIA") || rd.includes("DEALERS");
+        const dCode = isAll ? "" : (rd.includes("-") ? rd.split("-")[1] : rd).trim().toUpperCase();
+        const counts = new Map();
+        const allOutlets = (typeof buildDashOutletsDataset === "function") ? buildDashOutletsDataset() : [];
+        allOutlets.forEach(o => {
+          if (dCode && String(o.dealer || "").trim().toUpperCase() !== dCode) return;
+          const name = String(o.communeKh || o.commune || "").trim();
+          if (!name) return;
+          counts.set(name, (counts.get(name) || 0) + 1);
+        });
+        return [...counts.entries()]
+          .sort((a, b) => (b[1] - a[1]) || a[0].localeCompare(b[0]))
+          .map(([name, count]) => ({ name, count }));
+      } catch (_) {
+        return [];
+      }
+    }
+
     function getActiveReportData() {
       let base = null;
       if (reportSource === "s20261128") {
@@ -3830,16 +3851,36 @@
           <!-- Outlet Visit By Outlet Type -->
           <div class="border border-[#0d6832]/30 rounded-xl p-3 bg-[#f7fbf9]">
             <div class="text-xs font-bold text-[#0d6832] mb-2">Outlet Visit By Outlet Type</div>
-            <div class="flex items-center gap-6">
-              <div class="relative w-[112px] h-[112px] shrink-0">
-                <svg viewBox="0 0 112 112" class="w-full h-full">
-                  <circle cx="56" cy="56" r="42" fill="transparent" stroke="#e2e8f0" stroke-width="20"></circle>
-                  ${arcs}
-                </svg>
-                <div class="absolute inset-0 flex items-center justify-center text-xl font-extrabold text-[#17394B]">${total}</div>
+            ${(() => {
+              const _commList = (typeof getVisitedCommunesForReport === "function") ? getVisitedCommunesForReport(data) : [];
+              const _maxShow = 12;
+              const _shown = _commList.slice(0, _maxShow);
+              const _more = Math.max(0, _commList.length - _maxShow);
+              const _commPills = _shown.length
+                ? _shown.map(c => `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white border border-emerald-200/80 text-[10px] font-semibold text-slate-700"><span class="w-1.5 h-1.5 rounded-full bg-[#0d6832] shrink-0"></span><span>${escapeAttr(c.name)}</span><span class="text-[#0d6832] font-bold">(${c.count})</span></span>`).join("")
+                  + (_more > 0 ? `<span class="inline-flex items-center px-2 py-0.5 rounded-md bg-emerald-50 border border-emerald-200 text-[10px] font-bold text-[#0d6832]">+${_more} more</span>` : "")
+                : `<span class="text-[10px] text-slate-400">—</span>`;
+              return `
+            <div class="flex flex-wrap sm:flex-nowrap items-start gap-4">
+              <div class="flex items-center gap-4 shrink-0">
+                <div class="relative w-[112px] h-[112px] shrink-0">
+                  <svg viewBox="0 0 112 112" class="w-full h-full">
+                    <circle cx="56" cy="56" r="42" fill="transparent" stroke="#e2e8f0" stroke-width="20"></circle>
+                    ${arcs}
+                  </svg>
+                  <div class="absolute inset-0 flex items-center justify-center text-xl font-extrabold text-[#17394B]">${total}</div>
+                </div>
+                <div class="space-y-1.5 min-w-[140px]">${legendHtml}</div>
               </div>
-              <div class="space-y-1.5 flex-1">${legendHtml}</div>
-            </div>
+              <div class="flex-1 min-w-[180px] sm:border-l sm:border-emerald-200/80 sm:pl-4 pt-1 sm:pt-0">
+                <div class="text-[11px] font-bold text-[#0d6832] mb-1.5 flex items-center gap-1.5">
+                  <span>Communes Visited</span>
+                  <span class="px-1.5 py-0.2 rounded-full bg-emerald-100 text-[#0d6832] text-[10px] font-extrabold">${_commList.length}</span>
+                </div>
+                <div class="flex flex-wrap gap-1.5 max-h-[96px] overflow-y-auto pr-0.5">${_commPills}</div>
+              </div>
+            </div>`;
+            })()}
           </div>
 
           <!-- CMFB vs Competitor Product Movement -->
@@ -5255,9 +5296,49 @@
         roundRectPath(ctx, 368, ly - 24, 28, 28, 6);
         ctx.fill();
         ctx.fillStyle = "#0f172a";
-        ctx.font = `bold 30px ${fontFamily}`;
-        ctx.fillText(`${b.label}: ${b.count} (${pct}%)`, 412, ly);
+        ctx.font = `bold 28px ${fontFamily}`;
+        ctx.fillText(`${b.label}: ${b.count} (${pct}%)`, 408, ly);
       });
+
+      // Communes Visited panel on right side of Card 1
+      const _pngComms = (typeof getVisitedCommunesForReport === "function") ? getVisitedCommunesForReport(data) : [];
+      if (_pngComms.length > 0 && halfW >= 900) {
+        const divX = 720;
+        ctx.save();
+        ctx.strokeStyle = "#cde5d7";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(divX, 184);
+        ctx.lineTo(divX, 464);
+        ctx.stroke();
+
+        const cxStart = divX + 22;
+        const cAvailW = (24 + halfW - 18) - cxStart;
+        ctx.fillStyle = "#0d6832";
+        ctx.font = `bold 28px ${fontFamily}`;
+        ctx.textAlign = "left";
+        ctx.fillText(`Communes Visited (${_pngComms.length})`, cxStart, 208);
+
+        const maxRows = 7;
+        const useTwoCols = _pngComms.length > maxRows && cAvailW >= 360;
+        const colW = useTwoCols ? Math.floor((cAvailW - 14) / 2) : cAvailW;
+        const maxItems = useTwoCols ? 14 : maxRows;
+        const listToDraw = _pngComms.slice(0, maxItems);
+        const rem = Math.max(0, _pngComms.length - maxItems);
+        ctx.font = `600 ${useTwoCols ? 21 : 23}px ${fontFamily}`;
+        listToDraw.forEach((cm, idx) => {
+          const colIdx = useTwoCols ? Math.floor(idx / maxRows) : 0;
+          const rowIdx = useTwoCols ? (idx % maxRows) : idx;
+          const rx = cxStart + colIdx * (colW + 14);
+          const ry = 248 + rowIdx * 32;
+          const isLastWithMore = rem > 0 && idx === listToDraw.length - 1;
+          let txt = isLastWithMore ? `+${rem + 1} more communes…` : `• ${cm.name} (${cm.count})`;
+          while (txt.length > 6 && ctx.measureText(txt).width > colW) txt = txt.slice(0, -2) + "…";
+          ctx.fillStyle = isLastWithMore ? "#0d6832" : "#1e293b";
+          ctx.fillText(txt, rx, ry);
+        });
+        ctx.restore();
+      }
 
       // Card 2: CMFB vs Competitor Product Movement
       ctx.fillStyle = "#f4fbf7";
