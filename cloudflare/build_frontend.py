@@ -828,21 +828,22 @@ def build() -> None:
             ctx.fillStyle = "#f1f5f9";
             ctx.fillRect(avBarX, curY + 6, avBarW, 28);
             if (pctInt > 0) {
-              ctx.fillStyle = "#5CB874";
+              ctx.fillStyle = pctInt < 40 ? "#D62828" : "#0A7D3E";
               ctx.fillRect(avBarX, curY + 6, (pctInt / 100) * avBarW, 28);
             }
-            ctx.fillStyle = "#0f172a";
+            ctx.fillStyle = pctInt >= 55 ? "#ffffff" : "#0f172a";
             ctx.font = `bold 24px ${fontFamily}`;
             ctx.fillText(`${pctInt}%`, avBarX + avBarW / 2, curY + 28);
 
             // Move /10 bar
             const mvBarX = startX + cols[9] + 8, mvBarW = Math.max(80, (cols[10] - cols[9]) - 16);
             if (row.move !== null && row.move !== undefined) {
+              const mvVal = Number(row.move);
               ctx.fillStyle = "#f1f5f9";
               ctx.fillRect(mvBarX, curY + 6, mvBarW, 28);
-              ctx.fillStyle = "#F2B735";
-              ctx.fillRect(mvBarX, curY + 6, (row.move / 10) * mvBarW, 28);
-              ctx.fillStyle = "#0f172a";
+              ctx.fillStyle = mvVal < 5 ? "#D62828" : "#0A7D3E";
+              ctx.fillRect(mvBarX, curY + 6, (mvVal / 10) * mvBarW, 28);
+              ctx.fillStyle = mvVal >= 5 ? "#ffffff" : "#0f172a";
               ctx.fillText(String(row.move), mvBarX + mvBarW / 2, curY + 28);
             } else {
               ctx.fillStyle = "#94a3b8";
@@ -5743,6 +5744,26 @@ def build() -> None:
     html = html.replace(
         'if (!state.outlet_type) flag("outlet_type", "Outlet Type is required.");',
         'if (!state.outlet_type) flag("outlet_type", "Outlet Type is required.");\n        const _gpsRaw = String(state.gps_location || (document.getElementById("gps_location") && document.getElementById("gps_location").value) || "").trim();\n        const _gpsM = _gpsRaw.match(/(-?\\d+(?:\\.\\d+)?)[\\s,]+(-?\\d+(?:\\.\\d+)?)/);\n        const _gpsOk = Boolean(_gpsM && Number(_gpsM[1]) >= 9 && Number(_gpsM[1]) <= 16 && Number(_gpsM[2]) >= 101 && Number(_gpsM[2]) <= 109);\n        if (!_gpsOk) flag("gps_location", "GPS Pin Location is required (សូមចុច Pin Location ដើម្បី Pin ទីតាំង).");',
+    )
+    # Update Web UI Summary Performance By Product Availability (<40% #D62828, >=40% #0A7D3E) & Move /10 (<5 #D62828, >=5 #0A7D3E)
+    html = html.replace(
+        '''          const moveHtml = (row.move !== null && row.move !== undefined)
+            ? `<div class="w-10 mx-auto h-4 bg-slate-100 rounded relative overflow-hidden flex items-center justify-center"><div class="absolute inset-y-0 left-0 bg-[#F2B735]" style="width:${(row.move / 10) * 100}%;"></div><span class="relative z-10 text-[10px] font-bold text-slate-900">${row.move}</span></div>`
+            : `<span class="text-slate-400">—</span>`;''',
+        '''          const avColor = pctInt < 40 ? "#D62828" : "#0A7D3E";
+          const avTxtCol = pctInt >= 55 ? "#ffffff" : "#0f172a";
+          const mvNum = (row.move !== null && row.move !== undefined) ? Number(row.move) : null;
+          const mvColor = (mvNum !== null && mvNum < 5) ? "#D62828" : "#0A7D3E";
+          const mvTxtCol = (mvNum !== null && mvNum >= 5) ? "#ffffff" : "#0f172a";
+          const moveHtml = (mvNum !== null)
+            ? `<div class="w-10 mx-auto h-4 bg-slate-100 rounded relative overflow-hidden flex items-center justify-center"><div class="absolute inset-y-0 left-0" style="width:${(mvNum / 10) * 100}%;background-color:${mvColor};"></div><span class="relative z-10 text-[10px] font-bold" style="color:${mvTxtCol};">${row.move}</span></div>`
+            : `<span class="text-slate-400">—</span>`;''',
+    )
+    html = html.replace(
+        '''                  <div class="absolute inset-y-0 left-0 bg-[#5CB874]" style="width:${pctW}%;"></div>
+                  <span class="relative z-10 text-[9px] font-bold text-slate-900">${pctInt}%</span>''',
+        '''                  <div class="absolute inset-y-0 left-0" style="width:${pctW}%;background-color:${avColor};"></div>
+                  <span class="relative z-10 text-[9px] font-bold" style="color:${avTxtCol};">${pctInt}%</span>''',
     )
     # Remove Clear All button from Submission History so field users cannot accidentally wipe history
     html = re.sub(

@@ -2434,7 +2434,7 @@
       return wasEdit;
     }
 
-    const CMFB_BUILD_VER = "20261205032716";
+    const CMFB_BUILD_VER = "20261205033025";
     async function _checkAppVersionAndReload() {
       try {
         let serverVer = null;
@@ -3741,8 +3741,13 @@
           const isOwn = row.owner === "Own";
           const pctInt = Math.round((row.pct || 0) * 100);
           const pctW = Math.min(100, Math.max(0, pctInt));
-          const moveHtml = (row.move !== null && row.move !== undefined)
-            ? `<div class="w-10 mx-auto h-4 bg-slate-100 rounded relative overflow-hidden flex items-center justify-center"><div class="absolute inset-y-0 left-0 bg-[#F2B735]" style="width:${(row.move / 10) * 100}%;"></div><span class="relative z-10 text-[10px] font-bold text-slate-900">${row.move}</span></div>`
+          const avColor = pctInt < 40 ? "#D62828" : "#0A7D3E";
+          const avTxtCol = pctInt >= 55 ? "#ffffff" : "#0f172a";
+          const mvNum = (row.move !== null && row.move !== undefined) ? Number(row.move) : null;
+          const mvColor = (mvNum !== null && mvNum < 5) ? "#D62828" : "#0A7D3E";
+          const mvTxtCol = (mvNum !== null && mvNum >= 5) ? "#ffffff" : "#0f172a";
+          const moveHtml = (mvNum !== null)
+            ? `<div class="w-10 mx-auto h-4 bg-slate-100 rounded relative overflow-hidden flex items-center justify-center"><div class="absolute inset-y-0 left-0" style="width:${(mvNum / 10) * 100}%;background-color:${mvColor};"></div><span class="relative z-10 text-[10px] font-bold" style="color:${mvTxtCol};">${row.move}</span></div>`
             : `<span class="text-slate-400">—</span>`;
           return `
             <tr class="border-b border-slate-100 text-[10px] hover:bg-slate-50">
@@ -3756,8 +3761,8 @@
               <td class="py-1 px-1.5 text-center font-medium text-slate-700 whitespace-nowrap">${row.avail} / ${total}</td>
               <td class="py-1 px-1">
                 <div class="w-12 mx-auto h-4 bg-slate-100 rounded relative overflow-hidden flex items-center justify-center">
-                  <div class="absolute inset-y-0 left-0 bg-[#5CB874]" style="width:${pctW}%;"></div>
-                  <span class="relative z-10 text-[9px] font-bold text-slate-900">${pctInt}%</span>
+                  <div class="absolute inset-y-0 left-0" style="width:${pctW}%;background-color:${avColor};"></div>
+                  <span class="relative z-10 text-[9px] font-bold" style="color:${avTxtCol};">${pctInt}%</span>
                 </div>
               </td>
               <td class="py-1 px-1 text-center">${_isEditingSkuTable ? `<input type="number" min="0" max="10" class="cmfb-move-edit-inp" value="${row.move ?? ''}" placeholder="—" onchange="updateSkuCellEdit('${row.label.replace(/'/g, "\\'")}', 'move', this.value)" />` : moveHtml}</td>
@@ -5383,21 +5388,22 @@
             ctx.fillStyle = "#f1f5f9";
             ctx.fillRect(avBarX, curY + 6, avBarW, 28);
             if (pctInt > 0) {
-              ctx.fillStyle = "#5CB874";
+              ctx.fillStyle = pctInt < 40 ? "#D62828" : "#0A7D3E";
               ctx.fillRect(avBarX, curY + 6, (pctInt / 100) * avBarW, 28);
             }
-            ctx.fillStyle = "#0f172a";
+            ctx.fillStyle = pctInt >= 55 ? "#ffffff" : "#0f172a";
             ctx.font = `bold 24px ${fontFamily}`;
             ctx.fillText(`${pctInt}%`, avBarX + avBarW / 2, curY + 28);
 
             // Move /10 bar
             const mvBarX = startX + cols[9] + 8, mvBarW = Math.max(80, (cols[10] - cols[9]) - 16);
             if (row.move !== null && row.move !== undefined) {
+              const mvVal = Number(row.move);
               ctx.fillStyle = "#f1f5f9";
               ctx.fillRect(mvBarX, curY + 6, mvBarW, 28);
-              ctx.fillStyle = "#F2B735";
-              ctx.fillRect(mvBarX, curY + 6, (row.move / 10) * mvBarW, 28);
-              ctx.fillStyle = "#0f172a";
+              ctx.fillStyle = mvVal < 5 ? "#D62828" : "#0A7D3E";
+              ctx.fillRect(mvBarX, curY + 6, (mvVal / 10) * mvBarW, 28);
+              ctx.fillStyle = mvVal >= 5 ? "#ffffff" : "#0f172a";
               ctx.fillText(String(row.move), mvBarX + mvBarW / 2, curY + 28);
             } else {
               ctx.fillStyle = "#94a3b8";
