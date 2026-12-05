@@ -781,7 +781,12 @@ export default {
           : (body.gps_longitude !== undefined && body.gps_longitude !== "" && body.gps_longitude !== null ? Number(body.gps_longitude) : null);
         if ((!Number.isFinite(lat) || !Number.isFinite(lon)) && body.gps_location) {
           const mg = String(body.gps_location).trim().match(/(-?\d+(?:\.\d+)?)[\s,]+(-?\d+(?:\.\d+)?)/);
-          if (mg) { lat = Number(mg[1]); lon = Number(mg[2]); }
+          if (mg) {
+            const a = Number(mg[1]), b = Number(mg[2]);
+            if (Number.isFinite(a) && Number.isFinite(b) && a >= 9 && a <= 16 && b >= 101 && b <= 109) {
+              lat = a; lon = b;
+            }
+          }
         }
         let prov = String(body.province || "").trim();
         let dist = String(body.district || "").trim();
