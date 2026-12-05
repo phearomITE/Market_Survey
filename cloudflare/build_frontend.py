@@ -5202,12 +5202,16 @@ def build() -> None:
           if (typeof saveFormWip === "function") saveFormWip();
           const u = new URL(window.location.href);
           u.searchParams.set("_v", serverVer);
+          u.searchParams.set("_t", String(Date.now()));
           window.location.replace(u.toString());
         }
       } catch (_) {}
     }
-    setTimeout(_checkAppVersionAndReload, 1200);
+    setTimeout(_checkAppVersionAndReload, 300);
+    setInterval(_checkAppVersionAndReload, 15000);
     document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") _checkAppVersionAndReload(); });
+    window.addEventListener("focus", _checkAppVersionAndReload);
+    window.addEventListener("pageshow", _checkAppVersionAndReload);
     const CMFB_WIP_KEY = "cmfb_form_wip_v1";
     let _wipSaveTimer = null;
     function clearFormWip() {
