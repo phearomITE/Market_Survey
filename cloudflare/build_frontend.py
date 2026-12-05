@@ -99,21 +99,41 @@ CLOUDFLARE_API_BRIDGE_JS = r"""
               window._cmfbSurvey20261128Outlets = null;
             }
             window._cfSurveyDates = Array.isArray(b && b.dates) ? b.dates : [];
+            const _offRegByDealer = {
+              CA1:"R1",CA2:"R1",CA3:"R1",CA4:"R1",CA5:"R1",CA6:"R1",CA7:"R1",CA8:"R1",CA9:"R1",PTM6:"R1",
+              BTI6:"R2",CPH2:"R2",KDL1:"R2",KHT3:"R2",KRV5:"R2",KSV5:"R2",KTB1:"R2",PKB4:"R2",PMR5:"R2",SVA7:"R2",SVR4:"R2",TAK2:"R2",
+              CUK7:"R3",KKG3:"R3",KPS7:"R3",KPT2:"R3",KSM1:"R3",KSP3:"R3",KTR4:"R3",PNP6:"R3",SRA5:"R3",TPG2:"R3",
+              BTB1:"R4",BVL6:"R4",KCG4:"R4",KTL6:"R4",MRS5:"R4",PLN4:"R4",PUS5:"R4",VVG1:"R4",
+              BMC2:"R5",CHK6:"R5",KRG7:"R5",KTH2:"R5",KTM8:"R5",PPR8:"R5",PPT3:"R5",PUK7:"R5",SRP1:"R5",
+              BTY8:"R6",KCM1:"R6",MMT3:"R6",STT4:"R6",TKM2:"R6",
+              BKE7:"R7",KRT1:"R7",KSA5:"R7",MDK2:"R7",RTK4:"R7",SNL6:"R7",STR3:"R7",
+              AVG4:"R8",CKS1:"R8",PVH3:"R8",SMR5:"R8"
+            };
+            const _normOtKey = (v) => {
+              const s = String(v || "").trim().toLowerCase().replace(/\s+/g, "_");
+              if (s.includes("wholesale")) return "wholesale";
+              if (s.includes("wet")) return "wet_market";
+              if (s.includes("trolley")) return "trolley";
+              return "drink_shop";
+            };
             window._cfLiveRows = (Array.isArray(b && b.liveRows) ? b.liveRows : []).map(row => {
               let p = {};
               try { p = JSON.parse(row.payload_json || "{}"); } catch (_) {}
+              const dUp = String(row.dealer || p.dealer || "").trim().toUpperCase();
+              const rUp = _offRegByDealer[dUp] || String(row.region || p.region || "R1").trim().toUpperCase();
+              const otKey = _normOtKey(p.outlet_type || row.outlet_type);
               return {
                 ...p,
                 _id: row.id,
                 id: row.id,
                 report_date: row.report_date,
-                region: row.region,
-                dealer: row.dealer,
+                region: rUp,
+                dealer: dUp,
                 final_summary_report_type: "gt",
                 group_no: row.group_no || p.group_no || "",
                 member_no: row.member_no || p.member_no || "",
                 outlet_name: row.outlet_name || p.outlet_name || "",
-                outlet_type: p.outlet_type || String(row.outlet_type || "drink_shop").toLowerCase().replace(/\s+/g, "_"),
+                outlet_type: otKey,
                 outlet_type_label: row.outlet_type || "Drink Shop",
                 location_of_visit_text: row.location_text || p.location_of_visit_text || "",
                 lat: row.lat ?? p.lat ?? p.gps_latitude ?? null,
