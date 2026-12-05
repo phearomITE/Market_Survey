@@ -3,8 +3,59 @@
 // All other users see ONLY: New Survey + Submission History
 
 const ADMIN_TELEGRAM_IDS = new Set([5400514256]);
+const REPORT_GROUP_CHAT_ID = -1002068550887;
 const MINI_APP_URL = "https://cmfb-market-survey.cmfb-survey.workers.dev";
 const DIRECT_MINI_APP_LINK = "https://t.me/Mini_App_Survey_Market_Bot?startapp=survey";
+const OFFICIAL_DEALER_CODES = new Set([
+  "CA1","CA2","CA3","CA4","CA5","CA6","CA7","CA8","CA9","PTM6",
+  "BTI6","CPH2","KDL1","KHT3","KRV5","KSV5","KTB1","PKB4","PMR5","SVA7","SVR4","TAK2",
+  "CUK7","KKG3","KPS7","KPT2","KSM1","KSP3","KTR4","PNP6","SRA5","TPG2",
+  "BTB1","BVL6","KCG4","KTL6","MRS5","PLN4","PUS5","VVG1",
+  "BMC2","CHK6","KRG7","KTH2","KTM8","PPR8","PPT3","PUK7","SRP1",
+  "BTY8","KCM1","MMT3","STT4","TKM2",
+  "BKE7","KRT1","KSA5","MDK2","RTK4","SNL6","STR3",
+  "AVG4","CKS1","PVH3","SMR5"
+]);
+
+function isSummaryOutletName(name) {
+  const s = String(name || "").trim();
+  if (!s) return false;
+  const low = s.toLowerCase().replace(/\s+/g, "");
+  return /សរុប|សង្ខេប|ចុងក្រោយ|បញ្ហាទីផ្សារ|បញ្ហាត្រូវដោះស្រាយ/.test(s) ||
+    /(summary|overall)/.test(low);
+}
+
+function extractDealerFromTopicName(topicName) {
+  const s = String(topicName || "").toUpperCase();
+  const tokens = s.match(/[A-Z]{2,4}\d/g) || [];
+  for (const t of tokens) {
+    if (OFFICIAL_DEALER_CODES.has(t)) return t;
+  }
+  return "";
+}
+
+async function loadDealerTopics(env) {
+  try {
+    const raw = await env.ASSETS_KV.get("telegram_dealer_topics.json");
+    const obj = raw ? JSON.parse(raw) : {};
+    return obj && typeof obj === "object" ? obj : {};
+  } catch (_) {
+    return {};
+  }
+}
+
+async function saveDealerTopic(env, dealer, threadId, topicName = "") {
+  const d = String(dealer || "").trim().toUpperCase();
+  const tid = Number(threadId || 0);
+  if (!d || !tid) return null;
+  const map = await loadDealerTopics(env);
+  if (map[d] && Number(map[d].threadId) === tid && (!topicName || map[d].topicName === topicName)) {
+    return map;
+  }
+  map[d] = { threadId: tid, topicName: String(topicName || map[d]?.topicName || d), updatedAt: new Date().toISOString() };
+  await env.ASSETS_KV.put("telegram_dealer_topics.json", JSON.stringify(map));
+  return map;
+}
 
 async function sendTelegramMessage(botToken, chatId, text, replyMarkup = null, threadId = null) {
   if (!botToken || !chatId) return null;
@@ -357,11 +408,16 @@ function parsePresentationSchedule(text) {
   return { scheduleDate: isoDate, dealers, rawText: s };
 }
 
-async function runMissingSummaryAlerts(env, targetDate = null) {
+async function runMissingSummaryAlerts(env, targetDate = null, alertTimeLabel = null) {
   const sched = targetDate
     ? await env.DB.prepare("SELECT * FROM presentation_schedules WHERE schedule_date = ?").bind(targetDate).first()
     : await env.DB.prepare("SELECT * FROM presentation_schedules ORDER BY schedule_date DESC LIMIT 1").first();
   if (!sched) return { ok: false, reason: "No presentation schedule saved yet." };
+
+  const khNow = new Date(Date.now() + 7 * 3600 * 1000);
+  const hh = String(khNow.getUTCHours()).padStart(2, "0");
+  const mm = String(khNow.getUTCMinutes()).padStart(2, "0");
+  const timeTag = alertTimeLabel || (Number(mm) >= 15 && Number(hh) === 11 ? "11:20 AM (2nd Alert)" : (Number(hh) === 11 && Number(mm) < 15 ? "11:00 AM (1st Alert)" : `${hh}:${mm}`));
 
   const dealers = JSON.parse(sched.dealers_json || "[]");
   const dateStr = sched.schedule_date;
@@ -371,7 +427,7 @@ async function runMissingSummaryAlerts(env, targetDate = null) {
 
   for (const dCode of dealers) {
     const rows = await env.DB.prepare(
-      "SELECT DISTINCT telegram_user_id, telegram_username, key_issues, suggestions FROM submissions WHERE report_date = ? AND UPPER(dealer) = ?"
+      "SELECT DISTINCT telegram_user_id, telegram_username, telegram_full_name, key_issues, suggestions FROM submissions WHERE report_date = ? AND UPPER(dealer) = ?"
     ).bind(dateStr, dCode).all();
     const list = rows.results || [];
     const hasIssues = list.some(r => String(r.key_issues || "").trim().length > 0);
@@ -384,46 +440,57 @@ async function runMissingSummaryAlerts(env, targetDate = null) {
       // Randomly pick ONLY ONE user account among all groups/users who submitted for this dealer
       const pickedUid = uids.length > 0 ? uids[Math.floor(Math.random() * uids.length)] : null;
       const pickedRow = pickedUid ? list.find(r => Number(r.telegram_user_id || 0) === pickedUid) : null;
-      const pickedLabel = pickedRow && pickedRow.telegram_username ? `@${pickedRow.telegram_username}` : (pickedUid ? `ID:${pickedUid}` : "None");
-      missing.push({ dealer: dCode, hasIssues, hasSugg, userIds: uids, pickedUid, pickedLabel });
-      // Send direct bilingual Khmer + English reminder to the 1 randomly selected user for this dealer!
+      const pickedLabel = pickedRow
+        ? (pickedRow.telegram_full_name || (pickedRow.telegram_username ? `@${pickedRow.telegram_username}` : `ID:${pickedUid}`))
+        : "None";
+      let dmOk = false;
       if (pickedUid) {
         const missingParts = [!hasIssues ? "បញ្ហាទីផ្សារ (Key Issues)" : null, !hasSugg ? "បញ្ហាត្រូវដោះស្រាយ (Suggestions)" : null].filter(Boolean).join(" & ");
         const userAlert =
-          `⚠️ <b>Missing Summary Alert — ${dCode} (${dateStr})</b>\n\n` +
+          `⚠️ <b>Missing Summary Alert [${timeTag}] — ${dCode} (${dateStr})</b>\n\n` +
           `សួស្តីក្រុមការងារ <b>${dCode}</b>! ថ្ងៃនេះដេប៉ូ <b>${dCode}</b> មានឈ្មោះក្នុង <b>Schedule Presentation</b> ពេលរសៀល។\n` +
-          `ម៉ោង <b>11:00 AM</b> ហើយ ប៉ុន្តែមិនទាន់ឃើញបញ្ចូល៖\n` +
+          `ម៉ោង <b>${timeTag}</b> ហើយ ប៉ុន្តែមិនទាន់ឃើញបញ្ចូល៖\n` +
           `• ❌ <b>${missingParts}</b>\n\n` +
-          `សូមមេត្តាចូលបំពេញ Summary ជាបន្ទាន់តាម Mini App ខាងក្រោម៖`;
+          `សូមមេត្តាចូលបំពេញ <b>សរុបចុងក្រោយ (Final Summary)</b> ជាបន្ទាន់តាម Mini App ខាងក្រោម (១ ដេប៉ូបំពេញតែ ១ ប៉ុណ្ណោះ)៖`;
         alertedUsers.add(pickedUid);
-        await sendTelegramMessage(env.TELEGRAM_BOT_TOKEN, pickedUid, userAlert, {
+        const sent = await sendTelegramMessage(env.TELEGRAM_BOT_TOKEN, pickedUid, userAlert, {
           inline_keyboard: [[{ text: "📋 Fill Missing Summary Now", web_app: { url: MINI_APP_URL } }]],
         });
+        dmOk = Boolean(sent && sent.ok);
       }
+      missing.push({ dealer: dCode, hasIssues, hasSugg, userIds: uids, pickedUid, pickedLabel, dmOk });
     }
   }
 
-  // Send consolidated 11:00 AM Summary Status Report to Admin (5400514256)
+  // Send consolidated Summary Status Report to Admin (5400514256)
   const adminMsg =
-    `⏰ <b>11:00 AM Presentation Summary Check (${dateStr})</b>\n` +
+    `⏰ <b>${timeTag} Presentation Summary Check (${dateStr})</b>\n` +
     `Scheduled Dealers: <b>${dealers.length}</b> (${dealers.join(", ")})\n\n` +
     `✅ <b>Ready (${ready.length}):</b> ${ready.length ? ready.map(r => r.dealer).join(", ") : "None"}\n` +
     `🔴 <b>Missing Summary (${missing.length}):</b>\n` +
     (missing.length
-      ? missing.map((m, i) => `${i + 1}. <b>${m.dealer}</b> — Missing: ${[!m.hasIssues ? "បញ្ហាទីផ្សារ" : null, !m.hasSugg ? "បញ្ហាត្រូវដោះស្រាយ" : null].filter(Boolean).join(", ")} (Randomly alerted 1/${m.userIds.length} user: ${m.pickedLabel})`).join("\n")
+      ? missing.map((m, i) => {
+          const missLbl = [!m.hasIssues ? "បញ្ហាទីផ្សារ" : null, !m.hasSugg ? "បញ្ហាត្រូវដោះស្រាយ" : null].filter(Boolean).join(", ");
+          const who = m.userIds.length > 0
+            ? `Alerted 1/${m.userIds.length} user: ${m.pickedLabel} (${m.dmOk ? "✅ Sent" : "⚠️ User hasn't started bot"})`
+            : "No users submitted yet";
+          return `${i + 1}. <b>${m.dealer}</b> — Missing: ${missLbl} (${who})`;
+        }).join("\n")
       : "🎉 All scheduled dealers completed their Summary!");
 
   await sendTelegramMessage(env.TELEGRAM_BOT_TOKEN, 5400514256, adminMsg, {
     inline_keyboard: [[{ text: "📊 Open Admin Report", web_app: { url: MINI_APP_URL } }]],
   });
   await env.DB.prepare("UPDATE presentation_schedules SET alert_sent_at = datetime('now') WHERE schedule_date = ?").bind(dateStr).run();
-  return { ok: true, date: dateStr, ready: ready.length, missing: missing.length, alertedUsers: alertedUsers.size };
+  return { ok: true, date: dateStr, alertTime: timeTag, ready: ready.length, missing: missing.length, alertedUsers: alertedUsers.size };
 }
 
 export default {
   async scheduled(event, env, ctx) {
-    // Runs at 04:00 UTC = 11:00 AM Asia/Phnom_Penh every Saturday (cron: "0 4 * * 6")
-    ctx.waitUntil(runMissingSummaryAlerts(env));
+    // Runs at 04:00 UTC (11:00 AM ICT - 1st Alert) AND 04:20 UTC (11:20 AM ICT - 2nd Alert) every Saturday
+    const cron = String(event && event.cron || "");
+    const label = cron.startsWith("20 ") ? "11:20 AM (2nd Alert)" : "11:00 AM (1st Alert)";
+    ctx.waitUntil(runMissingSummaryAlerts(env, null, label));
   },
 
   async fetch(request, env, ctx) {
@@ -445,6 +512,29 @@ export default {
           const isAdmin = ADMIN_TELEGRAM_IDS.has(fromId);
           const txt = String(msg.text || "").trim();
           const cmd = txt.split(/\s+/)[0].toLowerCase().split("@")[0];
+
+          // Auto-discover Dealer -> Topic message_thread_id in Market Improvement Report group (-1002068550887)
+          if (Number(chatId) === REPORT_GROUP_CHAT_ID && msg.message_thread_id) {
+            const topicTitle = msg.forum_topic_created?.name
+              || msg.forum_topic_edited?.name
+              || msg.reply_to_message?.forum_topic_created?.name
+              || msg.reply_to_message?.forum_topic_edited?.name
+              || "";
+            const detectedDlr = extractDealerFromTopicName(topicTitle) || extractDealerFromTopicName(txt);
+            if (detectedDlr) {
+              ctx.waitUntil(saveDealerTopic(env, detectedDlr, msg.message_thread_id, topicTitle || detectedDlr));
+            }
+            if ((cmd === "/bind_topic" || cmd === "/topic") && isAdmin) {
+              const argDlr = String(txt.split(/\s+/)[1] || detectedDlr || "").trim().toUpperCase();
+              if (argDlr && OFFICIAL_DEALER_CODES.has(argDlr)) {
+                ctx.waitUntil((async () => {
+                  await saveDealerTopic(env, argDlr, msg.message_thread_id, topicTitle || argDlr);
+                  await sendTelegramMessage(env.TELEGRAM_BOT_TOKEN, chatId, `✅ Bound dealer <b>${argDlr}</b> → Topic ID <code>${msg.message_thread_id}</code>`, null, msg.message_thread_id);
+                })());
+              }
+              return jsonResponse({ ok: true });
+            }
+          }
 
           const parsedDont = isAdmin ? parseDontUpdate(txt) : null;
           const parsedSched = (!parsedDont && isAdmin) ? parsePresentationSchedule(txt) : null;
@@ -806,6 +896,70 @@ export default {
         return jsonResponse({ ok: true, scanned: allRows.length, updated: updates.length, fakeFixed, outOfDealerFixed, latFilled, geoFilled });
       }
 
+      // 4d. Admin-only (5400514256): Get / Save Telegram Dealer -> Topic ID mappings & Send Generated Report PNG to Group -1002068550887
+      if (path === "/api/admin/telegram-topics" && request.method === "GET") {
+        if (!caller.isAdmin) return jsonResponse({ error: "Admin access required (Telegram ID 5400514256)" }, 403);
+        const topics = await loadDealerTopics(env);
+        return jsonResponse({ ok: true, chatId: REPORT_GROUP_CHAT_ID, topics });
+      }
+
+      if (path === "/api/admin/telegram-topics" && request.method === "PUT") {
+        if (!caller.isAdmin) return jsonResponse({ error: "Admin access required (Telegram ID 5400514256)" }, 403);
+        const body = await request.json();
+        if (body && body.dealer && body.threadId) {
+          const updated = await saveDealerTopic(env, body.dealer, body.threadId, body.topicName || "");
+          return jsonResponse({ ok: true, topics: updated });
+        }
+        return jsonResponse({ ok: false, error: "dealer and threadId are required" }, 400);
+      }
+
+      if (path === "/api/admin/send-report-telegram" && request.method === "POST") {
+        if (!caller.isAdmin) return jsonResponse({ error: "Admin access required (Telegram ID 5400514256)" }, 403);
+        if (!env.TELEGRAM_BOT_TOKEN) return jsonResponse({ ok: false, error: "TELEGRAM_BOT_TOKEN not configured" }, 500);
+        const form = await request.formData();
+        const file = form.get("file");
+        const dealer = String(form.get("dealer") || "").trim().toUpperCase();
+        const regionDealer = String(form.get("regionDealer") || dealer).trim().toUpperCase();
+        const reportDate = String(form.get("reportDate") || "").trim();
+        const overrideTid = Number(form.get("threadId") || 0);
+        if (!file || !dealer) return jsonResponse({ ok: false, error: "file and dealer are required" }, 400);
+
+        const topics = await loadDealerTopics(env);
+        let threadId = overrideTid || Number(topics[dealer]?.threadId || 0);
+        if (overrideTid > 0) {
+          await saveDealerTopic(env, dealer, overrideTid, regionDealer);
+        }
+        if (!threadId) {
+          return jsonResponse({
+            ok: false,
+            needTopicId: true,
+            dealer,
+            regionDealer,
+            chatId: REPORT_GROUP_CHAT_ID,
+            error: `Topic ID for ${dealer} is not mapped yet in Market Improvement Report (-1002068550887).`,
+          }, 400);
+        }
+
+        const caption = String(form.get("caption") || `📊 <b>Market Improvement Report: ${regionDealer}</b>\n📅 Date: <b>${reportDate}</b>`);
+        const tgForm = new FormData();
+        tgForm.append("chat_id", String(REPORT_GROUP_CHAT_ID));
+        tgForm.append("message_thread_id", String(threadId));
+        tgForm.append("caption", caption);
+        tgForm.append("parse_mode", "HTML");
+        const filename = `Market_Improvement_Report_${regionDealer}_${reportDate || "latest"}.png`;
+        tgForm.append("document", file, filename);
+
+        const tgRes = await fetch(`https://api.telegram.org/bot${env.TELEGRAM_BOT_TOKEN}/sendDocument`, {
+          method: "POST",
+          body: tgForm,
+        });
+        const tgJson = await tgRes.json().catch(() => ({ ok: false, description: "Invalid Telegram response" }));
+        if (!tgJson.ok) {
+          return jsonResponse({ ok: false, error: tgJson.description || "Telegram sendDocument failed", dealer, threadId }, 502);
+        }
+        return jsonResponse({ ok: true, dealer, regionDealer, threadId, messageId: tgJson.result?.message_id || null });
+      }
+
       // 5. Submissions CRUD (D1 Database — Replaces KoboToolbox 100%)
       if (path === "/api/submissions" && request.method === "GET") {
         const limit = Math.min(200, Math.max(1, Number(url.searchParams.get("limit") || 100)));
@@ -926,6 +1080,33 @@ export default {
         const outletName = String(body.outlet_name || "").trim();
         if (!outletName) {
           return jsonResponse({ ok: false, error: "outlet_name is required" }, 400);
+        }
+
+        // Enforce ONLY ONE Final Summary (សរុបចុងក្រោយ) per dealer per date!
+        if (isSummaryOutletName(outletName)) {
+          const existingSum = await env.DB.prepare(
+            `SELECT id, outlet_name, telegram_full_name, telegram_username
+             FROM submissions
+             WHERE report_date = ? AND UPPER(dealer) = ? AND id != ?
+               AND (
+                 LOWER(COALESCE(outlet_name,'')) LIKE '%summary%'
+                 OR LOWER(COALESCE(outlet_name,'')) LIKE '%overall%'
+                 OR outlet_name LIKE '%សរុប%'
+                 OR outlet_name LIKE '%សង្ខេប%'
+                 OR outlet_name LIKE '%ចុងក្រោយ%'
+                 OR outlet_name LIKE '%បញ្ហាទីផ្សារ%'
+               )
+             LIMIT 1`
+          ).bind(reportDate, dealer, id).first();
+          if (existingSum) {
+            const byWho = existingSum.telegram_full_name || (existingSum.telegram_username ? `@${existingSum.telegram_username}` : "ក្រុមការងារ");
+            return jsonResponse({
+              ok: false,
+              duplicateSummary: true,
+              existingId: existingSum.id,
+              error: `ដេប៉ូ ${dealer} មាន សរុបចុងក្រោយ (${existingSum.outlet_name}) ដោយ ${byWho} រួចហើយ! ក្នុង ១ ដេប៉ូអាចផ្ញើបានតែ ១ ប៉ុណ្ណោះ — សូមចូល Submission History ដើម្បី Edit ជំនួសវិញ។`,
+            }, 409);
+          }
         }
 
         const outletType = normalizeOutletType(body.outlet_type);

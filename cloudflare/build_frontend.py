@@ -5797,6 +5797,129 @@ def build() -> None:
           payload.phone_number_outlet = state.phone_number;
         }""",
     )
+    # Add 1-Summary-Per-Dealer frontend guard + Send to Telegram Group (-1002068550887) button on Generate Report
+    html = html.replace(
+        "      const summary = isSummaryName(state.outlet_name);",
+        """      const summary = isSummaryName(state.outlet_name);
+      if (summary && !editingId && state.dealer && state.report_date) {
+        const _curD = String(state.dealer || "").trim().toUpperCase();
+        const _curDt = String(state.report_date || "").slice(0, 10);
+        const _dupSum = loadHistory().find(it =>
+          String(it.dealer || "").trim().toUpperCase() === _curD &&
+          String(it.report_date || "").slice(0, 10) === _curDt &&
+          (isSummaryName(it.outlet_name) || it._isTeamSummary)
+        );
+        if (_dupSum) {
+          flag("outlet_name", `ដេប៉ូ ${_curD} មាន សរុបចុងក្រោយ រួចហើយ! ក្នុង ១ ដេប៉ូអាចផ្ញើបានតែ ១ ប៉ុណ្ណោះ — សូមចូល Submission History ដើម្បី Edit ជំនួសវិញ។`);
+        }
+      }""",
+    )
+    html = html.replace(
+        '''            <button type="button" onclick="downloadSelectedDealersPNG()"
+              class="tap-spring px-3.5 py-2 rounded-xl text-xs font-bold border cursor-pointer flex items-center gap-1.5"
+              style="background-color: var(--tma-accent-soft); border-color: var(--tma-accent-border); color: var(--tma-accent);">
+              <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>
+              <span>Download PNG (.png)</span>
+            </button>''',
+        '''            <button type="button" onclick="downloadSelectedDealersPNG()"
+              class="tap-spring px-3.5 py-2 rounded-xl text-xs font-bold border cursor-pointer flex items-center gap-1.5"
+              style="background-color: var(--tma-accent-soft); border-color: var(--tma-accent-border); color: var(--tma-accent);">
+              <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>
+              <span>Download PNG (.png)</span>
+            </button>
+            <button type="button" id="btn-send-tg-report" onclick="sendSelectedDealersToTelegram()"
+              class="tap-spring px-3.5 py-2 rounded-xl text-xs font-bold border cursor-pointer flex items-center gap-1.5 text-white shadow-sm hover:opacity-95"
+              style="background-color: #0088cc; border-color: #0077b5;">
+              <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>
+              <span>Send to Telegram</span>
+            </button>''',
+    )
+    html = html.replace(
+        "    async function downloadReportPNG() {",
+        "    async function downloadReportPNG(returnBlobOnly = false) {",
+    )
+    html = html.replace(
+        '''      canvas.toBlob(blob => {
+        if (!blob) { showToast("PNG export failed"); return; }
+        const fname = `Market_Improvement_Report_${data.regionDealer}_${data.reportDate}.png`;
+        triggerBlobDownload(blob, fname);
+        showToast("🖼️ Downloaded " + fname);
+      }, "image/png");
+    }''',
+        '''      return new Promise(resolve => {
+        canvas.toBlob(blob => {
+          if (!blob) { showToast("PNG export failed"); resolve(null); return; }
+          if (returnBlobOnly) { resolve({ blob, data }); return; }
+          const fname = `Market_Improvement_Report_${data.regionDealer}_${data.reportDate}.png`;
+          triggerBlobDownload(blob, fname);
+          showToast("🖼️ Downloaded " + fname);
+          resolve({ blob, data });
+        }, "image/png");
+      });
+    }
+
+    async function sendSelectedDealersToTelegram() {
+      const btn = document.getElementById("btn-send-tg-report");
+      const list = (typeof reportSelectedDealers !== "undefined" && reportSelectedDealers.size > 0)
+        ? [...reportSelectedDealers]
+        : (reportDealerFilter && reportDealerFilter !== "ALL" ? [reportDealerFilter] : []);
+      if (!list.length) {
+        showToast("⚠️ Please select at least 1 Dealer in Dealer Filter before sending to Telegram!", "error");
+        return;
+      }
+      const prevKey = typeof _multiDealerPreviewKey !== "undefined" ? _multiDealerPreviewKey : "ALL";
+      const prevFilter = reportDealerFilter;
+      if (btn) { btn.disabled = true; btn.style.opacity = "0.65"; }
+      let sentOk = 0, failed = 0;
+      try {
+        for (const rd of list) {
+          if (typeof _multiDealerPreviewKey !== "undefined") _multiDealerPreviewKey = rd;
+          reportDealerFilter = rd;
+          showToast(`⏳ Generating & sending ${rd} to Telegram...`, "info");
+          const rendered = await downloadReportPNG(true);
+          if (!rendered || !rendered.blob) { failed++; continue; }
+          const dlrCode = rd.includes("-") ? rd.split("-")[1].trim().toUpperCase() : rd.trim().toUpperCase();
+          const postOnce = async (overrideTid = 0) => {
+            const fd = new FormData();
+            fd.append("file", rendered.blob, `Market_Improvement_Report_${rd}_${rendered.data.reportDate}.png`);
+            fd.append("dealer", dlrCode);
+            fd.append("regionDealer", rd);
+            fd.append("reportDate", rendered.data.reportDate || todayISO());
+            if (overrideTid > 0) fd.append("threadId", String(overrideTid));
+            const r = await fetch("/api/admin/send-report-telegram", {
+              method: "POST",
+              headers: (typeof cfAuthHeaders === "function") ? cfAuthHeaders() : { "X-Telegram-User-Id": "5400514256" },
+              body: fd
+            });
+            return r.json().catch(() => ({ ok: false, error: "Invalid server response" }));
+          };
+          let res = await postOnce(0);
+          if (!res.ok && res.needTopicId) {
+            const entered = window.prompt(
+              `Topic ID for ${rd} is not linked yet in "Market Improvement Report" (-1002068550887).\n\nPaste the Topic ID number (or topic link like https://t.me/c/2068550887/4567):`,
+              ""
+            );
+            if (!entered) { failed++; continue; }
+            const mTid = String(entered).trim().match(/(\d+)\s*$/);
+            const tidNum = mTid ? Number(mTid[1]) : 0;
+            if (tidNum > 0) res = await postOnce(tidNum);
+          }
+          if (res && res.ok) {
+            sentOk++;
+            showToast(`✅ Sent ${rd} to Market Improvement Report (Topic #${res.threadId})!`, "success");
+          } else {
+            failed++;
+            showToast(`❌ Failed ${rd}: ${(res && res.error) || "Unknown error"}`, "error");
+          }
+        }
+      } finally {
+        if (typeof _multiDealerPreviewKey !== "undefined") _multiDealerPreviewKey = prevKey;
+        reportDealerFilter = prevFilter;
+        if (btn) { btn.disabled = false; btn.style.opacity = "1"; }
+        if (list.length > 1) showToast(`📨 Telegram batch complete: ${sentOk} sent, ${failed} failed`, sentOk ? "success" : "error");
+      }
+    }''',
+    )
     # Track exact losing outlet count per product per commune in computeCommuneChoroplethStats + show in Map Callout Cards
     html = html.replace(
         '''        activeProds.slice(0, 6).forEach(p => {
