@@ -483,7 +483,7 @@ export default {
             ctx.waitUntil(sendTelegramMessage(env.TELEGRAM_BOT_TOKEN, chatId, confirmMsg));
           } else if (cmd === "/pin" || cmd === "/share") {
             const threadId = msg.message_thread_id || null;
-            const cardText = `📋 <b>CMFB Market Survey</b>\nTap the button below to open the survey form.`;
+            const cardText = `📋 <b>CMFB Market Survey</b>\nសូមចុចប៊ូតុងខាងក្រោមដើម្បីបើកទម្រង់ស្ទង់មតិ។`;
             const kb = { inline_keyboard: [[{ text: "📋 Open Market Survey", url: DIRECT_MINI_APP_LINK }]] };
             ctx.waitUntil((async () => {
               const sent = await sendTelegramMessage(env.TELEGRAM_BOT_TOKEN, chatId, cardText, kb, threadId);
