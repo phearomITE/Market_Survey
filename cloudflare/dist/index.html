@@ -2445,7 +2445,7 @@
       return wasEdit;
     }
 
-    const CMFB_BUILD_VER = "20261205051214";
+    const CMFB_BUILD_VER = "20261205052916";
     async function _checkAppVersionAndReload() {
       try {
         let serverVer = null;
@@ -3947,6 +3947,7 @@
                 <button type="button" data-rmap-filter="EMERGENCY" onclick="setReportMapRiskFilter('EMERGENCY')" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold cursor-pointer transition-colors text-white/90 hover:bg-white/15"><span class="w-2 h-2 rounded-xs bg-[#dc2626] inline-block"></span>Emergency</button>
                 <button type="button" data-rmap-filter="CRITICAL" onclick="setReportMapRiskFilter('CRITICAL')" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold cursor-pointer transition-colors text-white/90 hover:bg-white/15"><span class="w-2 h-2 rounded-xs bg-[#f59e0b] inline-block"></span>Critical</button>
                 <button type="button" data-rmap-filter="NORMAL" onclick="setReportMapRiskFilter('NORMAL')" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold cursor-pointer transition-colors text-white/90 hover:bg-white/15"><span class="w-2 h-2 rounded-xs bg-[#22c55e] inline-block"></span>Normal</button>
+                <button type="button" data-rmap-filter="NONE" onclick="setReportMapRiskFilter('NONE')" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold cursor-pointer transition-colors text-white/90 hover:bg-white/15">Hide Products</button>
               </div>
               <div class="relative" id="rmap-prod-root">
                 <button type="button" id="rmap-prod-btn" onclick="toggleRmapProdDropdown(event)"
@@ -3957,7 +3958,10 @@
                 <div id="rmap-prod-pop" class="hidden absolute right-0 top-full mt-1.5 w-64 rounded-xl border border-slate-200 bg-white text-slate-800 shadow-2xl p-2 z-50">
                   <div class="flex items-center justify-between gap-1.5 pb-1.5 mb-1.5 border-b border-slate-100">
                     <span class="text-[10px] font-extrabold text-slate-600">Products in Map Notes</span>
-                    <button type="button" onclick="clearReportProdFilter()" class="text-[10px] font-bold text-red-600 hover:underline cursor-pointer">Reset</button>
+                    <div class="flex items-center gap-2">
+                      <button type="button" onclick="setReportMapRiskFilter('NONE')" class="text-[10px] font-bold text-slate-500 hover:text-rose-600 hover:underline cursor-pointer">None</button>
+                      <button type="button" onclick="window._reportMapHideProducts=false;clearReportProdFilter();" class="text-[10px] font-bold text-red-600 hover:underline cursor-pointer">Reset</button>
+                    </div>
                   </div>
                   <div id="rmap-prod-list" class="max-h-56 overflow-y-auto space-y-0.5"></div>
                 </div>
@@ -9068,10 +9072,11 @@
           lbl.textContent = [...set].map(k => names[k] || k).join(" + ");
         }
       }
-      const isRiskOnly = set.size === 2 && set.has("EMERGENCY") && set.has("CRITICAL");
+      const isHide = Boolean(window._reportMapHideProducts);
+      const isRiskOnly = !isHide && set.size === 2 && set.has("EMERGENCY") && set.has("CRITICAL");
       document.querySelectorAll("[data-rmap-filter]").forEach(btn => {
         const code = btn.getAttribute("data-rmap-filter");
-        const active = code === "RISK" ? isRiskOnly : (set.size === 1 && set.has(code));
+        const active = code === "NONE" ? isHide : (!isHide && (code === "RISK" ? isRiskOnly : (set.size === 1 && set.has(code))));
         btn.className = active
           ? "inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold cursor-pointer transition-colors bg-white text-[#006837] shadow-2xs"
           : "inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold cursor-pointer transition-colors text-white/90 hover:bg-white/15";
@@ -9096,6 +9101,12 @@
       _afterSeverityFilterChanged();
     }
     function setReportMapRiskFilter(mode) {
+      if (mode === "NONE") {
+        window._reportMapHideProducts = true;
+        _afterSeverityFilterChanged();
+        return;
+      }
+      window._reportMapHideProducts = false;
       const set = _getActiveSevSet();
       set.clear();
       if (mode === "ALL") { set.add("EMERGENCY"); set.add("CRITICAL"); set.add("NORMAL"); }
@@ -9109,6 +9120,7 @@
       return data;
     }
     function _matchesReportRiskFilter(st) {
+      if (window._reportMapHideProducts) return false;
       if (!st) return false;
       const set = _getActiveSevSet();
       if (!set.size || set.size >= 3) return true;
