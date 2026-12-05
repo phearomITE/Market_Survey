@@ -5518,6 +5518,29 @@ def build() -> None:
           payload.phone_number_outlet = state.phone_number;
         }""",
     )
+    # Align New Survey form DEALERS_BY_REGION to the exact official 65 Region-Dealer mapping
+    html = html.replace(
+        '''    const DEALERS_BY_REGION = {
+      r1: ["CA1", "CA2", "CA3", "CA4", "CA5", "CA6", "CA7", "CA8", "CA9", "PTM6"],
+      r2: ["BTI6", "CPH2", "KDL1", "KHT3", "KRV5", "KSV5", "KTB1", "PKB4", "PMR5", "SVA7", "SVR4", "TAK2"],
+      r3: ["CUK7", "KCG4", "KKG3", "TPG2", "KPS7", "KPT2", "KSM1", "KSP3", "KTL6", "KTR4", "PNP6", "SRA5"],
+      r4: ["BTB1", "BVL6", "KRG7", "MRS5", "PLN4", "PPT3", "PUS5", "VVG1"],
+      r5: ["BMC2", "CHK6", "KTH2", "KTM8", "PPR8", "PUK7", "SRP1"],
+      r6: ["BTY8", "KCM1", "MMT3", "STT4", "TKM2"],
+      r7: ["BKE7", "KRT1", "KSA5", "MDK2", "RTK4", "SNL6", "STR3"],
+      r8: ["AVG4", "CKS1", "PVH3", "SMR5"]
+    };''',
+        '''    const DEALERS_BY_REGION = {
+      r1: ["CA1", "CA2", "CA3", "CA4", "CA5", "CA6", "CA7", "CA8", "CA9", "PTM6"],
+      r2: ["BTI6", "CPH2", "KDL1", "KHT3", "KRV5", "KSV5", "KTB1", "PKB4", "PMR5", "SVA7", "SVR4", "TAK2"],
+      r3: ["CUK7", "KKG3", "KPS7", "KPT2", "KSM1", "KSP3", "KTR4", "PNP6", "SRA5", "TPG2"],
+      r4: ["BTB1", "BVL6", "KCG4", "KTL6", "MRS5", "PLN4", "PUS5", "VVG1"],
+      r5: ["BMC2", "CHK6", "KRG7", "KTH2", "KTM8", "PPR8", "PPT3", "PUK7", "SRP1"],
+      r6: ["BTY8", "KCM1", "MMT3", "STT4", "TKM2"],
+      r7: ["BKE7", "KRT1", "KSA5", "MDK2", "RTK4", "SNL6", "STR3"],
+      r8: ["AVG4", "CKS1", "PVH3", "SMR5"]
+    };''',
+    )
     # Make GPS Pin Location required (*) on outlet submissions, readonly (must tap Pin Location), & rename Get GPS button -> Pin Location
     html = html.replace(
         '<label for="gps_location" class="text-xs font-semibold">GPS Location = Location of Visit</label>',
