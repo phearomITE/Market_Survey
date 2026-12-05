@@ -5774,6 +5774,39 @@ def build() -> None:
           payload.phone_number_outlet = state.phone_number;
         }""",
     )
+    # Remove fake 11.556374, 104.92821 Phnom Penh GPS fallback & increase GPS timeout so provincial phones get real GPS!
+    html = html.replace(
+        '''      if ("geolocation" in navigator) {
+        input.placeholder = "Acquiring GPS...";
+        navigator.geolocation.getCurrentPosition(
+          pos => applyCoords(pos.coords.latitude, pos.coords.longitude, pos.coords.accuracy),
+          () => applyCoords(11.556374, 104.92821, 12),
+          { timeout: 3000 }
+        );
+      } else {
+        applyCoords(11.556374, 104.92821, 12);
+      }''',
+        '''      if ("geolocation" in navigator) {
+        input.placeholder = "Acquiring GPS...";
+        const onFail = () => {
+          input.placeholder = "សូមបើក GPS រួចចុច Pin Location ម្តងទៀត";
+          showToast("⚠️ មិនអាចចាប់ GPS បានទេ! សូមបើក Location លើទូរស័ព្ទ រួចចុច Pin Location ម្តងទៀត", "error");
+        };
+        navigator.geolocation.getCurrentPosition(
+          pos => applyCoords(pos.coords.latitude, pos.coords.longitude, pos.coords.accuracy),
+          () => {
+            navigator.geolocation.getCurrentPosition(
+              pos => applyCoords(pos.coords.latitude, pos.coords.longitude, pos.coords.accuracy),
+              onFail,
+              { enableHighAccuracy: false, timeout: 10000, maximumAge: 120000 }
+            );
+          },
+          { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 }
+        );
+      } else {
+        showToast("⚠️ ទូរស័ព្ទមិនគាំទ្រ GPS (Location not supported)", "error");
+      }''',
+    )
     # Align New Survey form DEALERS_BY_REGION to the exact official 65 Region-Dealer mapping
     html = html.replace(
         '''    const DEALERS_BY_REGION = {

@@ -190,10 +190,14 @@ function pointInFlatRing(px, py, ring) {
   return inside;
 }
 
+function isFakePhnomPenhFallback(lat, lon) {
+  return Number.isFinite(lat) && Number.isFinite(lon) && Math.abs(lat - 11.556374) < 0.0005 && Math.abs(lon - 104.92821) < 0.0005;
+}
+
 async function resolveGeoFromLatLon(env, lat, lon, dealer, locationHint = "") {
   const dCode = String(dealer || "").trim().toUpperCase();
   const geo = await loadGeoCache(env);
-  if (!geo) return { province: "", district: "", commune: "", commune_key: "" };
+  if (!geo) return { province: "", district: "", commune: "", commune_key: "", centroidLat: null, centroidLon: null };
   const fallbackProv = geo.dealerProv[dCode] || "";
   const dComms = Array.isArray(geo.comms[dCode]) ? geo.comms[dCode] : [];
   const makeRes = (c, k) => {
@@ -215,7 +219,9 @@ async function resolveGeoFromLatLon(env, lat, lon, dealer, locationHint = "") {
     };
   };
 
-  if (Number.isFinite(lat) && Number.isFinite(lon)) {
+  // Reject hardcoded Phnom Penh fallback (11.556374, 104.92821) so non-Phnom-Penh dealers NEVER land in Boeng Keng Kang 1!
+  const validGps = Number.isFinite(lat) && Number.isFinite(lon) && !isFakePhnomPenhFallback(lat, lon);
+  if (validGps) {
     const px = lon * geo.scale, py = lat * geo.scale;
     // 1. Exact point-in-polygon inside the submitted dealer's communes
     for (const c of dComms) {
@@ -223,7 +229,7 @@ async function resolveGeoFromLatLon(env, lat, lon, dealer, locationHint = "") {
         return makeRes(c, dCode);
       }
     }
-    // 2. Exact point-in-polygon across all Cambodia communes
+    // 2. Exact point-in-polygon across all Cambodia communes (only if close to dealer's province or no dealer communes)
     for (const [k, list] of Object.entries(geo.comms)) {
       if (k === "_scale" || k === dCode || !Array.isArray(list)) continue;
       for (const c of list) {
@@ -246,7 +252,7 @@ async function resolveGeoFromLatLon(env, lat, lon, dealer, locationHint = "") {
     if (best) return makeRes(best, dCode);
   }
 
-  // 4. Text fallback when GPS is missing: match Khmer/English commune name in locationHint
+  // 4. Text fallback when GPS is missing or fake Phnom Penh fallback: match Khmer/English commune name in locationHint inside dealer's communes
   const hint = String(locationHint || "").trim();
   if (hint && dComms.length) {
     const hintLow = hint.toLowerCase();
@@ -674,52 +680,109 @@ export default {
         return jsonResponse({ ok: true, inserted: rows.length });
       }
 
-      // 4c. Admin-only (5400514256): Backfill lat, lon, province, district, commune, commune_key on all live rows
+      // 4c. Admin-only (5400514256): Backfill lat, lon, province, district, commune, commune_key & fix fake Phnom Penh fallback rows
       if (path === "/api/admin/backfill-geo" && request.method === "POST") {
         if (!caller.isAdmin) return jsonResponse({ error: "Admin access required (Telegram ID 5400514256)" }, 403);
-        const rowsRes = await env.DB.prepare(
-          `SELECT id, dealer, location_text, lat, lon, province, district, commune, commune_key, payload_json
+        const allRes = await env.DB.prepare(
+          `SELECT id, report_date, dealer, location_text, lat, lon, province, district, commune, commune_key, payload_json
            FROM submissions
            WHERE id NOT LIKE 'S28-%'
-             AND (lat IS NULL OR lon IS NULL OR province = '' OR district = '' OR commune = '' OR commune_key = '')
-           LIMIT 1000`
+           LIMIT 2000`
         ).all();
-        const rows = rowsRes.results || [];
+        const allRows = allRes.results || [];
+        // Build per-dealer mode of REAL visited communes (excluding fake 11.556374, 104.92821 fallback)
+        const dealerCommCounts = {};
+        const dealerModeGeo = {};
+        for (const r of allRows) {
+          const d = String(r.dealer || "").trim().toUpperCase();
+          const la = Number(r.lat), lo = Number(r.lon);
+          if (!d || !Number.isFinite(la) || !Number.isFinite(lo) || isFakePhnomPenhFallback(la, lo)) continue;
+          if (!r.commune || r.commune === "សង្កាត់បឹងកេងកងទី ១") continue;
+          const ck = String(r.commune_key || `${d}|${r.commune}`);
+          if (!dealerCommCounts[d]) dealerCommCounts[d] = {};
+          if (!dealerCommCounts[d][ck]) {
+            dealerCommCounts[d][ck] = { cnt: 0, lat: la, lon: lo, province: r.province, district: r.district, commune: r.commune, commune_key: r.commune_key };
+          }
+          dealerCommCounts[d][ck].cnt++;
+        }
+        for (const [d, map] of Object.entries(dealerCommCounts)) {
+          let best = null;
+          for (const v of Object.values(map)) {
+            if (!best || v.cnt > best.cnt) best = v;
+          }
+          if (best) dealerModeGeo[d] = best;
+        }
+
         const stmt = env.DB.prepare(
           `UPDATE submissions
            SET lat = ?, lon = ?, province = ?, district = ?, commune = ?, commune_key = ?
            WHERE id = ?`
         );
         const updates = [];
-        let latFilled = 0, geoFilled = 0, stillNoGps = 0;
-        for (const r of rows) {
+        let latFilled = 0, fakeFixed = 0, geoFilled = 0;
+        for (const r of allRows) {
+          const d = String(r.dealer || "").trim().toUpperCase();
           let lat = r.lat !== null && r.lat !== undefined && r.lat !== "" ? Number(r.lat) : NaN;
           let lon = r.lon !== null && r.lon !== undefined && r.lon !== "" ? Number(r.lon) : NaN;
+          const isFake = isFakePhnomPenhFallback(lat, lon) || (r.commune === "សង្កាត់បឹងកេងកងទី ១" && !["CA1","CA2","CA3","CA4","CA5","CA6","CA7","CA8","CA9"].includes(d));
+          const needsFix = isFake || !Number.isFinite(lat) || !Number.isFinite(lon) || !r.province || !r.district || !r.commune || !r.commune_key;
+          if (!needsFix) continue;
+
           let payload = {};
           try { payload = JSON.parse(r.payload_json || "{}"); } catch (_) {}
           const gpsStr = String(payload.gps_location || "").trim();
-          if ((!Number.isFinite(lat) || !Number.isFinite(lon)) && gpsStr) {
+          if (isFake) {
+            lat = NaN; lon = NaN;
+            fakeFixed++;
+          } else if ((!Number.isFinite(lat) || !Number.isFinite(lon)) && gpsStr) {
             const mg = gpsStr.match(/(-?\d+(?:\.\d+)?)[\s,]+(-?\d+(?:\.\d+)?)/);
             if (mg) {
               const a = Number(mg[1]), b = Number(mg[2]);
-              if (Number.isFinite(a) && Number.isFinite(b) && a >= 9 && a <= 16 && b >= 101 && b <= 109) {
+              if (Number.isFinite(a) && Number.isFinite(b) && a >= 9 && a <= 16 && b >= 101 && b <= 109 && !isFakePhnomPenhFallback(a, b)) {
                 lat = a; lon = b;
                 latFilled++;
               }
             }
           }
-          const locHint = `${r.location_text || ""} ${payload.location_of_visit_text || ""} ${gpsStr} ${r.commune || ""}`.trim();
-          const res = await resolveGeoFromLatLon(env, lat, lon, r.dealer, locHint);
-          if ((!Number.isFinite(lat) || !Number.isFinite(lon)) && Number.isFinite(res.centroidLat) && Number.isFinite(res.centroidLon)) {
-            lat = res.centroidLat;
-            lon = res.centroidLon;
-            latFilled++;
+
+          const locHint = `${r.location_text || ""} ${payload.location_of_visit_text || ""}`.trim();
+          let prov = "", dist = "", comm = "", commKey = "";
+          if (Number.isFinite(lat) && Number.isFinite(lon)) {
+            const res = await resolveGeoFromLatLon(env, lat, lon, d, locHint);
+            prov = res.province; dist = res.district; comm = res.commune; commKey = res.commune_key;
+          } else {
+            // Try text match inside dealer's communes first; if no text match, use dealer's mode visited commune on this date; else dealer centroid
+            const geo = await loadGeoCache(env);
+            const dComms = (geo && Array.isArray(geo.comms[d])) ? geo.comms[d] : [];
+            let textMatched = null;
+            if (locHint && dComms.length) {
+              const hintLow = locHint.toLowerCase();
+              for (const c of dComms) {
+                const en = String(c[0] || "").trim().toLowerCase();
+                const kh = String(c[4] || "").trim();
+                const khShort = kh.replace(/^(ឃុំ|សង្កាត់)/, "").trim();
+                if ((kh && locHint.includes(kh)) || (khShort.length >= 3 && locHint.includes(khShort)) || (en.length >= 4 && hintLow.includes(en))) {
+                  textMatched = c; break;
+                }
+              }
+            }
+            if (textMatched) {
+              const res = await resolveGeoFromLatLon(env, NaN, NaN, d, locHint);
+              lat = res.centroidLat; lon = res.centroidLon;
+              prov = res.province; dist = res.district; comm = res.commune; commKey = res.commune_key;
+              latFilled++;
+            } else if (dealerModeGeo[d]) {
+              const m = dealerModeGeo[d];
+              lat = m.lat; lon = m.lon;
+              prov = m.province; dist = m.district; comm = m.commune; commKey = m.commune_key;
+              latFilled++;
+            } else {
+              const res = await resolveGeoFromLatLon(env, NaN, NaN, d, locHint);
+              lat = res.centroidLat; lon = res.centroidLon;
+              prov = res.province; dist = res.district; comm = res.commune; commKey = res.commune_key;
+              latFilled++;
+            }
           }
-          if (!Number.isFinite(lat) || !Number.isFinite(lon)) stillNoGps++;
-          const prov = String(r.province || "").trim() || res.province;
-          const dist = String(r.district || "").trim() || res.district;
-          const comm = String(r.commune || "").trim() || res.commune;
-          const commKey = String(r.commune_key || "").trim() || res.commune_key;
           if (prov || dist || comm || commKey) geoFilled++;
           updates.push(stmt.bind(
             Number.isFinite(lat) ? lat : null,
@@ -727,11 +790,10 @@ export default {
             prov, dist, comm, commKey, r.id
           ));
         }
-        // D1 batch in chunks of 100
         for (let i = 0; i < updates.length; i += 100) {
           await env.DB.batch(updates.slice(i, i + 100));
         }
-        return jsonResponse({ ok: true, scanned: rows.length, updated: updates.length, latFilled, geoFilled, stillNoGps });
+        return jsonResponse({ ok: true, scanned: allRows.length, updated: updates.length, fakeFixed, latFilled, geoFilled });
       }
 
       // 5. Submissions CRUD (D1 Database — Replaces KoboToolbox 100%)
@@ -826,6 +888,9 @@ export default {
               lat = a; lon = b;
             }
           }
+        }
+        if (isFakePhnomPenhFallback(lat, lon)) {
+          lat = NaN; lon = NaN;
         }
         let prov = String(body.province || "").trim();
         let dist = String(body.district || "").trim();

@@ -1949,13 +1949,23 @@
 
       if ("geolocation" in navigator) {
         input.placeholder = "Acquiring GPS...";
+        const onFail = () => {
+          input.placeholder = "សូមបើក GPS រួចចុច Pin Location ម្តងទៀត";
+          showToast("⚠️ មិនអាចចាប់ GPS បានទេ! សូមបើក Location លើទូរស័ព្ទ រួចចុច Pin Location ម្តងទៀត", "error");
+        };
         navigator.geolocation.getCurrentPosition(
           pos => applyCoords(pos.coords.latitude, pos.coords.longitude, pos.coords.accuracy),
-          () => applyCoords(11.556374, 104.92821, 12),
-          { timeout: 3000 }
+          () => {
+            navigator.geolocation.getCurrentPosition(
+              pos => applyCoords(pos.coords.latitude, pos.coords.longitude, pos.coords.accuracy),
+              onFail,
+              { enableHighAccuracy: false, timeout: 10000, maximumAge: 120000 }
+            );
+          },
+          { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 }
         );
       } else {
-        applyCoords(11.556374, 104.92821, 12);
+        showToast("⚠️ ទូរស័ព្ទមិនគាំទ្រ GPS (Location not supported)", "error");
       }
     }
 
@@ -2435,7 +2445,7 @@
       return wasEdit;
     }
 
-    const CMFB_BUILD_VER = "20261205043954";
+    const CMFB_BUILD_VER = "20261205044821";
     async function _checkAppVersionAndReload() {
       try {
         let serverVer = null;
