@@ -828,10 +828,10 @@ def build() -> None:
             ctx.fillStyle = "#f1f5f9";
             ctx.fillRect(avBarX, curY + 6, avBarW, 28);
             if (pctInt > 0) {
-              ctx.fillStyle = pctInt < 40 ? "#D62828" : "#0A7D3E";
+              ctx.fillStyle = pctInt < 40 ? "#D62828" : (pctInt <= 60 ? "#F29900" : "#0A7D3E");
               ctx.fillRect(avBarX, curY + 6, (pctInt / 100) * avBarW, 28);
             }
-            ctx.fillStyle = pctInt >= 55 ? "#ffffff" : "#0f172a";
+            ctx.fillStyle = pctInt > 60 ? "#ffffff" : "#0f172a";
             ctx.font = `bold 24px ${fontFamily}`;
             ctx.fillText(`${pctInt}%`, avBarX + avBarW / 2, curY + 28);
 
@@ -841,9 +841,9 @@ def build() -> None:
               const mvVal = Number(row.move);
               ctx.fillStyle = "#f1f5f9";
               ctx.fillRect(mvBarX, curY + 6, mvBarW, 28);
-              ctx.fillStyle = mvVal < 5 ? "#D62828" : "#0A7D3E";
+              ctx.fillStyle = mvVal < 5 ? "#D62828" : (mvVal <= 7 ? "#F29900" : "#0A7D3E");
               ctx.fillRect(mvBarX, curY + 6, (mvVal / 10) * mvBarW, 28);
-              ctx.fillStyle = mvVal >= 5 ? "#ffffff" : "#0f172a";
+              ctx.fillStyle = mvVal > 7 ? "#ffffff" : "#0f172a";
               ctx.fillText(String(row.move), mvBarX + mvBarW / 2, curY + 28);
             } else {
               ctx.fillStyle = "#94a3b8";
@@ -5796,11 +5796,11 @@ def build() -> None:
         '''          const moveHtml = (row.move !== null && row.move !== undefined)
             ? `<div class="w-10 mx-auto h-4 bg-slate-100 rounded relative overflow-hidden flex items-center justify-center"><div class="absolute inset-y-0 left-0 bg-[#F2B735]" style="width:${(row.move / 10) * 100}%;"></div><span class="relative z-10 text-[10px] font-bold text-slate-900">${row.move}</span></div>`
             : `<span class="text-slate-400">—</span>`;''',
-        '''          const avColor = pctInt < 40 ? "#D62828" : "#0A7D3E";
-          const avTxtCol = pctInt >= 55 ? "#ffffff" : "#0f172a";
+        '''          const avColor = pctInt < 40 ? "#D62828" : (pctInt <= 60 ? "#F29900" : "#0A7D3E");
+          const avTxtCol = pctInt > 60 ? "#ffffff" : "#0f172a";
           const mvNum = (row.move !== null && row.move !== undefined) ? Number(row.move) : null;
-          const mvColor = (mvNum !== null && mvNum < 5) ? "#D62828" : "#0A7D3E";
-          const mvTxtCol = (mvNum !== null && mvNum >= 5) ? "#ffffff" : "#0f172a";
+          const mvColor = (mvNum !== null && mvNum < 5) ? "#D62828" : ((mvNum !== null && mvNum <= 7) ? "#F29900" : "#0A7D3E");
+          const mvTxtCol = (mvNum !== null && mvNum > 7) ? "#ffffff" : "#0f172a";
           const moveHtml = (mvNum !== null)
             ? `<div class="w-10 mx-auto h-4 bg-slate-100 rounded relative overflow-hidden flex items-center justify-center"><div class="absolute inset-y-0 left-0" style="width:${(mvNum / 10) * 100}%;background-color:${mvColor};"></div><span class="relative z-10 text-[10px] font-bold" style="color:${mvTxtCol};">${row.move}</span></div>`
             : `<span class="text-slate-400">—</span>`;''',
