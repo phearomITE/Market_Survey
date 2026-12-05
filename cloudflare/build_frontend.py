@@ -4979,7 +4979,7 @@ def build() -> None:
         el.style.setProperty("display", show ? disp : "none", "important");
       };
       setVis(document.getElementById("tab-new"), !isAdmin);
-      setVis(document.getElementById("tab-history"), false);
+      setVis(document.getElementById("tab-history"), !isAdmin);
       setVis(document.getElementById("tab-report"), isAdmin);
       setVis(document.getElementById("tab-map"), isAdmin);
       setVis(document.getElementById("tab-summary"), isAdmin);

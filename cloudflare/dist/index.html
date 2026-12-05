@@ -2347,7 +2347,7 @@
       return wasEdit;
     }
 
-    const CMFB_BUILD_VER = "20261205021543";
+    const CMFB_BUILD_VER = "20261205022741";
     async function _checkAppVersionAndReload() {
       try {
         let serverVer = null;
@@ -10330,7 +10330,7 @@
         el.style.setProperty("display", show ? disp : "none", "important");
       };
       setVis(document.getElementById("tab-new"), !isAdmin);
-      setVis(document.getElementById("tab-history"), false);
+      setVis(document.getElementById("tab-history"), !isAdmin);
       setVis(document.getElementById("tab-report"), isAdmin);
       setVis(document.getElementById("tab-map"), isAdmin);
       setVis(document.getElementById("tab-summary"), isAdmin);
