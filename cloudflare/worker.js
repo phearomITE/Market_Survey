@@ -400,6 +400,13 @@ export default {
         });
       }
 
+      // 1c. Lightweight App Version Check for Auto-Reload on Telegram Mini App WebViews
+      if (path === "/api/app-version" && request.method === "GET") {
+        const html = await env.ASSETS_KV.get("index.html");
+        const verMatch = html ? html.match(/CMFB_BUILD_VER\s*=\s*"([^"]+)"/) : null;
+        return jsonResponse({ version: verMatch ? verMatch[1] : String(html ? html.length : 0) }, 200, { "Cache-Control": "no-store" });
+      }
+
       // 1b. Public/Admin GET Weekly Don't / No Compromise Rules (updated via Telegram /update)
       if (path === "/api/weekly-rules" && request.method === "GET") {
         const raw = await env.ASSETS_KV.get("weekly_dont_rules.json");
@@ -698,7 +705,9 @@ export default {
         return new Response(html, {
           headers: {
             "Content-Type": "text/html; charset=utf-8",
-            "Cache-Control": "public, max-age=0, must-revalidate",
+            "Cache-Control": "no-store, no-cache, must-revalidate, max-age=0",
+            "Pragma": "no-cache",
+            "Expires": "0",
           },
         });
       }

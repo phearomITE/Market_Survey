@@ -5118,6 +5118,14 @@ def build() -> None:
     document.addEventListener("DOMContentLoaded", () => setTimeout(syncReportDateDMY, 60));
     function todayISO() {""",
     )
+    # Auto-reload Telegram Mini App seamlessly whenever a newer build is deployed (saves WIP first so zero data is lost!)
+    import datetime as _dt
+    _build_ver = _dt.datetime.now(_dt.timezone.utc).strftime("%Y%m%d%H%M%S")
+    html = html.replace(
+        "<head>",
+        '<head>\n  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />\n  <meta http-equiv="Pragma" content="no-cache" />\n  <meta http-equiv="Expires" content="0" />',
+        1,
+    )
     # Make GPS Pin Location required (*) on outlet submissions & rename Get GPS button -> Pin Location
     html = html.replace(
         '<label for="gps_location" class="text-xs font-semibold">GPS Location = Location of Visit</label>',
@@ -5149,7 +5157,35 @@ def build() -> None:
     # Auto-save New Survey work-in-progress to localStorage on every change / app close, and auto-restore on reopen!
     html = html.replace(
         "function saveDraft() {",
-        """const CMFB_WIP_KEY = "cmfb_form_wip_v1";
+        """const CMFB_BUILD_VER = "__CMFB_BUILD_VER__";
+    async function _checkAppVersionAndReload() {
+      try {
+        let serverVer = null;
+        const rApi = await fetch("/api/app-version?t=" + Date.now(), { cache: "no-store" }).catch(() => null);
+        if (rApi && rApi.ok) {
+          const j = await rApi.json().catch(() => null);
+          if (j && j.version) serverVer = String(j.version);
+        }
+        if (!serverVer) {
+          const rHtml = await fetch("/?t=" + Date.now(), { cache: "no-store" }).catch(() => null);
+          if (rHtml && rHtml.ok) {
+            const txt = await rHtml.text();
+            const m = txt.match(/CMFB_BUILD_VER\s*=\s*"([^"]+)"/);
+            if (m) serverVer = m[1];
+          }
+        }
+        if (serverVer && serverVer !== CMFB_BUILD_VER && sessionStorage.getItem("cmfb_reloaded_ver") !== serverVer) {
+          sessionStorage.setItem("cmfb_reloaded_ver", serverVer);
+          if (typeof saveFormWip === "function") saveFormWip();
+          const u = new URL(window.location.href);
+          u.searchParams.set("_v", serverVer);
+          window.location.replace(u.toString());
+        }
+      } catch (_) {}
+    }
+    setTimeout(_checkAppVersionAndReload, 1200);
+    document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") _checkAppVersionAndReload(); });
+    const CMFB_WIP_KEY = "cmfb_form_wip_v1";
     let _wipSaveTimer = null;
     function clearFormWip() {
       try { localStorage.removeItem(CMFB_WIP_KEY); } catch (_) {}
@@ -5244,6 +5280,7 @@ def build() -> None:
         "    function resetForm(notify) {\n      if (notify) clearFormWip();",
         1,
     )
+    html = html.replace("__CMFB_BUILD_VER__", _build_ver, 1)
     # Remove Autofill & Reset buttons from survey form header cleanly
     html = re.sub(
         r'<div id="utility-actions"[\s\S]*?</div>\s*(?=</div>\s*</header>)',
