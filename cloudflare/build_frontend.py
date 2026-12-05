@@ -2371,7 +2371,7 @@ def build() -> None:
               if (cScores[ci] > bestComp) { bestComp = cScores[ci]; bestCi = ci; }
             }
             const cName = prod.comps[bestCi] || prod.comps[0];
-            if (rawOwn < 0 && bestComp < 0) {
+            if (rawOwn <= 0 && bestComp <= 0) {
               hasData.push(false);
               scores.push("none");
               cwMove.push(0); lwMove.push(0); compCwMove.push(0);

@@ -2435,7 +2435,7 @@
       return wasEdit;
     }
 
-    const CMFB_BUILD_VER = "20261205033507";
+    const CMFB_BUILD_VER = "20261205041651";
     async function _checkAppVersionAndReload() {
       try {
         let serverVer = null;
@@ -6576,7 +6576,7 @@
               if (cScores[ci] > bestComp) { bestComp = cScores[ci]; bestCi = ci; }
             }
             const cName = prod.comps[bestCi] || prod.comps[0];
-            if (rawOwn < 0 && bestComp < 0) {
+            if (rawOwn <= 0 && bestComp <= 0) {
               hasData.push(false);
               scores.push("none");
               cwMove.push(0); lwMove.push(0); compCwMove.push(0);
