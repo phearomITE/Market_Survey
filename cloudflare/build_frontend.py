@@ -121,6 +121,7 @@ CLOUDFLARE_API_BRIDGE_JS = r"""
                 province: row.province || "",
                 district: row.district || "",
                 commune: row.commune || "",
+                commune_key: row.commune_key || "",
                 key_issues_detail: row.key_issues || p.key_issues_detail || "",
                 initiative_idea_suggestion: row.suggestions || p.initiative_idea_suggestion || "",
                 _submittedAt: row.created_at,
@@ -1037,16 +1038,40 @@ def build() -> None:
       });
 
       const sorted = [...dateMap.entries()].sort((a, b) => b[0].localeCompare(a[0]));
-      const curVal = reportSource || "s20261128";
+      const latestVal = sorted.length ? sorted[0][1].val : "s20261128";
+      const isFirstAutoPick = !window._cfAutoDatePicked && sorted.length > 0;
+      if (isFirstAutoPick) {
+        window._cfAutoDatePicked = true;
+        reportSource = latestVal;
+        if (typeof dashMapState !== "undefined" && dashMapState) {
+          dashMapState.source = latestVal;
+        }
+      }
+      const curVal = reportSource || latestVal;
       if (sel) {
         sel.innerHTML = sorted.map(([, opt]) => `<option value="${opt.val}">${opt.label}</option>`).join("");
-        sel.value = sorted.some(([, opt]) => opt.val === curVal) ? curVal : "s20261128";
+        sel.value = sorted.some(([, opt]) => opt.val === curVal) ? curVal : latestVal;
         reportSource = sel.value;
       }
       if (dashSel) {
         dashSel.innerHTML = sorted.map(([, opt]) => `<option value="${opt.val}">${opt.label}</option>`).join("");
-        const targetDashVal = (typeof dashSource !== "undefined" && dashSource && sorted.some(([, opt]) => opt.val === dashSource)) ? dashSource : "s20261128";
+        const curDash = (typeof dashMapState !== "undefined" && dashMapState && dashMapState.source) ? dashMapState.source : latestVal;
+        const targetDashVal = sorted.some(([, opt]) => opt.val === curDash) ? curDash : latestVal;
         dashSel.value = targetDashVal;
+        if (typeof dashMapState !== "undefined" && dashMapState) dashMapState.source = targetDashVal;
+      }
+      if (isFirstAutoPick) {
+        if (typeof populateReportDealerSelect === "function") populateReportDealerSelect();
+        if (typeof updateReportDealerMsUI === "function") updateReportDealerMsUI();
+        if (typeof refreshReportPreview === "function") refreshReportPreview();
+        if (typeof renderDashMapDashboard === "function") {
+          const vMap = document.getElementById("view-map");
+          if (vMap && !vMap.classList.contains("hidden")) renderDashMapDashboard();
+        }
+        if (typeof renderSummaryStatusPage === "function") {
+          const vSum = document.getElementById("view-summary");
+          if (vSum && !vSum.classList.contains("hidden")) renderSummaryStatusPage();
+        }
       }
     }
 
@@ -1535,8 +1560,47 @@ def build() -> None:
     let _summaryStatusFilter = "ALL";
 
     function computeDealerSummaryStatuses() {
-      const reps = (typeof SURVEY_2026_11_28 !== "undefined" && SURVEY_2026_11_28 && SURVEY_2026_11_28.reports) ? SURVEY_2026_11_28.reports : {};
       const customNotes = _loadAllCustomNotes();
+      const activeSrc = String((typeof reportSource !== "undefined" && reportSource) || (typeof dashMapState !== "undefined" && dashMapState && dashMapState.source) || "s20261128");
+      if (activeSrc.startsWith("date:")) {
+        const targetDate = activeSrc.slice(5);
+        const allRows = (Array.isArray(window._cfLiveRows) ? window._cfLiveRows : []).filter(r => String(r.report_date || "").slice(0, 10) === targetDate);
+        const byRd = new Map();
+        allRows.forEach(r => {
+          const region = String(r.region || "R1").toUpperCase();
+          const dealer = String(r.dealer || "").toUpperCase();
+          if (!dealer) return;
+          const rd = `${region}-${dealer}`;
+          if (!byRd.has(rd)) byRd.set(rd, { rd, region, dealer, outlets: 0, iss: [], sug: [] });
+          const g = byRd.get(rd);
+          const isSum = (typeof isSummaryName === "function") && isSummaryName(r.outlet_name);
+          if (!isSum) g.outlets++;
+          const ki = String(r.key_issues_detail || "").trim();
+          const sg = String(r.initiative_idea_suggestion || "").trim();
+          if (ki && !g.iss.includes(ki)) g.iss.push(ki);
+          if (sg && !g.sug.includes(sg)) g.sug.push(sg);
+        });
+        const rows = [];
+        byRd.forEach((g, rd) => {
+          const saved = customNotes[rd] || {};
+          const issList = (Array.isArray(saved.issues) ? saved.issues : g.iss).filter(x => x && x !== "—" && !String(x).startsWith("— No "));
+          const sugList = (Array.isArray(saved.suggestions) ? saved.suggestions : g.sug).filter(x => x && x !== "—" && !String(x).startsWith("— No "));
+          const hasIss = issList.length > 0;
+          const hasSug = sugList.length > 0;
+          const status = (hasIss && hasSug) ? "COMPLETED" : ((hasIss || hasSug) ? "PARTIAL" : "MISSING");
+          rows.push({
+            rd, region: g.region, dealer: g.dealer,
+            date: targetDate,
+            outlets: g.outlets,
+            issCount: issList.length,
+            sugCount: sugList.length,
+            hasIss, hasSug, status,
+            previewIss: issList[0] || "—",
+          });
+        });
+        return rows.sort((a, b) => a.rd.localeCompare(b.rd));
+      }
+      const reps = (typeof SURVEY_2026_11_28 !== "undefined" && SURVEY_2026_11_28 && SURVEY_2026_11_28.reports) ? SURVEY_2026_11_28.reports : {};
       const rows = [];
       Object.entries(reps).forEach(([rd, rec]) => {
         if (rd === "ALL") return;
@@ -1875,10 +1939,121 @@ def build() -> None:
         "    function computeLiveReportData(dealerFilter) {\n      const all = loadHistory();",
         "    function computeLiveReportData(dealerFilter) {\n      const all = getD1RowsForActiveDate();",
     )
+    # Route Map Dashboard buildDashOutletsDataset() to render live D1 rows for Date: YYYY-MM-DD (e.g. 2026-12-05)
+    html = html.replace(
+        '      if (dashMapState.source === "live") {',
+        '''      if (String(dashMapState.source || "").startsWith("date:")) {
+        const targetDate = String(dashMapState.source).slice(5);
+        const d1Rows = (Array.isArray(window._cfLiveRows) ? window._cfLiveRows : [])
+          .filter(r => String(r.report_date || "").slice(0, 10) === targetDate)
+          .filter(r => !(typeof isSummaryName === "function" && isSummaryName(r.outlet_name)));
+        const provCenters = {};
+        getKmlProvincesList().forEach(p => { provCenters[p.name] = p.label; });
+        const dealerCenters = {};
+        getKmlDealersList().forEach(d => { dealerCenters[d.code] = d; });
+        const koboByLabel = {};
+        if (typeof KOBO_PRODUCTS !== "undefined" && Array.isArray(KOBO_PRODUCTS)) {
+          KOBO_PRODUCTS.forEach(kp => {
+            koboByLabel[String(kp.label || "").trim().toLowerCase()] = kp;
+          });
+        }
+        const findKoboMeta = (lbl) => {
+          const low = String(lbl || "").trim().toLowerCase();
+          if (koboByLabel[low]) return koboByLabel[low];
+          const norm = low.replace(/[^a-z0-9]/g, "");
+          for (const [k, v] of Object.entries(koboByLabel)) {
+            if (k.replace(/[^a-z0-9]/g, "") === norm) return v;
+          }
+          return null;
+        };
+        const readRowMove = (row, lbl) => {
+          const km = findKoboMeta(lbl);
+          if (!km) return -1;
+          const st = String(row[`${km.prefix}_status_${km.stem}`] || "").trim().toLowerCase();
+          const mvRaw = row[`${km.prefix}_movement_score_${km.stem}`];
+          if (st === "sale" || st === "fast_sale") {
+            const n = Number(mvRaw);
+            return Number.isFinite(n) && mvRaw !== "" && mvRaw !== null && mvRaw !== undefined ? n : 6;
+          }
+          if (st === "not_sale" || st === "no_sale" || st === "out_of_stock") return 0;
+          if (mvRaw !== "" && mvRaw !== null && mvRaw !== undefined && Number.isFinite(Number(mvRaw))) return Number(mvRaw);
+          return -1;
+        };
+        return d1Rows.map((row, idx) => {
+          const dCode = String(row.dealer || "CA1").toUpperCase();
+          const dMeta = dealerCenters[dCode];
+          const reg = String(row.region || (dMeta ? dMeta.region : "R1")).toUpperCase();
+          const comms = getDealerCommunes(dCode);
+          let cObj = null;
+          if (row.commune_key) cObj = comms.find(c => c.key === row.commune_key) || null;
+          if (!cObj && row.commune) {
+            const rc = String(row.commune).trim().toLowerCase();
+            cObj = comms.find(c => String(c.communeKh || "").trim().toLowerCase() === rc || String(c.commune || "").trim().toLowerCase() === rc) || null;
+          }
+          const lat = Number(row.lat);
+          const lon = Number(row.lon);
+          const center = cObj ? cObj.label : ((dMeta && dMeta.label) ? dMeta.label : (provCenters[row.province || (dMeta && dMeta.province) || "Phnom Penh"] || [104.916, 11.556]));
+          const useLat = Number.isFinite(lat) && lat > 8 && lat < 16 ? lat : center[1];
+          const useLon = Number.isFinite(lon) && lon > 100 && lon < 110 ? lon : center[0];
+          const provName = row.province || (cObj && cObj.province) || (dMeta && dMeta.province) || "Phnom Penh";
+          const scores = [], cwMove = [], lwMove = [], compCwMove = [], compScoresByProd = [], topCompName = [], hasData = [];
+          ALL_CMFB_PRODUCTS.forEach((prod) => {
+            const rawOwn = readRowMove(row, prod.cmfb);
+            const cScores = prod.comps.map(cn => readRowMove(row, cn));
+            let bestCi = 0, bestComp = -1;
+            for (let ci = 0; ci < cScores.length; ci++) {
+              if (cScores[ci] > bestComp) { bestComp = cScores[ci]; bestCi = ci; }
+            }
+            const cName = prod.comps[bestCi] || prod.comps[0];
+            if (rawOwn < 0 && bestComp < 0) {
+              hasData.push(false);
+              scores.push("none");
+              cwMove.push(0); lwMove.push(0); compCwMove.push(0);
+              compScoresByProd.push(prod.comps.map(() => 0));
+              topCompName.push(cName);
+              return;
+            }
+            hasData.push(true);
+            const [nOwn, nComp] = normalizeBase10Pair(Math.max(0, rawOwn), Math.max(0, bestComp));
+            cwMove.push(nOwn); lwMove.push(nOwn); compCwMove.push(nComp);
+            compScoresByProd.push(prod.comps.map((_, ci) => ci === bestCi ? nComp : Math.max(0, cScores[ci])));
+            topCompName.push(cName);
+            scores.push(nOwn >= nComp ? "win" : "lose");
+          });
+          return {
+            id: row.id || ("D1-" + idx),
+            name: row.outlet_name || ("Outlet " + (idx + 1)),
+            region: reg, dealer: dCode, province: provName,
+            district: row.district || (cObj ? cObj.district : provName),
+            commune: (cObj ? cObj.commune : (row.commune || "")),
+            communeKh: row.commune || (cObj ? (cObj.communeKh || cObj.commune) : ""),
+            communeKey: (cObj ? cObj.key : (row.commune_key || "")),
+            village: row.location_of_visit_text || "",
+            outletType: row.outlet_type_label || "Drink Shop",
+            channel: "GT",
+            lat: useLat, lon: useLon, date: targetDate,
+            lwVisited: false,
+            scores, cwMove, lwMove, compCwMove, compScoresByProd, topCompName, hasData
+          };
+        });
+      }
+      if (dashMapState.source === "live") {''',
+    )
+    # Keep Generate Report + Map Dashboard + Summary Status synced when switching Date
+    html = html.replace(
+        "    function onDashSourceChange(val) {\n      dashMapState.source = val;\n      renderDashMapDashboard();\n    }",
+        """    function onDashSourceChange(val) {
+      dashMapState.source = val;
+      reportSource = val;
+      const rSel = document.getElementById("report-source");
+      if (rSel && rSel.value !== val) rSel.value = val;
+      renderDashMapDashboard();
+    }""",
+    )
     # Clear selected dealers cleanly on Report Data Source date change
     html = html.replace(
         "    function onReportSourceChange(val) {\n      reportSource = val;\n      reportDealerFilter = \"ALL\";\n      populateReportDealerSelect();\n      refreshReportPreview();\n    }",
-        "    function onReportSourceChange(val) {\n      reportSource = val;\n      reportSelectedDealers.clear();\n      _multiDealerPreviewKey = \"ALL\";\n      reportDealerFilter = \"ALL\";\n      populateReportDealerSelect();\n      if (typeof updateReportDealerMsUI === \"function\") updateReportDealerMsUI();\n      refreshReportPreview();\n    }",
+        "    function onReportSourceChange(val) {\n      reportSource = val;\n      if (typeof dashMapState !== \"undefined\" && dashMapState) dashMapState.source = val;\n      const dSel = document.getElementById(\"dash-source-sel\");\n      if (dSel && dSel.value !== val) dSel.value = val;\n      reportSelectedDealers.clear();\n      _multiDealerPreviewKey = \"ALL\";\n      reportDealerFilter = \"ALL\";\n      populateReportDealerSelect();\n      if (typeof updateReportDealerMsUI === \"function\") updateReportDealerMsUI();\n      refreshReportPreview();\n    }",
     )
 
     # Replace single-select dealer filter with Multi-Select Dealer Filter UI
