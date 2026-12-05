@@ -2417,7 +2417,7 @@
       return wasEdit;
     }
 
-    const CMFB_BUILD_VER = "20261205031410";
+    const CMFB_BUILD_VER = "20261205032259";
     async function _checkAppVersionAndReload() {
       try {
         let serverVer = null;
@@ -3218,22 +3218,25 @@
         const avail = c[0] + c[1] + c[2] + c[3];
         const pct = totalOutlets > 0 ? avail / totalOutlets : 0;
         const moveSum = moves.reduce((a, b) => a + b, 0);
-        const rawMove = moves.length ? (moveSum / moves.length) : null;
+        const rawMove = (avail > 0 && moves.length) ? (moveSum / moves.length) : null;
+        const weightedMove = (avail > 0 && totalOutlets > 0 && moveSum > 0) ? (moveSum / totalOutlets) : null;
         const avgMove = rawMove !== null ? Math.floor(rawMove + 0.5) : null;
         return {
           ...def,
           bbe: modeVal(bbes) || "—",
           c1: c[0], c2: c[1], c3: c[2], c4: c[3],
-          avail, pct, move: avgMove, _rawMove: rawMove, _moveSum: moveSum, ncp: "—"
+          avail, pct, move: avail > 0 ? avgMove : null, _rawMove: rawMove, _weightedMove: weightedMove, _moveSum: moveSum, ncp: "—"
         };
       };
 
       const leftRows = TEMPLATE_LEFT_ROWS.map(aggregateRow);
       const rightRows = TEMPLATE_RIGHT_ROWS.map(aggregateRow);
       const allAgg = [...leftRows, ...rightRows].filter(r => r.type === "sku");
-      const findRow = lbl => allAgg.find(r => r.label.toLowerCase() === lbl.toLowerCase()) || { label: lbl, move: null, _rawMove: null, _moveSum: 0, avail: 0 };
+      const findRow = lbl => allAgg.find(r => r.label.toLowerCase() === lbl.toLowerCase()) || { label: lbl, move: null, _rawMove: null, _weightedMove: null, _moveSum: 0, avail: 0 };
 
-      // Step 2 — 16 Official Comparison Groups: Base-10 Group Leader Selection (No-Tie Rule, only ONE 10 per group!)
+      // Step 2 — 16 Official Comparison Groups: Availability-Weighted Base-10 Leader Selection (No-Tie Rule, only ONE 10 per group!)
+      // Weighted Power = (Sum of Movement Scores) / (Total Visited Outlets) = Availability% * AvgMovement
+      // Products with 0 availability ALWAYS have move = null (—).
       const OFFICIAL_16_GROUPS = [
         ["CB LITE", "GB SNOW", "HANUMAN LITE", "Krud LITE", "Greet LITE"],
         ["CBC 4.4", "CB Original", "GB Original"],
@@ -3247,24 +3250,26 @@
         ["IZE PET 300ml Flavour", "POP Z Flavour", "V Cola 350ml"],
         ["IZE COLA PET 1.5L All SKUs", "Coca 1.5L", "Big Cola 3L"],
         ["IZE COLA 500ml", "Coca 650ml"],
-        ["EXPREZ Melon", "EXPREZ Can", "Sting Can 330ml", "Idol Can 330ml"],
+        ["EXPREZ Can", "EXPREZ Melon", "Sting Can 330ml", "Idol Can 330ml"],
         ["CAMBODIA Sport 500ml", "Pocari Sweat", "V-Active Sport"],
         ["CAMBODIA WATER 500ml", "Vital 500mL", "Provida 500mL", "Ganzberg 500ml", "Hitech 500mL"],
         ["CAMBODIA WATER 1500ml", "Vital 1500mL", "Provida 1500mL", "Ganzberg 1500ml", "Hitech 1500mL"]
       ];
       OFFICIAL_16_GROUPS.forEach(groupLabels => {
-        const members = groupLabels
+        const groupRows = groupLabels
           .map(lbl => allAgg.find(r => r.label.toLowerCase() === lbl.toLowerCase()))
-          .filter(r => r && r._rawMove !== null && r._rawMove > 0);
+          .filter(Boolean);
+        groupRows.forEach(r => { if (!r.avail || r.avail <= 0) r.move = null; });
+        const members = groupRows.filter(r => r.avail > 0 && r._weightedMove !== null && r._weightedMove > 0);
         if (!members.length) return;
         let leader = members[0];
         for (let i = 1; i < members.length; i++) {
           const m = members[i];
           if (
-            m._rawMove > leader._rawMove + 1e-9 ||
-            (Math.abs(m._rawMove - leader._rawMove) <= 1e-9 && (
+            m._weightedMove > leader._weightedMove + 1e-9 ||
+            (Math.abs(m._weightedMove - leader._weightedMove) <= 1e-9 && (
               (m.avail || 0) > (leader.avail || 0) ||
-              ((m.avail || 0) === (leader.avail || 0) && (m._moveSum || 0) > (leader._moveSum || 0))
+              ((m.avail || 0) === (leader.avail || 0) && (m._rawMove || 0) > (leader._rawMove || 0))
             ))
           ) {
             leader = m;
@@ -3273,20 +3278,20 @@
         leader.move = 10;
         members.forEach(m => {
           if (m === leader) return;
-          const scaled = Math.floor((m._rawMove / leader._rawMove) * 10 + 0.5);
+          const scaled = Math.floor((m._weightedMove / leader._weightedMove) * 10 + 0.5);
           m.move = Math.min(9, Math.max(1, scaled));
         });
       });
 
       const pickTopComp = (cands) => {
-        let best = { label: cands[0], move: null, _rawMove: null, avail: 0, stem: null };
+        let best = { label: cands[0], move: null, _rawMove: null, _weightedMove: null, avail: 0, stem: null };
         cands.forEach(name => {
           const row = findRow(name);
-          if (row.move !== null) {
+          if (row.avail > 0 && row.move !== null) {
             if (
               best.move === null ||
-              row.move > best.move ||
-              (row.move === best.move && ((row._rawMove || 0) > (best._rawMove || 0) || (row.avail || 0) > (best.avail || 0)))
+              (row._weightedMove || 0) > (best._weightedMove || 0) + 1e-9 ||
+              (Math.abs((row._weightedMove || 0) - (best._weightedMove || 0)) <= 1e-9 && (row.avail || 0) > (best.avail || 0))
             ) {
               best = row;
             }
@@ -3321,16 +3326,17 @@
       ].map(pair => {
         const ownR = findRow(pair.own);
         const compR = pickTopComp(pair.cands);
-        let oM = ownR.move, cM = compR.move;
+        let oM = ownR.avail > 0 ? ownR.move : null;
+        let cM = compR.avail > 0 ? compR.move : null;
         // Guarantee clean Base-10 (one side = 10, no tie) if both are present and neither is 10
         if (oM !== null && cM !== null && oM !== 10 && cM !== 10) {
-          const oRaw = ownR._rawMove || oM, cRaw = compR._rawMove || cM;
-          if (oRaw > cRaw || (oRaw === cRaw && (ownR.avail || 0) >= (compR.avail || 0))) {
+          const oW = ownR._weightedMove || oM, cW = compR._weightedMove || cM;
+          if (oW > cW || (oW === cW && (ownR.avail || 0) >= (compR.avail || 0))) {
             oM = 10;
-            cM = Math.min(9, Math.max(1, Math.floor((cRaw / oRaw) * 10 + 0.5)));
+            cM = Math.min(9, Math.max(1, Math.floor((cW / oW) * 10 + 0.5)));
           } else {
             cM = 10;
-            oM = Math.min(9, Math.max(1, Math.floor((oRaw / cRaw) * 10 + 0.5)));
+            oM = Math.min(9, Math.max(1, Math.floor((oW / cW) * 10 + 0.5)));
           }
         }
         return {
@@ -10374,7 +10380,9 @@
 
         if (mode === "map") {
           targetOutlets = typeof getDashFilteredOutlets === "function" ? getDashFilteredOutlets(allOutlets) : allOutlets;
-          activeProds = typeof getActiveProducts === "function" ? getActiveProducts() : ALL_CMFB_PRODUCTS;
+          activeProds = (typeof dashMapState !== "undefined" && dashMapState && dashMapState.products.size === 0 && dashMapState.categories.size === 0)
+            ? ALL_CMFB_PRODUCTS
+            : (typeof getActiveProducts === "function" ? getActiveProducts() : ALL_CMFB_PRODUCTS);
         } else {
           const selectedList = typeof reportSelectedDealers !== "undefined" ? [...reportSelectedDealers] : [];
           const useSelected = selectedList.length > 0;
@@ -10388,7 +10396,7 @@
             if (singleDealer) return d === singleDealer;
             return true;
           });
-          activeProds = typeof getReportMapActiveProducts === "function" ? getReportMapActiveProducts() : ALL_CMFB_PRODUCTS;
+          activeProds = ALL_CMFB_PRODUCTS;
         }
 
         const rows = [["Date", "Region", "Dealer", "Province", "District", "Commune", "Outlet Name", "Outlet Type", "Product", "Movement Rate"]];
@@ -10407,19 +10415,19 @@
             if (cm && cm.communeKh) comm = cm.communeKh;
           }
           const outletName = String(o.name || o.outlet_name || o.n || "").trim();
-          const rawOt = String(o.channel || o.outletType || o.ot || "Drink Shop");
+          const rawOt = String(o.outletType || o.ot || o.channel || "Drink Shop");
           const ot = oTypeLabels[rawOt.toLowerCase()] || rawOt;
 
           activeProds.forEach(prod => {
             const pi = prod.idx;
             if (o.hasData && o.hasData[pi] === false) return;
             const ownMv = Array.isArray(o.cwMove) ? o.cwMove[pi] : null;
-            if (ownMv !== null && ownMv !== undefined && Number.isFinite(Number(ownMv))) {
+            if (ownMv !== null && ownMv !== undefined && Number.isFinite(Number(ownMv)) && Number(ownMv) > 0) {
               rows.push([dt, reg, dlr, prov, dist, comm, outletName, ot, prod.cmfb, Number(ownMv)]);
             }
             const compMv = Array.isArray(o.compCwMove) ? o.compCwMove[pi] : null;
             const compName = (Array.isArray(o.topCompName) && o.topCompName[pi]) || (prod.comps && prod.comps[0]) || "";
-            if (compName && compMv !== null && compMv !== undefined && Number.isFinite(Number(compMv))) {
+            if (compName && compMv !== null && compMv !== undefined && Number.isFinite(Number(compMv)) && Number(compMv) > 0) {
               rows.push([dt, reg, dlr, prov, dist, comm, outletName, ot, compName, Number(compMv)]);
             }
           });
