@@ -2089,6 +2089,170 @@ def build() -> None:
         "    function computeLiveReportData(dealerFilter) {\n      const all = loadHistory();",
         "    function computeLiveReportData(dealerFilter) {\n      const all = getD1RowsForActiveDate();",
     )
+    # Apply 16 Official Comparison Groups + Base-10 Leader Selection (No-Tie Rule) to live D1 reports!
+    html = html.replace(
+        """        const avail = c[0] + c[1] + c[2] + c[3];
+        const pct = totalOutlets > 0 ? avail / totalOutlets : 0;
+        const avgMove = moves.length ? Math.floor((moves.reduce((a, b) => a + b, 0) / moves.length) + 0.5) : null;
+        return {
+          ...def,
+          bbe: modeVal(bbes) || "—",
+          c1: c[0], c2: c[1], c3: c[2], c4: c[3],
+          avail, pct, move: avgMove, ncp: "—"
+        };""",
+        """        const avail = c[0] + c[1] + c[2] + c[3];
+        const pct = totalOutlets > 0 ? avail / totalOutlets : 0;
+        const moveSum = moves.reduce((a, b) => a + b, 0);
+        const rawMove = moves.length ? (moveSum / moves.length) : null;
+        const avgMove = rawMove !== null ? Math.floor(rawMove + 0.5) : null;
+        return {
+          ...def,
+          bbe: modeVal(bbes) || "—",
+          c1: c[0], c2: c[1], c3: c[2], c4: c[3],
+          avail, pct, move: avgMove, _rawMove: rawMove, _moveSum: moveSum, ncp: "—"
+        };""",
+    )
+    html = html.replace(
+        """      const allAgg = [...leftRows, ...rightRows].filter(r => r.type === "sku");
+      const findRow = lbl => allAgg.find(r => r.label.toLowerCase() === lbl.toLowerCase()) || { move: null, avail: 0 };
+
+      const pickTopComp = (cands) => {
+        let best = { label: cands[0], move: null, avail: 0 };
+        cands.forEach(name => {
+          const row = findRow(name);
+          if (row.move !== null && (best.move === null || row.move > best.move)) best = row;
+        });
+        return best;
+      };
+
+      const comparisons = [
+        { own: "CB LITE", cands: ["GB SNOW", "HANUMAN LITE", "Krud LITE", "Greet LITE"] },
+        { own: "CAMBODIA WATER 500ml", cands: ["Vital 500mL", "Provida 500mL", "Ganzberg 500ml", "Hitech 500mL"] },
+        { own: "EXPREZ Can", cands: ["Sting Can 330ml", "Idol Can 330ml"] },
+        { own: "WURKZ", cands: ["Boostrong", "Krud ED"] }
+      ].map(pair => {
+        const ownR = findRow(pair.own);
+        const compR = pickTopComp(pair.cands);
+        return {
+          own: pair.own,
+          ownMove: ownR.move,
+          comp: compR.label,
+          compMove: compR.move,
+          win: compR.avail || 0
+        };
+      });""",
+        """      const allAgg = [...leftRows, ...rightRows].filter(r => r.type === "sku");
+      const findRow = lbl => allAgg.find(r => r.label.toLowerCase() === lbl.toLowerCase()) || { label: lbl, move: null, _rawMove: null, _moveSum: 0, avail: 0 };
+
+      // Step 2 — 16 Official Comparison Groups: Base-10 Group Leader Selection (No-Tie Rule, only ONE 10 per group!)
+      const OFFICIAL_16_GROUPS = [
+        ["CB LITE", "GB SNOW", "HANUMAN LITE", "Krud LITE", "Greet LITE"],
+        ["CBC 4.4", "CB Original", "GB Original"],
+        ["CB BLACK", "Hanuman Black"],
+        ["CAMBODIA COLA", "Coca Cola 330ml"],
+        ["WURKZ", "Boostrong", "King Kong", "Krud ED"],
+        ["Wurkz Ice", "Champion", "King Kong Ice", "Krud Ice"],
+        ["CAMBODIA ED", "Super Boostrong", "AIRA"],
+        ["DAZZ", "BACCHUSE", "Dragon"],
+        ["DAZZ Zero Sugar", "BACCHUSE Sugar Free"],
+        ["IZE PET 300ml Flavour", "POP Z Flavour", "V Cola 350ml"],
+        ["IZE COLA PET 1.5L All SKUs", "Coca 1.5L", "Big Cola 3L"],
+        ["IZE COLA 500ml", "Coca 650ml"],
+        ["EXPREZ Melon", "EXPREZ Can", "Sting Can 330ml", "Idol Can 330ml"],
+        ["CAMBODIA Sport 500ml", "Pocari Sweat", "V-Active Sport"],
+        ["CAMBODIA WATER 500ml", "Vital 500mL", "Provida 500mL", "Ganzberg 500ml", "Hitech 500mL"],
+        ["CAMBODIA WATER 1500ml", "Vital 1500mL", "Provida 1500mL", "Ganzberg 1500ml", "Hitech 1500mL"]
+      ];
+      OFFICIAL_16_GROUPS.forEach(groupLabels => {
+        const members = groupLabels
+          .map(lbl => allAgg.find(r => r.label.toLowerCase() === lbl.toLowerCase()))
+          .filter(r => r && r._rawMove !== null && r._rawMove > 0);
+        if (!members.length) return;
+        let leader = members[0];
+        for (let i = 1; i < members.length; i++) {
+          const m = members[i];
+          if (
+            m._rawMove > leader._rawMove + 1e-9 ||
+            (Math.abs(m._rawMove - leader._rawMove) <= 1e-9 && (
+              (m.avail || 0) > (leader.avail || 0) ||
+              ((m.avail || 0) === (leader.avail || 0) && (m._moveSum || 0) > (leader._moveSum || 0))
+            ))
+          ) {
+            leader = m;
+          }
+        }
+        leader.move = 10;
+        members.forEach(m => {
+          if (m === leader) return;
+          const scaled = Math.floor((m._rawMove / leader._rawMove) * 10 + 0.5);
+          m.move = Math.min(9, Math.max(1, scaled));
+        });
+      });
+
+      const pickTopComp = (cands) => {
+        let best = { label: cands[0], move: null, _rawMove: null, avail: 0, stem: null };
+        cands.forEach(name => {
+          const row = findRow(name);
+          if (row.move !== null) {
+            if (
+              best.move === null ||
+              row.move > best.move ||
+              (row.move === best.move && ((row._rawMove || 0) > (best._rawMove || 0) || (row.avail || 0) > (best.avail || 0)))
+            ) {
+              best = row;
+            }
+          }
+        });
+        return best;
+      };
+
+      const countCompOutletWins = (ownRow, compRow) => {
+        const ownMeta = ownRow && ownRow.stem ? metaByStem[ownRow.stem] : null;
+        const compMeta = compRow && compRow.stem ? metaByStem[compRow.stem] : null;
+        if (!ownMeta || !compMeta) return compRow ? (compRow.avail || 0) : 0;
+        const oSt = `${ownMeta.prefix}_status_${ownMeta.stem}`, oMv = `${ownMeta.prefix}_movement_score_${ownMeta.stem}`;
+        const cSt = `${compMeta.prefix}_status_${compMeta.stem}`, cMv = `${compMeta.prefix}_movement_score_${compMeta.stem}`;
+        let wins = 0;
+        normal.forEach(sub => {
+          const cs = sub[cSt];
+          if (cs !== "sale" && cs !== "fast_sale") return;
+          const cm = Number(sub[cMv] || 0);
+          const os = sub[oSt];
+          const om = (os === "sale" || os === "fast_sale") ? Number(sub[oMv] || 0) : 0;
+          if (cm > om) wins++;
+        });
+        return wins;
+      };
+
+      const comparisons = [
+        { own: "CB LITE", cands: ["GB SNOW", "HANUMAN LITE", "Krud LITE", "Greet LITE"] },
+        { own: "WURKZ", cands: ["Boostrong", "King Kong", "Krud ED"] },
+        { own: "CAMBODIA WATER 500ml", cands: ["Vital 500mL", "Provida 500mL", "Ganzberg 500ml", "Hitech 500mL"] },
+        { own: "EXPREZ Can", cands: ["Sting Can 330ml", "Idol Can 330ml"] }
+      ].map(pair => {
+        const ownR = findRow(pair.own);
+        const compR = pickTopComp(pair.cands);
+        let oM = ownR.move, cM = compR.move;
+        // Guarantee clean Base-10 (one side = 10, no tie) if both are present and neither is 10
+        if (oM !== null && cM !== null && oM !== 10 && cM !== 10) {
+          const oRaw = ownR._rawMove || oM, cRaw = compR._rawMove || cM;
+          if (oRaw > cRaw || (oRaw === cRaw && (ownR.avail || 0) >= (compR.avail || 0))) {
+            oM = 10;
+            cM = Math.min(9, Math.max(1, Math.floor((cRaw / oRaw) * 10 + 0.5)));
+          } else {
+            cM = 10;
+            oM = Math.min(9, Math.max(1, Math.floor((oRaw / cRaw) * 10 + 0.5)));
+          }
+        }
+        return {
+          own: pair.own,
+          ownMove: oM,
+          comp: compR.label,
+          compMove: cM,
+          win: countCompOutletWins(ownR, compR)
+        };
+      });""",
+    )
     # Route Map Dashboard buildDashOutletsDataset() to render live D1 rows for Date: YYYY-MM-DD (e.g. 2026-12-05)
     html = html.replace(
         '      if (dashMapState.source === "live") {',
