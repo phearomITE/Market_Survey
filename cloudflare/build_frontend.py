@@ -5118,14 +5118,15 @@ def build() -> None:
     document.addEventListener("DOMContentLoaded", () => setTimeout(syncReportDateDMY, 60));
     function todayISO() {""",
     )
-    # Make GPS Pin Location required (*) on outlet submissions
+    # Make GPS Pin Location required (*) on outlet submissions & rename Get GPS button -> Pin Location
     html = html.replace(
         '<label for="gps_location" class="text-xs font-semibold">GPS Location = Location of Visit</label>',
         '<label for="gps_location" class="text-xs font-semibold">GPS Location = Location of Visit <span style="color: var(--tma-danger-text);">*</span></label>',
     )
+    html = html.replace("<span>Get GPS</span>", "<span>Pin Location</span>")
     html = html.replace(
         'if (!state.outlet_type) flag("outlet_type", "Outlet Type is required.");',
-        'if (!state.outlet_type) flag("outlet_type", "Outlet Type is required.");\n        const _gpsRaw = String(state.gps_location || (document.getElementById("gps_location") && document.getElementById("gps_location").value) || "").trim();\n        if (!_gpsRaw) flag("gps_location", "GPS Pin Location is required (សូមចុច Get GPS ដើម្បី Pin ទីតាំង).");',
+        'if (!state.outlet_type) flag("outlet_type", "Outlet Type is required.");\n        const _gpsRaw = String(state.gps_location || (document.getElementById("gps_location") && document.getElementById("gps_location").value) || "").trim();\n        if (!_gpsRaw) flag("gps_location", "GPS Pin Location is required (សូមចុច Pin Location ដើម្បី Pin ទីតាំង).");',
     )
     # Remove Submission History tab & view completely from the field form (users stay on New Survey after submit!)
     html = html.replace(
