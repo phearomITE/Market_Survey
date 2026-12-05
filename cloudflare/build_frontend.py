@@ -1785,6 +1785,9 @@ def build() -> None:
       } else if (mode === "INCOMPLETE") {
         _summarySurveyFilter = "ALL";
         _summaryStatusFilter = "INCOMPLETE";
+      } else if (mode === "SURVEYED_NO_SUMMARY") {
+        _summarySurveyFilter = "DONE";
+        _summaryStatusFilter = "INCOMPLETE";
       }
       const svSel = document.getElementById("sum-survey-filter-sel");
       if (svSel) svSel.value = _summarySurveyFilter;
@@ -1800,7 +1803,8 @@ def build() -> None:
         ["sum-card-notsurveyed", _summarySurveyFilter === "NOT_DONE" && _summaryStatusFilter === "ALL", "ring-rose-500"],
         ["sum-card-submits", false, "ring-sky-500"],
         ["sum-card-done", _summaryStatusFilter === "COMPLETED", "ring-emerald-500"],
-        ["sum-card-incomplete", _summaryStatusFilter === "INCOMPLETE" || _summaryStatusFilter === "PARTIAL" || _summaryStatusFilter === "MISSING", "ring-amber-500"],
+        ["sum-card-nosummary", _summarySurveyFilter === "DONE" && _summaryStatusFilter === "INCOMPLETE", "ring-orange-500"],
+        ["sum-card-incomplete", _summarySurveyFilter === "ALL" && (_summaryStatusFilter === "INCOMPLETE" || _summaryStatusFilter === "PARTIAL" || _summaryStatusFilter === "MISSING"), "ring-amber-500"],
       ];
       ringMap.forEach(([id, active, ringCls]) => {
         const el = document.getElementById(id);
@@ -1821,6 +1825,7 @@ def build() -> None:
       const notSurveyedCnt = tot - surveyedCnt;
       const totalSubmits = rows.reduce((s, r) => s + (r.totalSubmit || 0), 0);
       const doneCnt = rows.filter(r => r.status === "COMPLETED").length;
+      const surveyedNoSumCnt = rows.filter(r => r.didSurvey && r.status !== "COMPLETED").length;
       const partCnt = rows.filter(r => r.status === "PARTIAL").length;
       const missCnt = rows.filter(r => r.status === "MISSING").length;
       const pct = tot ? Math.round((surveyedCnt / tot) * 100) : 0;
@@ -1831,6 +1836,7 @@ def build() -> None:
       setTxt("sum-kpi-notsurveyed", notSurveyedCnt);
       setTxt("sum-kpi-submits", totalSubmits);
       setTxt("sum-kpi-done", doneCnt);
+      setTxt("sum-kpi-nosummary", surveyedNoSumCnt);
       setTxt("sum-kpi-partial", partCnt);
       setTxt("sum-kpi-missing", missCnt);
       setTxt("sum-kpi-pct", pct + "%");
@@ -2590,8 +2596,8 @@ def build() -> None:
           </div>
         </div>
 
-        <!-- 6 Clickable Executive KPI Cards -->
-        <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
+        <!-- 7 Clickable Executive KPI Cards -->
+        <div class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-3">
           <div id="sum-card-total" onclick="onSummaryKpiCardClick('ALL')" title="Click to show all 65 dealers" class="cmfb-motion-card cmfb-stagger-1 bg-white rounded-2xl p-3.5 border border-slate-200/80 cursor-pointer hover:shadow-md transition-all select-none">
             <div class="flex items-center justify-between text-[10px] font-semibold uppercase tracking-wider text-slate-400"><span>Total Dealers</span><span class="w-2 h-2 rounded-full bg-slate-300"></span></div>
             <div id="sum-kpi-total" class="text-2xl font-bold text-slate-900 mt-1 tabular-nums">65</div>
@@ -2618,10 +2624,15 @@ def build() -> None:
             <div id="sum-kpi-done" class="text-2xl font-bold text-[#006837] mt-1 tabular-nums">0</div>
             <div class="text-[10px] text-slate-400 mt-1.5">មានបញ្ហា + ដំណោះស្រាយ</div>
           </div>
-          <div id="sum-card-incomplete" onclick="onSummaryKpiCardClick('INCOMPLETE')" title="Click to filter Partial & Missing Summary dealers" class="cmfb-motion-card cmfb-stagger-4 bg-white rounded-2xl p-3.5 border border-amber-200/80 cursor-pointer hover:shadow-md transition-all select-none">
+          <div id="sum-card-nosummary" onclick="onSummaryKpiCardClick('SURVEYED_NO_SUMMARY')" title="Click to filter dealers who DID survey but NOT yet submitted Final Summary" class="cmfb-motion-card cmfb-stagger-3 bg-white rounded-2xl p-3.5 border border-orange-300/90 cursor-pointer hover:shadow-md transition-all select-none">
+            <div class="flex items-center justify-between text-[10px] font-semibold uppercase tracking-wider text-orange-600"><span>Not Do Summary</span><span class="w-2 h-2 rounded-full bg-orange-500"></span></div>
+            <div id="sum-kpi-nosummary" class="text-2xl font-bold text-orange-600 mt-1 tabular-nums">0</div>
+            <div class="text-[10px] text-slate-400 mt-1.5">បានស្ទង់មតិ តែមិនទាន់សរុបចុងក្រោយ</div>
+          </div>
+          <div id="sum-card-incomplete" onclick="onSummaryKpiCardClick('INCOMPLETE')" title="Click to filter all Partial & Missing Summary dealers" class="cmfb-motion-card cmfb-stagger-4 bg-white rounded-2xl p-3.5 border border-amber-200/80 cursor-pointer hover:shadow-md transition-all select-none">
             <div class="flex items-center justify-between text-[10px] font-semibold uppercase tracking-wider text-amber-600"><span>Partial / Missing</span><span class="w-2 h-2 rounded-full bg-amber-500"></span></div>
             <div class="text-2xl font-bold text-amber-600 mt-1 tabular-nums"><span id="sum-kpi-partial">0</span> / <span id="sum-kpi-missing" class="text-rose-600">0</span></div>
-            <div class="text-[10px] text-slate-400 mt-1.5">ខ្វះសង្ខេបបញ្ហា/ដំណោះស្រាយ</div>
+            <div class="text-[10px] text-slate-400 mt-1.5">សរុបខ្វះសង្ខេបទាំងអស់</div>
           </div>
         </div>
 
