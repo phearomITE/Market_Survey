@@ -963,35 +963,35 @@
           </div>
         </div>
 
-        <!-- 6 Executive KPI Cards -->
+        <!-- 6 Clickable Executive KPI Cards -->
         <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
-          <div class="cmfb-motion-card cmfb-stagger-1 bg-white rounded-2xl p-3.5 border border-slate-200/80">
+          <div id="sum-card-total" onclick="onSummaryKpiCardClick('ALL')" title="Click to show all 65 dealers" class="cmfb-motion-card cmfb-stagger-1 bg-white rounded-2xl p-3.5 border border-slate-200/80 cursor-pointer hover:shadow-md transition-all select-none">
             <div class="flex items-center justify-between text-[10px] font-semibold uppercase tracking-wider text-slate-400"><span>Total Dealers</span><span class="w-2 h-2 rounded-full bg-slate-300"></span></div>
             <div id="sum-kpi-total" class="text-2xl font-bold text-slate-900 mt-1 tabular-nums">65</div>
             <div class="mt-2 h-1.5 w-full rounded-full bg-slate-100 overflow-hidden"><div id="sum-kpi-bar" class="h-full rounded-full bg-[#006837] transition-all duration-500" style="width:0%"></div></div>
             <div class="text-[10px] text-slate-400 mt-1 flex justify-between"><span>Survey Coverage</span><strong id="sum-kpi-pct" class="text-[#006837] tabular-nums">0%</strong></div>
           </div>
-          <div class="cmfb-motion-card cmfb-stagger-2 bg-white rounded-2xl p-3.5 border border-emerald-200/80">
+          <div id="sum-card-surveyed" onclick="onSummaryKpiCardClick('DONE_SURVEY')" title="Click to filter Done Survey dealers" class="cmfb-motion-card cmfb-stagger-2 bg-white rounded-2xl p-3.5 border border-emerald-200/80 cursor-pointer hover:shadow-md transition-all select-none">
             <div class="flex items-center justify-between text-[10px] font-semibold uppercase tracking-wider text-[#006837]"><span>Done Survey</span><span class="w-2 h-2 rounded-full bg-emerald-500"></span></div>
             <div id="sum-kpi-surveyed" class="text-2xl font-bold text-[#006837] mt-1 tabular-nums">0</div>
             <div class="text-[10px] text-slate-400 mt-1.5">បានចុះស្ទង់មតិទីផ្សារ</div>
           </div>
-          <div class="cmfb-motion-card cmfb-stagger-3 bg-white rounded-2xl p-3.5 border border-rose-200/80">
+          <div id="sum-card-notsurveyed" onclick="onSummaryKpiCardClick('NOT_SURVEY')" title="Click to filter Not Survey dealers" class="cmfb-motion-card cmfb-stagger-3 bg-white rounded-2xl p-3.5 border border-rose-200/80 cursor-pointer hover:shadow-md transition-all select-none">
             <div class="flex items-center justify-between text-[10px] font-semibold uppercase tracking-wider text-rose-600"><span>Not Survey</span><span class="w-2 h-2 rounded-full bg-rose-500"></span></div>
             <div id="sum-kpi-notsurveyed" class="text-2xl font-bold text-rose-600 mt-1 tabular-nums">0</div>
             <div class="text-[10px] text-slate-400 mt-1.5">មិនទាន់ចុះស្ទង់មតិ</div>
           </div>
-          <div class="cmfb-motion-card cmfb-stagger-4 bg-white rounded-2xl p-3.5 border border-sky-200/80">
+          <div id="sum-card-submits" onclick="onSummaryKpiCardClick('SUBMITS')" title="Click to view dealers with submissions" class="cmfb-motion-card cmfb-stagger-4 bg-white rounded-2xl p-3.5 border border-sky-200/80 cursor-pointer hover:shadow-md transition-all select-none">
             <div class="flex items-center justify-between text-[10px] font-semibold uppercase tracking-wider text-sky-700"><span>Total Submit</span><span class="w-2 h-2 rounded-full bg-sky-500"></span></div>
             <div id="sum-kpi-submits" class="text-2xl font-bold text-sky-700 mt-1 tabular-nums">0</div>
             <div class="text-[10px] text-slate-400 mt-1.5">សរុបការផ្ញើទាំងអស់</div>
           </div>
-          <div class="cmfb-motion-card cmfb-stagger-2 bg-white rounded-2xl p-3.5 border border-emerald-200/80">
+          <div id="sum-card-done" onclick="onSummaryKpiCardClick('SUMMARY_DONE')" title="Click to filter Completed Summary dealers" class="cmfb-motion-card cmfb-stagger-2 bg-white rounded-2xl p-3.5 border border-emerald-200/80 cursor-pointer hover:shadow-md transition-all select-none">
             <div class="flex items-center justify-between text-[10px] font-semibold uppercase tracking-wider text-[#006837]"><span>Summary Done</span><span class="w-2 h-2 rounded-full bg-emerald-500"></span></div>
             <div id="sum-kpi-done" class="text-2xl font-bold text-[#006837] mt-1 tabular-nums">0</div>
             <div class="text-[10px] text-slate-400 mt-1.5">មានបញ្ហា + ដំណោះស្រាយ</div>
           </div>
-          <div class="cmfb-motion-card cmfb-stagger-4 bg-white rounded-2xl p-3.5 border border-amber-200/80">
+          <div id="sum-card-incomplete" onclick="onSummaryKpiCardClick('INCOMPLETE')" title="Click to filter Partial & Missing Summary dealers" class="cmfb-motion-card cmfb-stagger-4 bg-white rounded-2xl p-3.5 border border-amber-200/80 cursor-pointer hover:shadow-md transition-all select-none">
             <div class="flex items-center justify-between text-[10px] font-semibold uppercase tracking-wider text-amber-600"><span>Partial / Missing</span><span class="w-2 h-2 rounded-full bg-amber-500"></span></div>
             <div class="text-2xl font-bold text-amber-600 mt-1 tabular-nums"><span id="sum-kpi-partial">0</span> / <span id="sum-kpi-missing" class="text-rose-600">0</span></div>
             <div class="text-[10px] text-slate-400 mt-1.5">ខ្វះសង្ខេបបញ្ហា/ដំណោះស្រាយ</div>
@@ -1023,13 +1023,14 @@
               <div id="sum-dealer-ms-list" class="max-h-60 overflow-y-auto space-y-0.5 pr-0.5"></div>
             </div>
           </div>
-          <select onchange="_summarySurveyFilter=this.value;renderSummaryStatusPage();" class="rounded-xl bg-slate-50 border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 cursor-pointer focus:outline-none focus:border-[#006837]">
+          <select id="sum-survey-filter-sel" onchange="_summarySurveyFilter=this.value;renderSummaryStatusPage();" class="rounded-xl bg-slate-50 border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 cursor-pointer focus:outline-none focus:border-[#006837]">
             <option value="ALL">All Survey Status</option>
             <option value="DONE">Done Survey (បានចុះស្ទង់មតិ)</option>
             <option value="NOT_DONE">Not Survey (មិនទាន់ចុះស្ទង់មតិ)</option>
           </select>
-          <select onchange="_summaryStatusFilter=this.value;renderSummaryStatusPage();" class="rounded-xl bg-slate-50 border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 cursor-pointer focus:outline-none focus:border-[#006837]">
+          <select id="sum-status-filter-sel" onchange="_summaryStatusFilter=this.value;renderSummaryStatusPage();" class="rounded-xl bg-slate-50 border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 cursor-pointer focus:outline-none focus:border-[#006837]">
             <option value="ALL">All Summary Status</option>
+            <option value="INCOMPLETE">Partial &amp; Missing</option>
             <option value="MISSING">Missing Summary</option>
             <option value="PARTIAL">Partial Summary</option>
             <option value="COMPLETED">Completed</option>
@@ -2434,7 +2435,7 @@
       return wasEdit;
     }
 
-    const CMFB_BUILD_VER = "20261205033025";
+    const CMFB_BUILD_VER = "20261205033336";
     async function _checkAppVersionAndReload() {
       try {
         let serverVer = null;
@@ -10204,9 +10205,52 @@
       return rows.sort((a, b) => (b.didSurvey - a.didSurvey) || (b.totalSubmit - a.totalSubmit) || a.rd.localeCompare(b.rd));
     }
 
+    function onSummaryKpiCardClick(mode) {
+      if (mode === "ALL") {
+        _summarySurveyFilter = "ALL";
+        _summaryStatusFilter = "ALL";
+      } else if (mode === "DONE_SURVEY" || mode === "SUBMITS") {
+        _summarySurveyFilter = "DONE";
+        _summaryStatusFilter = "ALL";
+      } else if (mode === "NOT_SURVEY") {
+        _summarySurveyFilter = "NOT_DONE";
+        _summaryStatusFilter = "ALL";
+      } else if (mode === "SUMMARY_DONE") {
+        _summarySurveyFilter = "ALL";
+        _summaryStatusFilter = "COMPLETED";
+      } else if (mode === "INCOMPLETE") {
+        _summarySurveyFilter = "ALL";
+        _summaryStatusFilter = "INCOMPLETE";
+      }
+      const svSel = document.getElementById("sum-survey-filter-sel");
+      if (svSel) svSel.value = _summarySurveyFilter;
+      const stSel = document.getElementById("sum-status-filter-sel");
+      if (stSel) stSel.value = _summaryStatusFilter;
+      renderSummaryStatusPage();
+    }
+
+    function _syncSummaryKpiActiveRings() {
+      const ringMap = [
+        ["sum-card-total", _summarySurveyFilter === "ALL" && _summaryStatusFilter === "ALL", "ring-slate-400"],
+        ["sum-card-surveyed", _summarySurveyFilter === "DONE" && _summaryStatusFilter === "ALL", "ring-emerald-500"],
+        ["sum-card-notsurveyed", _summarySurveyFilter === "NOT_DONE" && _summaryStatusFilter === "ALL", "ring-rose-500"],
+        ["sum-card-submits", false, "ring-sky-500"],
+        ["sum-card-done", _summaryStatusFilter === "COMPLETED", "ring-emerald-500"],
+        ["sum-card-incomplete", _summaryStatusFilter === "INCOMPLETE" || _summaryStatusFilter === "PARTIAL" || _summaryStatusFilter === "MISSING", "ring-amber-500"],
+      ];
+      ringMap.forEach(([id, active, ringCls]) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.classList.toggle("ring-2", active);
+        el.classList.toggle(ringCls, active);
+        el.classList.toggle("shadow-md", active);
+      });
+    }
+
     function renderSummaryStatusPage() {
       const rows = computeDealerSummaryStatuses();
       updateSummaryDealerMsBtn(rows);
+      _syncSummaryKpiActiveRings();
       const q = (document.getElementById("sum-search-inp")?.value || "").trim().toLowerCase();
       const tot = rows.length;
       const surveyedCnt = rows.filter(r => r.didSurvey).length;
@@ -10234,7 +10278,8 @@
         if (_summarySelectedDealers.size > 0 && !_summarySelectedDealers.has(r.rd)) return false;
         if (_summarySurveyFilter === "DONE" && !r.didSurvey) return false;
         if (_summarySurveyFilter === "NOT_DONE" && r.didSurvey) return false;
-        if (_summaryStatusFilter !== "ALL" && r.status !== _summaryStatusFilter) return false;
+        if (_summaryStatusFilter === "INCOMPLETE" && r.status === "COMPLETED") return false;
+        if (_summaryStatusFilter !== "ALL" && _summaryStatusFilter !== "INCOMPLETE" && r.status !== _summaryStatusFilter) return false;
         if (q && !r.rd.toLowerCase().includes(q) && !r.dealer.toLowerCase().includes(q)) return false;
         return true;
       });
@@ -10293,7 +10338,8 @@
         if (_summarySelectedDealers.size > 0 && !_summarySelectedDealers.has(r.rd)) return false;
         if (_summarySurveyFilter === "DONE" && !r.didSurvey) return false;
         if (_summarySurveyFilter === "NOT_DONE" && r.didSurvey) return false;
-        if (_summaryStatusFilter !== "ALL" && r.status !== _summaryStatusFilter) return false;
+        if (_summaryStatusFilter === "INCOMPLETE" && r.status === "COMPLETED") return false;
+        if (_summaryStatusFilter !== "ALL" && _summaryStatusFilter !== "INCOMPLETE" && r.status !== _summaryStatusFilter) return false;
         if (q && !r.rd.toLowerCase().includes(q) && !r.dealer.toLowerCase().includes(q)) return false;
         return true;
       });
