@@ -223,22 +223,13 @@ async function resolveGeoFromLatLon(env, lat, lon, dealer, locationHint = "") {
   const validGps = Number.isFinite(lat) && Number.isFinite(lon) && !isFakePhnomPenhFallback(lat, lon);
   if (validGps) {
     const px = lon * geo.scale, py = lat * geo.scale;
-    // 1. Exact point-in-polygon inside the submitted dealer's communes
+    // 1. Exact point-in-polygon inside the submitted dealer's own communes
     for (const c of dComms) {
       if (Array.isArray(c) && Array.isArray(c[2]) && pointInFlatRing(px, py, c[2])) {
         return makeRes(c, dCode);
       }
     }
-    // 2. Exact point-in-polygon across all Cambodia communes (only if close to dealer's province or no dealer communes)
-    for (const [k, list] of Object.entries(geo.comms)) {
-      if (k === "_scale" || k === dCode || !Array.isArray(list)) continue;
-      for (const c of list) {
-        if (Array.isArray(c) && Array.isArray(c[2]) && pointInFlatRing(px, py, c[2])) {
-          return makeRes(c, k);
-        }
-      }
-    }
-    // 3. Nearest commune centroid inside the dealer's territory
+    // 2. Nearest commune centroid STRICTLY inside the dealer's own territory (100% in-dealer accuracy!)
     let best = null, bestD2 = Infinity;
     for (const c of dComms) {
       const r = Array.isArray(c) && Array.isArray(c[2]) ? c[2] : null;
@@ -250,6 +241,15 @@ async function resolveGeoFromLatLon(env, lat, lon, dealer, locationHint = "") {
       if (d2 < bestD2) { bestD2 = d2; best = c; }
     }
     if (best) return makeRes(best, dCode);
+    // 3. Only if dealer has no KML communes at all, search all Cambodia communes
+    for (const [k, list] of Object.entries(geo.comms)) {
+      if (k === "_scale" || k === dCode || !Array.isArray(list)) continue;
+      for (const c of list) {
+        if (Array.isArray(c) && Array.isArray(c[2]) && pointInFlatRing(px, py, c[2])) {
+          return makeRes(c, k);
+        }
+      }
+    }
   }
 
   // 4. Text fallback when GPS is missing or fake Phnom Penh fallback: match Khmer/English commune name in locationHint inside dealer's communes
@@ -713,20 +713,30 @@ export default {
           if (best) dealerModeGeo[d] = best;
         }
 
+        const geoCacheAll = await loadGeoCache(env);
+        const validCommsByD = {};
+        if (geoCacheAll && geoCacheAll.comms) {
+          for (const [dk, list] of Object.entries(geoCacheAll.comms)) {
+            if (dk === "_scale" || !Array.isArray(list)) continue;
+            validCommsByD[dk] = new Set(list.map(c => String(c[4] || c[0] || "")));
+          }
+        }
         const stmt = env.DB.prepare(
           `UPDATE submissions
            SET lat = ?, lon = ?, province = ?, district = ?, commune = ?, commune_key = ?
            WHERE id = ?`
         );
         const updates = [];
-        let latFilled = 0, fakeFixed = 0, geoFilled = 0;
+        let latFilled = 0, fakeFixed = 0, outOfDealerFixed = 0, geoFilled = 0;
         for (const r of allRows) {
           const d = String(r.dealer || "").trim().toUpperCase();
           let lat = r.lat !== null && r.lat !== undefined && r.lat !== "" ? Number(r.lat) : NaN;
           let lon = r.lon !== null && r.lon !== undefined && r.lon !== "" ? Number(r.lon) : NaN;
           const isFake = isFakePhnomPenhFallback(lat, lon) || (r.commune === "សង្កាត់បឹងកេងកងទី ១" && !["CA1","CA2","CA3","CA4","CA5","CA6","CA7","CA8","CA9"].includes(d));
-          const needsFix = isFake || !Number.isFinite(lat) || !Number.isFinite(lon) || !r.province || !r.district || !r.commune || !r.commune_key;
+          const isOutOfDealer = Boolean(validCommsByD[d] && r.commune && !validCommsByD[d].has(String(r.commune)));
+          const needsFix = isFake || isOutOfDealer || !Number.isFinite(lat) || !Number.isFinite(lon) || !r.province || !r.district || !r.commune || !r.commune_key;
           if (!needsFix) continue;
+          if (isOutOfDealer && !isFake) outOfDealerFixed++;
 
           let payload = {};
           try { payload = JSON.parse(r.payload_json || "{}"); } catch (_) {}
@@ -793,7 +803,7 @@ export default {
         for (let i = 0; i < updates.length; i += 100) {
           await env.DB.batch(updates.slice(i, i + 100));
         }
-        return jsonResponse({ ok: true, scanned: allRows.length, updated: updates.length, fakeFixed, latFilled, geoFilled });
+        return jsonResponse({ ok: true, scanned: allRows.length, updated: updates.length, fakeFixed, outOfDealerFixed, latFilled, geoFilled });
       }
 
       // 5. Submissions CRUD (D1 Database — Replaces KoboToolbox 100%)
