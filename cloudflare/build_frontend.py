@@ -1060,6 +1060,11 @@ def build() -> None:
         dashSel.value = targetDashVal;
         if (typeof dashMapState !== "undefined" && dashMapState) dashMapState.source = targetDashVal;
       }
+      const sumSel = document.getElementById("sum-source-sel");
+      if (sumSel) {
+        sumSel.innerHTML = sorted.map(([, opt]) => `<option value="${opt.val}">${opt.label}</option>`).join("");
+        sumSel.value = reportSource || latestVal;
+      }
       if (isFirstAutoPick) {
         if (typeof populateReportDealerSelect === "function") populateReportDealerSelect();
         if (typeof updateReportDealerMsUI === "function") updateReportDealerMsUI();
@@ -1557,22 +1562,132 @@ def build() -> None:
 
     // ==================== NEW 3RD ADMIN PAGE: DEALER SUMMARY STATUS TRACKER ====================
     let _summaryRegionFilter = "ALL";
+    let _summarySurveyFilter = "ALL";
     let _summaryStatusFilter = "ALL";
+    const _summarySelectedDealers = new Set();
+
+    function onSumSourceChange(val) {
+      reportSource = val;
+      if (typeof dashMapState !== "undefined" && dashMapState) dashMapState.source = val;
+      const rSel = document.getElementById("report-source");
+      if (rSel && rSel.value !== val) rSel.value = val;
+      const dSel = document.getElementById("dash-source-sel");
+      if (dSel && dSel.value !== val) dSel.value = val;
+      renderSummaryStatusPage();
+    }
+
+    function toggleSummaryDealerDropdown(ev) {
+      if (ev) ev.stopPropagation();
+      const pop = document.getElementById("sum-dealer-ms-pop");
+      if (!pop) return;
+      const opening = pop.classList.contains("hidden");
+      pop.classList.toggle("hidden");
+      if (opening) renderSummaryDealerMsList();
+    }
+
+    function toggleSummaryDealerItem(rd) {
+      if (_summarySelectedDealers.has(rd)) _summarySelectedDealers.delete(rd);
+      else _summarySelectedDealers.add(rd);
+      renderSummaryDealerMsList();
+      renderSummaryStatusPage();
+    }
+
+    function clearSummaryDealerFilter() {
+      _summarySelectedDealers.clear();
+      renderSummaryDealerMsList();
+      renderSummaryStatusPage();
+    }
+
+    function updateSummaryDealerMsBtn(allRows) {
+      const lbl = document.getElementById("sum-dealer-ms-lbl");
+      if (!lbl) return;
+      const cnt = _summarySelectedDealers.size;
+      if (cnt === 0) {
+        lbl.textContent = `All Dealers (${allRows.length})`;
+      } else if (cnt <= 3) {
+        lbl.textContent = [..._summarySelectedDealers].join(", ");
+      } else {
+        lbl.textContent = `${cnt} Dealers Selected`;
+      }
+    }
+
+    function renderSummaryDealerMsList() {
+      const host = document.getElementById("sum-dealer-ms-list");
+      if (!host) return;
+      const q = (document.getElementById("sum-dealer-ms-search")?.value || "").trim().toLowerCase();
+      const rows = computeDealerSummaryStatuses().filter(r => {
+        if (_summaryRegionFilter !== "ALL" && r.region !== _summaryRegionFilter) return false;
+        if (q && !r.rd.toLowerCase().includes(q) && !r.dealer.toLowerCase().includes(q)) return false;
+        return true;
+      });
+      if (!rows.length) {
+        host.innerHTML = `<div class="py-3 text-center text-[11px] text-slate-400">No dealers match</div>`;
+        return;
+      }
+      host.innerHTML = rows.map(r => {
+        const checked = _summarySelectedDealers.has(r.rd);
+        const dot = r.didSurvey ? "bg-emerald-500" : "bg-rose-400";
+        return `
+          <label class="flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg text-[11px] cursor-pointer hover:bg-slate-50 ${checked ? "bg-emerald-50 text-[#006837] font-bold" : "text-slate-700"}">
+            <span class="flex items-center gap-2 min-w-0">
+              <input type="checkbox" ${checked ? "checked" : ""} onchange="toggleSummaryDealerItem('${r.rd}')"
+                class="accent-emerald-600 rounded w-3.5 h-3.5 cursor-pointer shrink-0" />
+              <span class="w-1.5 h-1.5 rounded-full ${dot} shrink-0"></span>
+              <span class="truncate">${r.rd}</span>
+            </span>
+            <span class="text-[10px] font-semibold opacity-70 shrink-0 tabular-nums">${r.totalSubmit} sub</span>
+          </label>`;
+      }).join("");
+    }
+
+    document.addEventListener("click", (ev) => {
+      const pop = document.getElementById("sum-dealer-ms-pop");
+      const wrap = document.getElementById("sum-dealer-ms-wrap");
+      if (pop && !pop.classList.contains("hidden") && wrap && !wrap.contains(ev.target)) {
+        pop.classList.add("hidden");
+      }
+    });
+
+    function getMasterDealerCatalog() {
+      const map = new Map();
+      if (typeof KML_TERRITORIES !== "undefined" && KML_TERRITORIES && Array.isArray(KML_TERRITORIES.dealers)) {
+        KML_TERRITORIES.dealers.forEach(d => {
+          if (!Array.isArray(d) || !d[0]) return;
+          const dealer = String(d[0]).trim().toUpperCase();
+          const region = String(d[1] || "R1").trim().toUpperCase();
+          if (dealer) map.set(`${region}-${dealer}`, { rd: `${region}-${dealer}`, region, dealer });
+        });
+      }
+      if (typeof SURVEY_2026_11_28 !== "undefined" && SURVEY_2026_11_28 && SURVEY_2026_11_28.reports) {
+        Object.keys(SURVEY_2026_11_28.reports).forEach(rd => {
+          if (rd === "ALL" || map.has(rd)) return;
+          const [region, dealer] = rd.includes("-") ? rd.split("-", 2) : ["R1", rd];
+          map.set(rd, { rd, region: region.toUpperCase(), dealer: dealer.toUpperCase() });
+        });
+      }
+      return map;
+    }
 
     function computeDealerSummaryStatuses() {
       const customNotes = _loadAllCustomNotes();
       const activeSrc = String((typeof reportSource !== "undefined" && reportSource) || (typeof dashMapState !== "undefined" && dashMapState && dashMapState.source) || "s20261128");
+      const catalog = getMasterDealerCatalog();
+
       if (activeSrc.startsWith("date:")) {
         const targetDate = activeSrc.slice(5);
         const allRows = (Array.isArray(window._cfLiveRows) ? window._cfLiveRows : []).filter(r => String(r.report_date || "").slice(0, 10) === targetDate);
         const byRd = new Map();
+        catalog.forEach((m, rd) => {
+          byRd.set(rd, { rd, region: m.region, dealer: m.dealer, totalSubmit: 0, outlets: 0, iss: [], sug: [] });
+        });
         allRows.forEach(r => {
           const region = String(r.region || "R1").toUpperCase();
           const dealer = String(r.dealer || "").toUpperCase();
           if (!dealer) return;
           const rd = `${region}-${dealer}`;
-          if (!byRd.has(rd)) byRd.set(rd, { rd, region, dealer, outlets: 0, iss: [], sug: [] });
+          if (!byRd.has(rd)) byRd.set(rd, { rd, region, dealer, totalSubmit: 0, outlets: 0, iss: [], sug: [] });
           const g = byRd.get(rd);
+          g.totalSubmit++;
           const isSum = (typeof isSummaryName === "function") && isSummaryName(r.outlet_name);
           if (!isSum) g.outlets++;
           const ki = String(r.key_issues_detail || "").trim();
@@ -1587,10 +1702,13 @@ def build() -> None:
           const sugList = (Array.isArray(saved.suggestions) ? saved.suggestions : g.sug).filter(x => x && x !== "—" && !String(x).startsWith("— No "));
           const hasIss = issList.length > 0;
           const hasSug = sugList.length > 0;
+          const didSurvey = g.totalSubmit > 0;
           const status = (hasIss && hasSug) ? "COMPLETED" : ((hasIss || hasSug) ? "PARTIAL" : "MISSING");
           rows.push({
             rd, region: g.region, dealer: g.dealer,
             date: targetDate,
+            didSurvey,
+            totalSubmit: g.totalSubmit,
             outlets: g.outlets,
             issCount: issList.length,
             sugCount: sugList.length,
@@ -1598,43 +1716,62 @@ def build() -> None:
             previewIss: issList[0] || "—",
           });
         });
-        return rows.sort((a, b) => a.rd.localeCompare(b.rd));
+        return rows.sort((a, b) => (b.didSurvey - a.didSurvey) || (b.totalSubmit - a.totalSubmit) || a.rd.localeCompare(b.rd));
       }
+
       const reps = (typeof SURVEY_2026_11_28 !== "undefined" && SURVEY_2026_11_28 && SURVEY_2026_11_28.reports) ? SURVEY_2026_11_28.reports : {};
-      const rows = [];
+      const byRd = new Map();
+      catalog.forEach((m, rd) => {
+        byRd.set(rd, { rd, region: m.region, dealer: m.dealer, rec: reps[rd] || null });
+      });
       Object.entries(reps).forEach(([rd, rec]) => {
-        if (rd === "ALL") return;
+        if (rd === "ALL" || byRd.has(rd)) return;
         const [region, dealer] = rd.includes("-") ? rd.split("-", 2) : ["R1", rd];
+        byRd.set(rd, { rd, region, dealer, rec });
+      });
+      const rows = [];
+      byRd.forEach(({ rd, region, dealer, rec }) => {
         const saved = customNotes[rd] || {};
-        const issList = (Array.isArray(saved.issues) ? saved.issues : (rec.iss || [])).filter(x => x && x !== "—" && !String(x).startsWith("— No "));
-        const sugList = (Array.isArray(saved.suggestions) ? saved.suggestions : (rec.sug || [])).filter(x => x && x !== "—" && !String(x).startsWith("— No "));
+        const issList = (Array.isArray(saved.issues) ? saved.issues : ((rec && rec.iss) || [])).filter(x => x && x !== "—" && !String(x).startsWith("— No "));
+        const sugList = (Array.isArray(saved.suggestions) ? saved.suggestions : ((rec && rec.sug) || [])).filter(x => x && x !== "—" && !String(x).startsWith("— No "));
         const hasIss = issList.length > 0;
         const hasSug = sugList.length > 0;
+        const outlets = (rec && rec.tot) ? Number(rec.tot) : 0;
+        const didSurvey = outlets > 0 || hasIss || hasSug;
         const status = (hasIss && hasSug) ? "COMPLETED" : ((hasIss || hasSug) ? "PARTIAL" : "MISSING");
         rows.push({
           rd, region, dealer,
-          date: rec.dt || "2026-11-28",
-          outlets: rec.tot || 0,
+          date: (rec && rec.dt) || "2026-11-28",
+          didSurvey,
+          totalSubmit: outlets,
+          outlets,
           issCount: issList.length,
           sugCount: sugList.length,
           hasIss, hasSug, status,
           previewIss: issList[0] || "—",
         });
       });
-      return rows.sort((a, b) => a.rd.localeCompare(b.rd));
+      return rows.sort((a, b) => (b.didSurvey - a.didSurvey) || (b.totalSubmit - a.totalSubmit) || a.rd.localeCompare(b.rd));
     }
 
     function renderSummaryStatusPage() {
       const rows = computeDealerSummaryStatuses();
+      updateSummaryDealerMsBtn(rows);
       const q = (document.getElementById("sum-search-inp")?.value || "").trim().toLowerCase();
       const tot = rows.length;
+      const surveyedCnt = rows.filter(r => r.didSurvey).length;
+      const notSurveyedCnt = tot - surveyedCnt;
+      const totalSubmits = rows.reduce((s, r) => s + (r.totalSubmit || 0), 0);
       const doneCnt = rows.filter(r => r.status === "COMPLETED").length;
       const partCnt = rows.filter(r => r.status === "PARTIAL").length;
       const missCnt = rows.filter(r => r.status === "MISSING").length;
-      const pct = tot ? Math.round((doneCnt / tot) * 100) : 0;
+      const pct = tot ? Math.round((surveyedCnt / tot) * 100) : 0;
 
       const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
       setTxt("sum-kpi-total", tot);
+      setTxt("sum-kpi-surveyed", surveyedCnt);
+      setTxt("sum-kpi-notsurveyed", notSurveyedCnt);
+      setTxt("sum-kpi-submits", totalSubmits);
       setTxt("sum-kpi-done", doneCnt);
       setTxt("sum-kpi-partial", partCnt);
       setTxt("sum-kpi-missing", missCnt);
@@ -1644,6 +1781,9 @@ def build() -> None:
 
       const filtered = rows.filter(r => {
         if (_summaryRegionFilter !== "ALL" && r.region !== _summaryRegionFilter) return false;
+        if (_summarySelectedDealers.size > 0 && !_summarySelectedDealers.has(r.rd)) return false;
+        if (_summarySurveyFilter === "DONE" && !r.didSurvey) return false;
+        if (_summarySurveyFilter === "NOT_DONE" && r.didSurvey) return false;
         if (_summaryStatusFilter !== "ALL" && r.status !== _summaryStatusFilter) return false;
         if (q && !r.rd.toLowerCase().includes(q) && !r.dealer.toLowerCase().includes(q)) return false;
         return true;
@@ -1652,20 +1792,26 @@ def build() -> None:
       const tbody = document.getElementById("sum-status-tbody");
       if (!tbody) return;
       if (!filtered.length) {
-        tbody.innerHTML = `<tr><td colspan="8" class="py-8 text-center text-xs text-slate-400">No dealers match your filter</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="10" class="py-8 text-center text-xs text-slate-400">No dealers match your filter</td></tr>`;
         return;
       }
       tbody.innerHTML = filtered.map(r => {
+        const surveyBadge = r.didSurvey
+          ? `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10.5px] font-semibold bg-emerald-50 text-[#006837] border border-emerald-200/80"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>Done Survey</span>`
+          : `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10.5px] font-semibold bg-slate-100 text-slate-600 border border-slate-200"><span class="w-1.5 h-1.5 rounded-full bg-rose-400"></span>Not Survey</span>`;
         const badge = r.status === "COMPLETED"
           ? `<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10.5px] font-semibold bg-emerald-50 text-[#006837] border border-emerald-200/80"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>Completed</span>`
           : (r.status === "PARTIAL"
             ? `<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10.5px] font-semibold bg-amber-50 text-amber-700 border border-amber-200/80"><span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>Partial</span>`
             : `<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10.5px] font-semibold bg-rose-50 text-rose-700 border border-rose-200/80"><span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>Missing</span>`);
+        const rowBg = r.didSurvey ? "hover:bg-slate-50/90" : "bg-rose-50/30 hover:bg-rose-50/60";
         return `
-          <tr class="border-b border-slate-100 hover:bg-slate-50/90 transition-colors text-xs">
+          <tr class="border-b border-slate-100 ${rowBg} transition-colors text-xs">
             <td class="py-2.5 px-3 font-mono text-[11px] text-slate-500">${r.date}</td>
             <td class="py-2.5 px-3 font-semibold text-slate-600">${r.region}</td>
             <td class="py-2.5 px-3 font-bold text-slate-900">${r.dealer}</td>
+            <td class="py-2.5 px-3 text-center">${surveyBadge}</td>
+            <td class="py-2.5 px-3 text-center font-bold ${r.totalSubmit > 0 ? "text-[#006837]" : "text-slate-400"} tabular-nums">${r.totalSubmit}</td>
             <td class="py-2.5 px-3 text-center font-semibold text-slate-700 tabular-nums">${r.outlets}</td>
             <td class="py-2.5 px-3 text-center">${r.hasIss ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-50 text-[#006837] font-semibold text-[11px] tabular-nums">${r.issCount}</span>` : `<span class="inline-flex items-center px-2 py-0.5 rounded-md bg-rose-50 text-rose-600 font-semibold text-[11px] tabular-nums">0</span>`}</td>
             <td class="py-2.5 px-3 text-center">${r.hasSug ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-50 text-[#006837] font-semibold text-[11px] tabular-nums">${r.sugCount}</span>` : `<span class="inline-flex items-center px-2 py-0.5 rounded-md bg-rose-50 text-rose-600 font-semibold text-[11px] tabular-nums">0</span>`}</td>
@@ -1691,16 +1837,26 @@ def build() -> None:
     }
 
     function exportSummaryStatusCSV() {
-      const rows = computeDealerSummaryStatuses();
-      const lines = [["Date", "Region", "Dealer", "Outlets", "Key Issues Count", "Suggestions Count", "Status"].join(",")];
+      const q = (document.getElementById("sum-search-inp")?.value || "").trim().toLowerCase();
+      const rows = computeDealerSummaryStatuses().filter(r => {
+        if (_summaryRegionFilter !== "ALL" && r.region !== _summaryRegionFilter) return false;
+        if (_summarySelectedDealers.size > 0 && !_summarySelectedDealers.has(r.rd)) return false;
+        if (_summarySurveyFilter === "DONE" && !r.didSurvey) return false;
+        if (_summarySurveyFilter === "NOT_DONE" && r.didSurvey) return false;
+        if (_summaryStatusFilter !== "ALL" && r.status !== _summaryStatusFilter) return false;
+        if (q && !r.rd.toLowerCase().includes(q) && !r.dealer.toLowerCase().includes(q)) return false;
+        return true;
+      });
+      const lines = [["Date", "Region", "Dealer", "Survey Status", "Total Submit", "Outlets", "Key Issues Count", "Suggestions Count", "Summary Status"].join(",")];
       rows.forEach(r => {
+        const svLabel = r.didSurvey ? "Done Survey" : "Not Survey";
         const stLabel = r.status === "COMPLETED" ? "Completed" : (r.status === "PARTIAL" ? "Partial Summary" : "Missing Summary");
-        lines.push([r.date, r.region, r.dealer, r.outlets, r.issCount, r.sugCount, stLabel].join(","));
+        lines.push([r.date, r.region, r.dealer, svLabel, r.totalSubmit, r.outlets, r.issCount, r.sugCount, stLabel].join(","));
       });
       const blob = new Blob(["\uFEFF" + lines.join("\n")], { type: "text/csv;charset=utf-8;" });
       const a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
-      a.download = `CMFB_Dealer_Summary_Status_${rows[0]?.date || "2026-11-28"}.csv`;
+      a.download = `CMFB_Dealer_Summary_Status_${rows[0]?.date || "2026-12-05"}.csv`;
       document.body.appendChild(a);
       a.click();
       setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
@@ -2194,48 +2350,83 @@ def build() -> None:
               <p class="text-xs text-slate-500 mt-0.5">Live tracking of <strong class="text-slate-700">បញ្ហាទីផ្សារ (Key Issues)</strong> &amp; <strong class="text-slate-700">បញ្ហាត្រូវដោះស្រាយ (Suggestions)</strong> across all dealers</p>
             </div>
           </div>
-          <div class="flex items-center gap-2">
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="sum-source-sel" onchange="onSumSourceChange(this.value)"
+              class="rounded-xl bg-white hover:bg-slate-50 border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 focus:outline-none focus:border-[#006837] cursor-pointer">
+              <option value="s20261128">Date: 2026-11-28</option>
+            </select>
             <button type="button" onclick="renderSummaryStatusPage()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-white text-slate-700 border border-slate-200 hover:border-emerald-300 hover:text-[#006837] cursor-pointer transition-colors">{SVG_REFRESH}<span>Refresh</span></button>
             <button type="button" onclick="exportSummaryStatusCSV()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-white shadow-sm hover:opacity-95 cursor-pointer transition-opacity" style="background-color:#006837;">{SVG_DOWNLOAD}<span>Export CSV</span></button>
           </div>
         </div>
 
-        <!-- 4 Executive KPI Cards -->
-        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
-          <div class="cmfb-motion-card cmfb-stagger-1 bg-white rounded-2xl p-4 border border-slate-200/80">
-            <div class="flex items-center justify-between text-[10.5px] font-semibold uppercase tracking-wider text-slate-400"><span>Total Dealers</span><span class="w-2 h-2 rounded-full bg-slate-300"></span></div>
-            <div id="sum-kpi-total" class="text-2xl sm:text-3xl font-bold text-slate-900 mt-1.5 tabular-nums">64</div>
-            <div class="mt-2.5 h-1.5 w-full rounded-full bg-slate-100 overflow-hidden"><div id="sum-kpi-bar" class="h-full rounded-full bg-[#006837] transition-all duration-500" style="width:0%"></div></div>
-            <div class="text-[10.5px] text-slate-400 mt-1.5 flex justify-between"><span>Completion Rate</span><strong id="sum-kpi-pct" class="text-[#006837] tabular-nums">0%</strong></div>
+        <!-- 6 Executive KPI Cards -->
+        <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
+          <div class="cmfb-motion-card cmfb-stagger-1 bg-white rounded-2xl p-3.5 border border-slate-200/80">
+            <div class="flex items-center justify-between text-[10px] font-semibold uppercase tracking-wider text-slate-400"><span>Total Dealers</span><span class="w-2 h-2 rounded-full bg-slate-300"></span></div>
+            <div id="sum-kpi-total" class="text-2xl font-bold text-slate-900 mt-1 tabular-nums">65</div>
+            <div class="mt-2 h-1.5 w-full rounded-full bg-slate-100 overflow-hidden"><div id="sum-kpi-bar" class="h-full rounded-full bg-[#006837] transition-all duration-500" style="width:0%"></div></div>
+            <div class="text-[10px] text-slate-400 mt-1 flex justify-between"><span>Survey Coverage</span><strong id="sum-kpi-pct" class="text-[#006837] tabular-nums">0%</strong></div>
           </div>
-          <div class="cmfb-motion-card cmfb-stagger-2 bg-white rounded-2xl p-4 border border-emerald-200/80">
-            <div class="flex items-center justify-between text-[10.5px] font-semibold uppercase tracking-wider text-[#006837]"><span>Completed</span><span class="w-2 h-2 rounded-full bg-emerald-500"></span></div>
-            <div id="sum-kpi-done" class="text-2xl sm:text-3xl font-bold text-[#006837] mt-1.5 tabular-nums">0</div>
-            <div class="text-[10.5px] text-slate-400 mt-2">Has both បញ្ហាទីផ្សារ &amp; បញ្ហាត្រូវដោះស្រាយ</div>
+          <div class="cmfb-motion-card cmfb-stagger-2 bg-white rounded-2xl p-3.5 border border-emerald-200/80">
+            <div class="flex items-center justify-between text-[10px] font-semibold uppercase tracking-wider text-[#006837]"><span>Done Survey</span><span class="w-2 h-2 rounded-full bg-emerald-500"></span></div>
+            <div id="sum-kpi-surveyed" class="text-2xl font-bold text-[#006837] mt-1 tabular-nums">0</div>
+            <div class="text-[10px] text-slate-400 mt-1.5">បានចុះស្ទង់មតិទីផ្សារ</div>
           </div>
-          <div class="cmfb-motion-card cmfb-stagger-3 bg-white rounded-2xl p-4 border border-amber-200/80">
-            <div class="flex items-center justify-between text-[10.5px] font-semibold uppercase tracking-wider text-amber-600"><span>Partial</span><span class="w-2 h-2 rounded-full bg-amber-500"></span></div>
-            <div id="sum-kpi-partial" class="text-2xl sm:text-3xl font-bold text-amber-600 mt-1.5 tabular-nums">0</div>
-            <div class="text-[10.5px] text-slate-400 mt-2">Missing either Issues or Suggestions</div>
+          <div class="cmfb-motion-card cmfb-stagger-3 bg-white rounded-2xl p-3.5 border border-rose-200/80">
+            <div class="flex items-center justify-between text-[10px] font-semibold uppercase tracking-wider text-rose-600"><span>Not Survey</span><span class="w-2 h-2 rounded-full bg-rose-500"></span></div>
+            <div id="sum-kpi-notsurveyed" class="text-2xl font-bold text-rose-600 mt-1 tabular-nums">0</div>
+            <div class="text-[10px] text-slate-400 mt-1.5">មិនទាន់ចុះស្ទង់មតិ</div>
           </div>
-          <div class="cmfb-motion-card cmfb-stagger-4 bg-white rounded-2xl p-4 border border-rose-200/80">
-            <div class="flex items-center justify-between text-[10.5px] font-semibold uppercase tracking-wider text-rose-600"><span>Missing</span><span class="w-2 h-2 rounded-full bg-rose-500"></span></div>
-            <div id="sum-kpi-missing" class="text-2xl sm:text-3xl font-bold text-rose-600 mt-1.5 tabular-nums">0</div>
-            <div class="text-[10.5px] text-slate-400 mt-2">No Key Issues &amp; no Suggestions yet</div>
+          <div class="cmfb-motion-card cmfb-stagger-4 bg-white rounded-2xl p-3.5 border border-sky-200/80">
+            <div class="flex items-center justify-between text-[10px] font-semibold uppercase tracking-wider text-sky-700"><span>Total Submit</span><span class="w-2 h-2 rounded-full bg-sky-500"></span></div>
+            <div id="sum-kpi-submits" class="text-2xl font-bold text-sky-700 mt-1 tabular-nums">0</div>
+            <div class="text-[10px] text-slate-400 mt-1.5">សរុបការផ្ញើទាំងអស់</div>
+          </div>
+          <div class="cmfb-motion-card cmfb-stagger-2 bg-white rounded-2xl p-3.5 border border-emerald-200/80">
+            <div class="flex items-center justify-between text-[10px] font-semibold uppercase tracking-wider text-[#006837]"><span>Summary Done</span><span class="w-2 h-2 rounded-full bg-emerald-500"></span></div>
+            <div id="sum-kpi-done" class="text-2xl font-bold text-[#006837] mt-1 tabular-nums">0</div>
+            <div class="text-[10px] text-slate-400 mt-1.5">មានបញ្ហា + ដំណោះស្រាយ</div>
+          </div>
+          <div class="cmfb-motion-card cmfb-stagger-4 bg-white rounded-2xl p-3.5 border border-amber-200/80">
+            <div class="flex items-center justify-between text-[10px] font-semibold uppercase tracking-wider text-amber-600"><span>Partial / Missing</span><span class="w-2 h-2 rounded-full bg-amber-500"></span></div>
+            <div class="text-2xl font-bold text-amber-600 mt-1 tabular-nums"><span id="sum-kpi-partial">0</span> / <span id="sum-kpi-missing" class="text-rose-600">0</span></div>
+            <div class="text-[10px] text-slate-400 mt-1.5">ខ្វះសង្ខេបបញ្ហា/ដំណោះស្រាយ</div>
           </div>
         </div>
 
         <!-- Filters -->
         <div class="bg-white rounded-2xl p-3 border border-slate-200/80 flex flex-wrap items-center gap-2.5">
           <input type="text" id="sum-search-inp" oninput="renderSummaryStatusPage()" placeholder="Search dealer (e.g. CA8, PKB4, RTK4)..."
-            class="flex-1 min-w-[180px] rounded-xl bg-slate-50 border border-slate-200 px-3 py-2 text-xs font-medium focus:outline-none focus:bg-white focus:border-[#006837]" />
+            class="flex-1 min-w-[170px] rounded-xl bg-slate-50 border border-slate-200 px-3 py-2 text-xs font-medium focus:outline-none focus:bg-white focus:border-[#006837]" />
           <select onchange="_summaryRegionFilter=this.value;renderSummaryStatusPage();" class="rounded-xl bg-slate-50 border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 cursor-pointer focus:outline-none focus:border-[#006837]">
             <option value="ALL">All Regions (R1–R8)</option>
             <option value="R1">R1</option><option value="R2">R2</option><option value="R3">R3</option><option value="R4">R4</option>
             <option value="R5">R5</option><option value="R6">R6</option><option value="R7">R7</option><option value="R8">R8</option>
           </select>
+          <div id="sum-dealer-ms-wrap" class="relative">
+            <button type="button" id="sum-dealer-ms-btn" onclick="toggleSummaryDealerDropdown(event)"
+              class="rounded-xl bg-slate-50 hover:bg-white border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 flex items-center gap-2 cursor-pointer min-w-[165px] justify-between">
+              <span id="sum-dealer-ms-lbl" class="truncate max-w-[160px]">All Dealers</span>
+              <svg class="w-3.5 h-3.5 opacity-60 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+            </button>
+            <div id="sum-dealer-ms-pop" class="hidden absolute left-0 sm:right-0 sm:left-auto top-full mt-1.5 w-64 rounded-2xl border border-slate-200 bg-white shadow-2xl p-2.5 z-50">
+              <input type="text" id="sum-dealer-ms-search" oninput="renderSummaryDealerMsList()" placeholder="Search dealer..."
+                class="w-full rounded-lg bg-slate-50 border border-slate-200 px-2.5 py-1.5 text-[11px] mb-2 focus:outline-none focus:border-[#006837]" />
+              <div class="flex items-center justify-between px-1 pb-1.5 mb-1.5 border-b border-slate-100 text-[10px] font-bold">
+                <button type="button" onclick="clearSummaryDealerFilter()" class="cursor-pointer text-[#006837] hover:underline">All Dealers</button>
+                <button type="button" onclick="clearSummaryDealerFilter()" class="cursor-pointer text-slate-400 hover:text-slate-700">Clear</button>
+              </div>
+              <div id="sum-dealer-ms-list" class="max-h-60 overflow-y-auto space-y-0.5 pr-0.5"></div>
+            </div>
+          </div>
+          <select onchange="_summarySurveyFilter=this.value;renderSummaryStatusPage();" class="rounded-xl bg-slate-50 border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 cursor-pointer focus:outline-none focus:border-[#006837]">
+            <option value="ALL">All Survey Status</option>
+            <option value="DONE">Done Survey (បានចុះស្ទង់មតិ)</option>
+            <option value="NOT_DONE">Not Survey (មិនទាន់ចុះស្ទង់មតិ)</option>
+          </select>
           <select onchange="_summaryStatusFilter=this.value;renderSummaryStatusPage();" class="rounded-xl bg-slate-50 border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 cursor-pointer focus:outline-none focus:border-[#006837]">
-            <option value="ALL">All Statuses</option>
+            <option value="ALL">All Summary Status</option>
             <option value="MISSING">Missing Summary</option>
             <option value="PARTIAL">Partial Summary</option>
             <option value="COMPLETED">Completed</option>
@@ -2251,10 +2442,12 @@ def build() -> None:
                   <th class="py-2.5 px-3">Date</th>
                   <th class="py-2.5 px-3">Region</th>
                   <th class="py-2.5 px-3">Dealer</th>
+                  <th class="py-2.5 px-3 text-center">Survey Status</th>
+                  <th class="py-2.5 px-3 text-center">Total Submit</th>
                   <th class="py-2.5 px-3 text-center">Outlets</th>
                   <th class="py-2.5 px-3 text-center">បញ្ហាទីផ្សារ</th>
                   <th class="py-2.5 px-3 text-center">បញ្ហាត្រូវដោះស្រាយ</th>
-                  <th class="py-2.5 px-3 text-center">Status</th>
+                  <th class="py-2.5 px-3 text-center">Summary Status</th>
                   <th class="py-2.5 px-3 text-right">Action</th>
                 </tr>
               </thead>
