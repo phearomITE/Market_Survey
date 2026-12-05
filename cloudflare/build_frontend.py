@@ -6086,8 +6086,8 @@ def build() -> None:
           </div>
         `;
       }).join("");""",
-        """      const summaryItems = items.filter(it => isSummaryName(it.outlet_name));
-      const outletItems = items.filter(it => !isSummaryName(it.outlet_name));
+        """      const summaryItems = items.filter(it => isSummaryName(it.outlet_name) || it._isTeamSummary);
+      const outletItems = items.filter(it => !isSummaryName(it.outlet_name) && !it._isTeamSummary);
       const renderCard = (item, idx, isSum) => {
         const badgeStyle = String(item._status || "").toLowerCase() === "synced"
           ? "background-color: var(--tma-accent-soft); border-color: var(--tma-accent-border); color: var(--tma-accent);"
@@ -6100,6 +6100,10 @@ def build() -> None:
         const hasSugg = Boolean(String(item.initiative_idea_suggestion || "").trim());
         const hasGps = Boolean(String(item.gps_location || "").trim() || (item.lat && item.lon));
         const issuePreview = String(item.key_issues_detail || "").trim().slice(0, 90);
+        const submitterLabel = String(item.telegram_full_name || (item.telegram_username ? "@" + item.telegram_username : "") || "").trim();
+        const teamByBadge = item._isTeamSummary
+          ? `<span class="text-[10px] font-semibold px-2 py-0.5 rounded-md border" style="background:#eff6ff;border-color:#93c5fd;color:#1d4ed8;">👤 ក្រុមការងារ${submitterLabel ? ": " + escapeAttr(submitterLabel) : ""}</span>`
+          : "";
         const cardCls = isSum ? "tma-card tma-history-summary rounded-2xl p-4 space-y-2.5" : "tma-card tma-history-outlet rounded-2xl p-4 space-y-2.5";
         const typeBadge = isSum
           ? `<span class="tma-badge-summary text-[10px] font-bold px-2 py-0.5 rounded-full">📋 សរុបរួម / SUMMARY</span>`
@@ -6109,6 +6113,7 @@ def build() -> None:
           : `${String(item.region || "").toUpperCase()} • ${String(item.dealer || "").toUpperCase()} • ${String(item.final_summary_report_type || "GT").toUpperCase()} • ${item.report_date || ""} • ${checkedCount} SKUs${hasGps ? " • 📍 GPS" : ""}`;
         const summaryChips = isSum ? `
           <div class="flex flex-wrap items-center gap-1.5 pt-0.5">
+            ${teamByBadge}
             <span class="text-[10px] font-semibold px-2 py-0.5 rounded-md border" style="${hasIssues ? "background:#dcfce7;border-color:#86efac;color:#166534;" : "background:#fee2e2;border-color:#fca5a5;color:#991b1b;"}">${hasIssues ? "✓ មានបញ្ហាទីផ្សារ" : "✗ ខ្វះបញ្ហាទីផ្សារ"}</span>
             <span class="text-[10px] font-semibold px-2 py-0.5 rounded-md border" style="${hasSugg ? "background:#dcfce7;border-color:#86efac;color:#166534;" : "background:#fee2e2;border-color:#fca5a5;color:#991b1b;"}">${hasSugg ? "✓ មានដំណោះស្រាយ" : "✗ ខ្វះដំណោះស្រាយ"}</span>
           </div>
@@ -6135,11 +6140,11 @@ def build() -> None:
                 style="background-color: var(--tma-info-soft); border-color: var(--tma-info-border); color: var(--tma-info-text);">
                 <span class="inline-flex items-center gap-1"><svg class="w-3 h-3 shrink-0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg><span>Edit</span></span>
               </button>
-              <button type="button" onclick="deleteHistoryItem('${item._id}')"
+              ${item._isTeamSummary ? "" : `<button type="button" onclick="deleteHistoryItem('${item._id}')"
                 class="tap-spring px-2.5 py-1 rounded-lg border font-medium cursor-pointer"
                 style="background-color: var(--tma-input); border-color: var(--tma-border); color: var(--tma-danger-text);">
                 Delete
-              </button>
+              </button>`}
             </div>
             <pre id="payload-${idx}" class="hidden rounded-xl p-3 text-[10px] font-mono overflow-x-auto border"
               style="background-color: var(--tma-input); border-color: var(--tma-border); color: var(--tma-muted);">${escapeAttr(JSON.stringify(item, null, 2))}</pre>

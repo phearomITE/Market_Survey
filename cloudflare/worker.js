@@ -828,7 +828,48 @@ export default {
         binds.push(limit);
 
         const res = await env.DB.prepare(sql).bind(...binds).all();
-        const items = (res.results || []).map(row => {
+        const ownRows = res.results || [];
+        let mergedRows = [...ownRows];
+        // Also include Final Summary submissions from ANY teammate in the same dealer(s) this week!
+        if (!caller.isAdmin) {
+          const cutoff = getLastSaturday1500SqliteUtc();
+          const dealerSet = new Set(ownRows.map(r => String(r.dealer || "").trim().toUpperCase()).filter(Boolean));
+          if (dealerFilter) dealerSet.add(dealerFilter.trim().toUpperCase());
+          const dealersArr = [...dealerSet];
+          if (dealersArr.length > 0) {
+            const ph = dealersArr.map(() => "?").join(",");
+            const teamSql = `SELECT id, report_date, region, dealer, report_type, group_no, member_no,
+                                    outlet_name, outlet_type, is_new_outlet, phone, location_text,
+                                    lat, lon, province, district, commune, commune_key,
+                                    key_issues, suggestions, payload_json,
+                                    telegram_user_id, telegram_username, telegram_full_name,
+                                    created_at, updated_at
+                             FROM submissions
+                             WHERE id NOT LIKE 'S28-%'
+                               AND UPPER(dealer) IN (${ph})
+                               AND created_at >= ?
+                               AND telegram_user_id != ?
+                               AND (
+                                 TRIM(COALESCE(key_issues,'')) != ''
+                                 OR TRIM(COALESCE(suggestions,'')) != ''
+                                 OR LOWER(COALESCE(outlet_name,'')) LIKE '%summary%'
+                                 OR outlet_name LIKE '%សរុប%'
+                                 OR outlet_name LIKE '%សង្ខេប%'
+                                 OR outlet_name LIKE '%ចុងក្រោយ%'
+                               )
+                             ORDER BY created_at DESC LIMIT 30`;
+            const teamRes = await env.DB.prepare(teamSql).bind(...dealersArr, cutoff, caller.userId).all();
+            const seenIds = new Set(mergedRows.map(r => r.id));
+            for (const tr of (teamRes.results || [])) {
+              if (!seenIds.has(tr.id)) {
+                tr._isTeamSummary = true;
+                mergedRows.push(tr);
+                seenIds.add(tr.id);
+              }
+            }
+          }
+        }
+        const items = mergedRows.map(row => {
           let payload = {};
           try { payload = JSON.parse(row.payload_json || "{}"); } catch (_) {}
           return {
@@ -856,6 +897,8 @@ export default {
             initiative_idea_suggestion: row.suggestions,
             telegram_user_id: row.telegram_user_id,
             telegram_username: row.telegram_username,
+            telegram_full_name: row.telegram_full_name,
+            _isTeamSummary: Boolean(row._isTeamSummary),
             _submittedAt: row.created_at,
             _synced: true,
           };
