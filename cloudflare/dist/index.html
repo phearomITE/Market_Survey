@@ -2417,7 +2417,7 @@
       return wasEdit;
     }
 
-    const CMFB_BUILD_VER = "20261205024756";
+    const CMFB_BUILD_VER = "20261205025131";
     async function _checkAppVersionAndReload() {
       try {
         let serverVer = null;
@@ -9990,23 +9990,22 @@
       }
     });
 
+    const OFFICIAL_65_DEALERS = [
+      ["R1","CA1"],["R1","CA2"],["R1","CA3"],["R1","CA4"],["R1","CA5"],["R1","CA6"],["R1","CA7"],["R1","CA8"],["R1","CA9"],["R1","PTM6"],
+      ["R2","BTI6"],["R2","CPH2"],["R2","KDL1"],["R2","KHT3"],["R2","KRV5"],["R2","KSV5"],["R2","KTB1"],["R2","PKB4"],["R2","PMR5"],["R2","SVA7"],["R2","SVR4"],["R2","TAK2"],
+      ["R3","CUK7"],["R3","KKG3"],["R3","KPS7"],["R3","KPT2"],["R3","KSM1"],["R3","KSP3"],["R3","KTR4"],["R3","PNP6"],["R3","SRA5"],["R3","TPG2"],
+      ["R4","BTB1"],["R4","BVL6"],["R4","KCG4"],["R4","KTL6"],["R4","MRS5"],["R4","PLN4"],["R4","PUS5"],["R4","VVG1"],
+      ["R5","BMC2"],["R5","CHK6"],["R5","KRG7"],["R5","KTH2"],["R5","KTM8"],["R5","PPR8"],["R5","PPT3"],["R5","PUK7"],["R5","SRP1"],
+      ["R6","BTY8"],["R6","KCM1"],["R6","MMT3"],["R6","STT4"],["R6","TKM2"],
+      ["R7","BKE7"],["R7","KRT1"],["R7","KSA5"],["R7","MDK2"],["R7","RTK4"],["R7","SNL6"],["R7","STR3"],
+      ["R8","AVG4"],["R8","CKS1"],["R8","PVH3"],["R8","SMR5"]
+    ];
+
     function getMasterDealerCatalog() {
       const map = new Map();
-      if (typeof KML_TERRITORIES !== "undefined" && KML_TERRITORIES && Array.isArray(KML_TERRITORIES.dealers)) {
-        KML_TERRITORIES.dealers.forEach(d => {
-          if (!Array.isArray(d) || !d[0]) return;
-          const dealer = String(d[0]).trim().toUpperCase();
-          const region = String(d[1] || "R1").trim().toUpperCase();
-          if (dealer) map.set(`${region}-${dealer}`, { rd: `${region}-${dealer}`, region, dealer });
-        });
-      }
-      if (typeof SURVEY_2026_11_28 !== "undefined" && SURVEY_2026_11_28 && SURVEY_2026_11_28.reports) {
-        Object.keys(SURVEY_2026_11_28.reports).forEach(rd => {
-          if (rd === "ALL" || map.has(rd)) return;
-          const [region, dealer] = rd.includes("-") ? rd.split("-", 2) : ["R1", rd];
-          map.set(rd, { rd, region: region.toUpperCase(), dealer: dealer.toUpperCase() });
-        });
-      }
+      OFFICIAL_65_DEALERS.forEach(([region, dealer]) => {
+        map.set(dealer, { rd: `${region}-${dealer}`, region, dealer });
+      });
       return map;
     }
 
@@ -10018,17 +10017,14 @@
       if (activeSrc.startsWith("date:")) {
         const targetDate = activeSrc.slice(5);
         const allRows = (Array.isArray(window._cfLiveRows) ? window._cfLiveRows : []).filter(r => String(r.report_date || "").slice(0, 10) === targetDate);
-        const byRd = new Map();
-        catalog.forEach((m, rd) => {
-          byRd.set(rd, { rd, region: m.region, dealer: m.dealer, totalSubmit: 0, outlets: 0, iss: [], sug: [] });
+        const byDealer = new Map();
+        catalog.forEach((m, dealer) => {
+          byDealer.set(dealer, { rd: m.rd, region: m.region, dealer: m.dealer, totalSubmit: 0, outlets: 0, iss: [], sug: [] });
         });
         allRows.forEach(r => {
-          const region = String(r.region || "R1").toUpperCase();
-          const dealer = String(r.dealer || "").toUpperCase();
-          if (!dealer) return;
-          const rd = `${region}-${dealer}`;
-          if (!byRd.has(rd)) byRd.set(rd, { rd, region, dealer, totalSubmit: 0, outlets: 0, iss: [], sug: [] });
-          const g = byRd.get(rd);
+          const dealer = String(r.dealer || "").trim().toUpperCase();
+          if (!dealer || !byDealer.has(dealer)) return;
+          const g = byDealer.get(dealer);
           g.totalSubmit++;
           const isSum = (typeof isSummaryName === "function") && isSummaryName(r.outlet_name);
           if (!isSum) g.outlets++;
@@ -10038,8 +10034,8 @@
           if (sg && !g.sug.includes(sg)) g.sug.push(sg);
         });
         const rows = [];
-        byRd.forEach((g, rd) => {
-          const saved = customNotes[rd] || {};
+        byDealer.forEach((g) => {
+          const saved = customNotes[g.rd] || {};
           const issList = (Array.isArray(saved.issues) ? saved.issues : g.iss).filter(x => x && x !== "—" && !String(x).startsWith("— No "));
           const sugList = (Array.isArray(saved.suggestions) ? saved.suggestions : g.sug).filter(x => x && x !== "—" && !String(x).startsWith("— No "));
           const hasIss = issList.length > 0;
@@ -10047,7 +10043,7 @@
           const didSurvey = g.totalSubmit > 0;
           const status = (hasIss && hasSug) ? "COMPLETED" : ((hasIss || hasSug) ? "PARTIAL" : "MISSING");
           rows.push({
-            rd, region: g.region, dealer: g.dealer,
+            rd: g.rd, region: g.region, dealer: g.dealer,
             date: targetDate,
             didSurvey,
             totalSubmit: g.totalSubmit,
@@ -10062,18 +10058,16 @@
       }
 
       const reps = (typeof SURVEY_2026_11_28 !== "undefined" && SURVEY_2026_11_28 && SURVEY_2026_11_28.reports) ? SURVEY_2026_11_28.reports : {};
-      const byRd = new Map();
-      catalog.forEach((m, rd) => {
-        byRd.set(rd, { rd, region: m.region, dealer: m.dealer, rec: reps[rd] || null });
-      });
+      const repByDealer = {};
       Object.entries(reps).forEach(([rd, rec]) => {
-        if (rd === "ALL" || byRd.has(rd)) return;
-        const [region, dealer] = rd.includes("-") ? rd.split("-", 2) : ["R1", rd];
-        byRd.set(rd, { rd, region, dealer, rec });
+        if (rd === "ALL") return;
+        const dCode = (rd.includes("-") ? rd.split("-", 2)[1] : rd).trim().toUpperCase();
+        if (dCode) repByDealer[dCode] = rec;
       });
       const rows = [];
-      byRd.forEach(({ rd, region, dealer, rec }) => {
-        const saved = customNotes[rd] || {};
+      catalog.forEach((m, dealer) => {
+        const rec = repByDealer[dealer] || null;
+        const saved = customNotes[m.rd] || {};
         const issList = (Array.isArray(saved.issues) ? saved.issues : ((rec && rec.iss) || [])).filter(x => x && x !== "—" && !String(x).startsWith("— No "));
         const sugList = (Array.isArray(saved.suggestions) ? saved.suggestions : ((rec && rec.sug) || [])).filter(x => x && x !== "—" && !String(x).startsWith("— No "));
         const hasIss = issList.length > 0;
@@ -10082,7 +10076,7 @@
         const didSurvey = outlets > 0 || hasIss || hasSug;
         const status = (hasIss && hasSug) ? "COMPLETED" : ((hasIss || hasSug) ? "PARTIAL" : "MISSING");
         rows.push({
-          rd, region, dealer,
+          rd: m.rd, region: m.region, dealer: m.dealer,
           date: (rec && rec.dt) || "2026-11-28",
           didSurvey,
           totalSubmit: outlets,
