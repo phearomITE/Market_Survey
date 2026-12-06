@@ -5810,7 +5810,7 @@ def build() -> None:
           (isSummaryName(it.outlet_name) || it._isTeamSummary)
         );
         if (_dupSum) {
-          flag("outlet_name", `ដេប៉ូ ${_curD} មាន សរុបចុងក្រោយ រួចហើយ! ក្នុង ១ ដេប៉ូអាចផ្ញើបានតែ ១ ប៉ុណ្ណោះ — សូមចូល Submission History ដើម្បី Edit ជំនួសវិញ។`);
+          flag("outlet_name", `ដេប៉ូ ${_curD} មាន សរុបចុងក្រោយ រួចហើយ! ក្នុង ១ ដេប៉ូអាចផ្ញើបានតែ ១ ប៉ុណ្ណោះ`);
         }
       }""",
     )

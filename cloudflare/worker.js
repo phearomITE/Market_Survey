@@ -1104,7 +1104,7 @@ export default {
               ok: false,
               duplicateSummary: true,
               existingId: existingSum.id,
-              error: `ដេប៉ូ ${dealer} មាន សរុបចុងក្រោយ (${existingSum.outlet_name}) ដោយ ${byWho} រួចហើយ! ក្នុង ១ ដេប៉ូអាចផ្ញើបានតែ ១ ប៉ុណ្ណោះ — សូមចូល Submission History ដើម្បី Edit ជំនួសវិញ។`,
+              error: `ដេប៉ូ ${dealer} មាន សរុបចុងក្រោយ រួចហើយ! ក្នុង ១ ដេប៉ូអាចផ្ញើបានតែ ១ ប៉ុណ្ណោះ`,
             }, 409);
           }
         }
