@@ -6,16 +6,21 @@ const ADMIN_TELEGRAM_IDS = new Set([5400514256]);
 const REPORT_GROUP_CHAT_ID = -1002068550887;
 const MINI_APP_URL = "https://cmfb-market-survey.cmfb-survey.workers.dev";
 const DIRECT_MINI_APP_LINK = "https://t.me/Mini_App_Survey_Market_Bot?startapp=survey";
-const OFFICIAL_DEALER_CODES = new Set([
-  "CA1","CA2","CA3","CA4","CA5","CA6","CA7","CA8","CA9","PTM6",
-  "BTI6","CPH2","KDL1","KHT3","KRV5","KSV5","KTB1","PKB4","PMR5","SVA7","SVR4","TAK2",
-  "CUK7","KKG3","KPS7","KPT2","KSM1","KSP3","KTR4","PNP6","SRA5","TPG2",
-  "BTB1","BVL6","KCG4","KTL6","MRS5","PLN4","PUS5","VVG1",
-  "BMC2","CHK6","KRG7","KTH2","KTM8","PPR8","PPT3","PUK7","SRP1",
-  "BTY8","KCM1","MMT3","STT4","TKM2",
-  "BKE7","KRT1","KSA5","MDK2","RTK4","SNL6","STR3",
-  "AVG4","CKS1","PVH3","SMR5"
-]);
+const OFFICIAL_DEALERS_BY_REGION = {
+  R1: ["CA1","CA2","CA3","CA4","CA5","CA6","CA7","CA8","CA9","PTM6"],
+  R2: ["BTI6","CPH2","KDL1","KHT3","KRV5","KSV5","KTB1","PKB4","PMR5","SVA7","SVR4","TAK2"],
+  R3: ["CUK7","KKG3","KPS7","KPT2","KSM1","KSP3","KTR4","PNP6","SRA5","TPG2"],
+  R4: ["BTB1","BVL6","KCG4","KTL6","MRS5","PLN4","PUS5","VVG1"],
+  R5: ["BMC2","CHK6","KRG7","KTH2","KTM8","PPR8","PPT3","PUK7","SRP1"],
+  R6: ["BTY8","KCM1","MMT3","STT4","TKM2"],
+  R7: ["BKE7","KRT1","KSA5","MDK2","RTK4","SNL6","STR3"],
+  R8: ["AVG4","CKS1","PVH3","SMR5"],
+};
+const OFFICIAL_REGION_BY_DEALER = {};
+for (const [_reg, _list] of Object.entries(OFFICIAL_DEALERS_BY_REGION)) {
+  for (const _d of _list) OFFICIAL_REGION_BY_DEALER[_d] = _reg;
+}
+const OFFICIAL_DEALER_CODES = new Set(Object.keys(OFFICIAL_REGION_BY_DEALER));
 
 function isSummaryOutletName(name) {
   const s = String(name || "").trim();
@@ -705,7 +710,7 @@ export default {
            FROM submissions
            WHERE id NOT LIKE 'S28-%'
            ${requestedDate ? "AND report_date = ?" : ""}
-           ORDER BY created_at DESC LIMIT 1000`
+           ORDER BY created_at DESC LIMIT 5000`
         ).bind(...(requestedDate ? [requestedDate] : [])).all();
 
         const liveRows = liveRes.results || [];
@@ -774,10 +779,10 @@ export default {
       if (path === "/api/admin/backfill-geo" && request.method === "POST") {
         if (!caller.isAdmin) return jsonResponse({ error: "Admin access required (Telegram ID 5400514256)" }, 403);
         const allRes = await env.DB.prepare(
-          `SELECT id, report_date, dealer, location_text, lat, lon, province, district, commune, commune_key, payload_json
+          `SELECT id, report_date, region, dealer, location_text, lat, lon, province, district, commune, commune_key, payload_json
            FROM submissions
            WHERE id NOT LIKE 'S28-%'
-           LIMIT 2000`
+           LIMIT 5000`
         ).all();
         const allRows = allRes.results || [];
         // Build per-dealer mode of REAL visited communes (excluding fake 11.556374, 104.92821 fallback)
@@ -813,87 +818,122 @@ export default {
         }
         const stmt = env.DB.prepare(
           `UPDATE submissions
-           SET lat = ?, lon = ?, province = ?, district = ?, commune = ?, commune_key = ?
+           SET region = ?, lat = ?, lon = ?, province = ?, district = ?, commune = ?, commune_key = ?, payload_json = ?
            WHERE id = ?`
         );
         const updates = [];
-        let latFilled = 0, fakeFixed = 0, outOfDealerFixed = 0, geoFilled = 0;
+        let latFilled = 0, fakeFixed = 0, outOfDealerFixed = 0, geoFilled = 0, payloadSynced = 0, regionFixed = 0;
         for (const r of allRows) {
           const d = String(r.dealer || "").trim().toUpperCase();
+          const offReg = OFFICIAL_REGION_BY_DEALER[d] || String(r.region || "R1").trim().toUpperCase();
+          const curReg = String(r.region || "").trim().toUpperCase();
+          const isWrongRegion = curReg !== offReg;
           let lat = r.lat !== null && r.lat !== undefined && r.lat !== "" ? Number(r.lat) : NaN;
           let lon = r.lon !== null && r.lon !== undefined && r.lon !== "" ? Number(r.lon) : NaN;
           const isFake = isFakePhnomPenhFallback(lat, lon) || (r.commune === "សង្កាត់បឹងកេងកងទី ១" && !["CA1","CA2","CA3","CA4","CA5","CA6","CA7","CA8","CA9"].includes(d));
           const isOutOfDealer = Boolean(validCommsByD[d] && r.commune && !validCommsByD[d].has(String(r.commune)));
-          const needsFix = isFake || isOutOfDealer || !Number.isFinite(lat) || !Number.isFinite(lon) || !r.province || !r.district || !r.commune || !r.commune_key;
-          if (!needsFix) continue;
-          if (isOutOfDealer && !isFake) outOfDealerFixed++;
 
           let payload = {};
           try { payload = JSON.parse(r.payload_json || "{}"); } catch (_) {}
-          const gpsStr = String(payload.gps_location || "").trim();
-          if (isFake) {
-            lat = NaN; lon = NaN;
-            fakeFixed++;
-          } else if ((!Number.isFinite(lat) || !Number.isFinite(lon)) && gpsStr) {
-            const mg = gpsStr.match(/(-?\d+(?:\.\d+)?)[\s,]+(-?\d+(?:\.\d+)?)/);
-            if (mg) {
-              const a = Number(mg[1]), b = Number(mg[2]);
-              if (Number.isFinite(a) && Number.isFinite(b) && a >= 9 && a <= 16 && b >= 101 && b <= 109 && !isFakePhnomPenhFallback(a, b)) {
-                lat = a; lon = b;
-                latFilled++;
-              }
-            }
-          }
+          const pLat = Number(payload.gps_latitude ?? payload.lat);
+          const pLon = Number(payload.gps_longitude ?? payload.lon);
+          const payloadHasFake = isFakePhnomPenhFallback(pLat, pLon) ||
+            String(payload.gps_location || "").includes("11.556374") ||
+            String(payload.gps_location || "").includes("104.92821") ||
+            String(payload.commune || "") === "សង្កាត់បឹងកេងកងទី ១";
+          const payloadOutOfSync = payloadHasFake ||
+            (Number.isFinite(lat) && Number.isFinite(lon) && (!Number.isFinite(pLat) || !Number.isFinite(pLon) || Math.abs(pLat - lat) > 0.0001 || Math.abs(pLon - lon) > 0.0001)) ||
+            (r.commune && String(payload.commune || "") !== String(r.commune)) ||
+            (String(payload.region || "").trim().toUpperCase() !== offReg);
 
-          const locHint = `${r.location_text || ""} ${payload.location_of_visit_text || ""}`.trim();
-          let prov = "", dist = "", comm = "", commKey = "";
-          if (Number.isFinite(lat) && Number.isFinite(lon)) {
-            const res = await resolveGeoFromLatLon(env, lat, lon, d, locHint);
-            prov = res.province; dist = res.district; comm = res.commune; commKey = res.commune_key;
-          } else {
-            // Try text match inside dealer's communes first; if no text match, use dealer's mode visited commune on this date; else dealer centroid
-            const geo = await loadGeoCache(env);
-            const dComms = (geo && Array.isArray(geo.comms[d])) ? geo.comms[d] : [];
-            let textMatched = null;
-            if (locHint && dComms.length) {
-              const hintLow = locHint.toLowerCase();
-              for (const c of dComms) {
-                const en = String(c[0] || "").trim().toLowerCase();
-                const kh = String(c[4] || "").trim();
-                const khShort = kh.replace(/^(ឃុំ|សង្កាត់)/, "").trim();
-                if ((kh && locHint.includes(kh)) || (khShort.length >= 3 && locHint.includes(khShort)) || (en.length >= 4 && hintLow.includes(en))) {
-                  textMatched = c; break;
+          const needsGeoFix = isFake || isOutOfDealer || !Number.isFinite(lat) || !Number.isFinite(lon) || !r.province || !r.district || !r.commune || !r.commune_key;
+          if (!needsGeoFix && !payloadOutOfSync && !isWrongRegion) continue;
+          if (isOutOfDealer && !isFake) outOfDealerFixed++;
+          if (isWrongRegion) regionFixed++;
+          if (payloadOutOfSync) payloadSynced++;
+
+          let prov = String(r.province || ""), dist = String(r.district || ""), comm = String(r.commune || ""), commKey = String(r.commune_key || "");
+          if (needsGeoFix) {
+            const gpsStr = String(payload.gps_location || "").trim();
+            if (isFake) {
+              lat = NaN; lon = NaN;
+              fakeFixed++;
+            } else if ((!Number.isFinite(lat) || !Number.isFinite(lon)) && gpsStr) {
+              const mg = gpsStr.match(/(-?\d+(?:\.\d+)?)[\s,]+(-?\d+(?:\.\d+)?)/);
+              if (mg) {
+                const a = Number(mg[1]), b = Number(mg[2]);
+                if (Number.isFinite(a) && Number.isFinite(b) && a >= 9 && a <= 16 && b >= 101 && b <= 109 && !isFakePhnomPenhFallback(a, b)) {
+                  lat = a; lon = b;
+                  latFilled++;
                 }
               }
             }
-            if (textMatched) {
-              const res = await resolveGeoFromLatLon(env, NaN, NaN, d, locHint);
-              lat = res.centroidLat; lon = res.centroidLon;
+
+            const locHint = `${r.location_text || ""} ${payload.location_of_visit_text || ""}`.trim();
+            prov = ""; dist = ""; comm = ""; commKey = "";
+            if (Number.isFinite(lat) && Number.isFinite(lon)) {
+              const res = await resolveGeoFromLatLon(env, lat, lon, d, locHint);
               prov = res.province; dist = res.district; comm = res.commune; commKey = res.commune_key;
-              latFilled++;
-            } else if (dealerModeGeo[d]) {
-              const m = dealerModeGeo[d];
-              lat = m.lat; lon = m.lon;
-              prov = m.province; dist = m.district; comm = m.commune; commKey = m.commune_key;
-              latFilled++;
             } else {
-              const res = await resolveGeoFromLatLon(env, NaN, NaN, d, locHint);
-              lat = res.centroidLat; lon = res.centroidLon;
-              prov = res.province; dist = res.district; comm = res.commune; commKey = res.commune_key;
-              latFilled++;
+              const geo = await loadGeoCache(env);
+              const dComms = (geo && Array.isArray(geo.comms[d])) ? geo.comms[d] : [];
+              let textMatched = null;
+              if (locHint && dComms.length) {
+                const hintLow = locHint.toLowerCase();
+                for (const c of dComms) {
+                  const en = String(c[0] || "").trim().toLowerCase();
+                  const kh = String(c[4] || "").trim();
+                  const khShort = kh.replace(/^(ឃុំ|សង្កាត់)/, "").trim();
+                  if ((kh && locHint.includes(kh)) || (khShort.length >= 3 && locHint.includes(khShort)) || (en.length >= 4 && hintLow.includes(en))) {
+                    textMatched = c; break;
+                  }
+                }
+              }
+              if (textMatched) {
+                const res = await resolveGeoFromLatLon(env, NaN, NaN, d, locHint);
+                lat = res.centroidLat; lon = res.centroidLon;
+                prov = res.province; dist = res.district; comm = res.commune; commKey = res.commune_key;
+                latFilled++;
+              } else if (dealerModeGeo[d]) {
+                const m = dealerModeGeo[d];
+                lat = m.lat; lon = m.lon;
+                prov = m.province; dist = m.district; comm = m.commune; commKey = m.commune_key;
+                latFilled++;
+              } else {
+                const res = await resolveGeoFromLatLon(env, NaN, NaN, d, locHint);
+                lat = res.centroidLat; lon = res.centroidLon;
+                prov = res.province; dist = res.district; comm = res.commune; commKey = res.commune_key;
+                latFilled++;
+              }
             }
+            if (prov || dist || comm || commKey) geoFilled++;
           }
-          if (prov || dist || comm || commKey) geoFilled++;
+
+          payload.region = offReg;
+          payload.dealer = d;
+          if (Number.isFinite(lat) && Number.isFinite(lon)) {
+            payload.lat = lat;
+            payload.lon = lon;
+            payload.gps_latitude = lat;
+            payload.gps_longitude = lon;
+            payload.gps_location = `${lat} ${lon}`;
+          }
+          payload.province = prov;
+          payload.district = dist;
+          payload.commune = comm;
+          payload.commune_key = commKey;
+
           updates.push(stmt.bind(
+            offReg,
             Number.isFinite(lat) ? lat : null,
             Number.isFinite(lon) ? lon : null,
-            prov, dist, comm, commKey, r.id
+            prov, dist, comm, commKey, JSON.stringify(payload), r.id
           ));
         }
         for (let i = 0; i < updates.length; i += 100) {
           await env.DB.batch(updates.slice(i, i + 100));
         }
-        return jsonResponse({ ok: true, scanned: allRows.length, updated: updates.length, fakeFixed, outOfDealerFixed, latFilled, geoFilled });
+        return jsonResponse({ ok: true, scanned: allRows.length, updated: updates.length, fakeFixed, outOfDealerFixed, latFilled, geoFilled, payloadSynced, regionFixed });
       }
 
       // 4d. Admin-only (5400514256): Get / Save Telegram Dealer -> Topic ID mappings & Send Generated Report PNG to Group -1002068550887
@@ -1036,13 +1076,15 @@ export default {
         const items = mergedRows.map(row => {
           let payload = {};
           try { payload = JSON.parse(row.payload_json || "{}"); } catch (_) {}
+          const normDealer = String(row.dealer || "").trim().toUpperCase();
+          const normRegion = OFFICIAL_REGION_BY_DEALER[normDealer] || row.region;
           return {
             ...payload,
             _id: row.id,
             id: row.id,
             report_date: row.report_date,
-            region: row.region,
-            dealer: row.dealer,
+            region: normRegion,
+            dealer: normDealer || row.dealer,
             final_summary_report_type: "gt",
             group_no: row.group_no,
             member_no: row.member_no,
@@ -1054,6 +1096,9 @@ export default {
             location_of_visit_text: row.location_text,
             lat: row.lat,
             lon: row.lon,
+            gps_latitude: row.lat,
+            gps_longitude: row.lon,
+            gps_location: (row.lat !== null && row.lat !== undefined && row.lon !== null && row.lon !== undefined) ? `${row.lat} ${row.lon}` : "",
             province: row.province,
             district: row.district,
             commune: row.commune,
@@ -1075,8 +1120,8 @@ export default {
         const body = await request.json();
         const id = body._id || body.id || crypto.randomUUID();
         const reportDate = String(body.report_date || new Date().toISOString().slice(0, 10)).slice(0, 10);
-        const region = String(body.region || "R1").trim().toUpperCase();
         const dealer = String(body.dealer || "CA1").trim().toUpperCase();
+        const region = OFFICIAL_REGION_BY_DEALER[dealer] || String(body.region || "R1").trim().toUpperCase();
         const outletName = String(body.outlet_name || "").trim();
         if (!outletName) {
           return jsonResponse({ ok: false, error: "outlet_name is required" }, 400);
@@ -1142,6 +1187,20 @@ export default {
           if (!comm) comm = resolved.commune;
           if (!commKey) commKey = resolved.commune_key;
         }
+        // Keep payload_json 100% synced with official region & verified in-dealer geo/GPS
+        body.region = region;
+        body.dealer = dealer;
+        if (Number.isFinite(lat) && Number.isFinite(lon)) {
+          body.lat = lat;
+          body.lon = lon;
+          body.gps_latitude = lat;
+          body.gps_longitude = lon;
+          body.gps_location = `${lat} ${lon}`;
+        }
+        body.province = prov;
+        body.district = dist;
+        body.commune = comm;
+        body.commune_key = commKey;
         const uid = caller.userId || Number(body.telegram_user_id || 0);
         const uname = caller.username || String(body.telegram_username || "");
         const ufull = caller.fullName || String(body.telegram_full_name || "");
