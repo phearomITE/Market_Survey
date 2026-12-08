@@ -706,7 +706,8 @@ export default {
         const liveRes = await env.DB.prepare(
           `SELECT id, report_date, region, dealer, group_no, member_no, outlet_name, outlet_type,
                   location_text, lat, lon, province, district, commune, commune_key,
-                  key_issues, suggestions, payload_json, map_scores_json, created_at
+                  key_issues, suggestions, payload_json, map_scores_json,
+                  telegram_user_id, telegram_username, telegram_full_name, created_at
            FROM submissions
            WHERE id NOT LIKE 'S28-%'
            ${requestedDate ? "AND report_date = ?" : ""}

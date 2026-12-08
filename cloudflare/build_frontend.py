@@ -144,6 +144,9 @@ CLOUDFLARE_API_BRIDGE_JS = r"""
                 commune_key: row.commune_key || "",
                 key_issues_detail: row.key_issues || p.key_issues_detail || "",
                 initiative_idea_suggestion: row.suggestions || p.initiative_idea_suggestion || "",
+                telegram_user_id: Number(row.telegram_user_id ?? p.telegram_user_id ?? 0) || 0,
+                telegram_username: String(row.telegram_username || p.telegram_username || ""),
+                telegram_full_name: String(row.telegram_full_name || p.telegram_full_name || ""),
                 _submittedAt: row.created_at,
               };
             });
@@ -1769,7 +1772,95 @@ def build() -> None:
       return rows.sort((a, b) => (b.didSurvey - a.didSurvey) || (b.totalSubmit - a.totalSubmit) || a.rd.localeCompare(b.rd));
     }
 
+    let _summaryUsersMode = false;
+
+    function computeActiveUsersSummary() {
+      const activeSrc = String((typeof reportSource !== "undefined" && reportSource) || (typeof dashMapState !== "undefined" && dashMapState && dashMapState.source) || "s20261128");
+      const targetDate = activeSrc.startsWith("date:") ? activeSrc.slice(5) : "2026-11-28";
+      const allRows = activeSrc.startsWith("date:")
+        ? (Array.isArray(window._cfLiveRows) ? window._cfLiveRows : []).filter(r => String(r.report_date || "").slice(0, 10) === targetDate)
+        : [];
+      const byUser = new Map();
+      allRows.forEach(r => {
+        const uid = Number(r.telegram_user_id || 0);
+        const uname = String(r.telegram_username || "").trim();
+        const fname = String(r.telegram_full_name || "").trim();
+        const key = uid > 0 ? String(uid) : (uname || fname || "unknown");
+        if (!byUser.has(key)) {
+          byUser.set(key, {
+            userId: uid,
+            fullName: fname || (uname ? "@" + uname : (uid ? "ID:" + uid : "Unknown")),
+            username: uname,
+            date: targetDate,
+            regions: new Set(),
+            dealers: new Set(),
+            rds: new Set(),
+            totalSubmit: 0,
+            outlets: 0,
+            summaryCount: 0,
+            lastSubmit: "",
+          });
+        }
+        const u = byUser.get(key);
+        if (fname && (!u.fullName || u.fullName.startsWith("ID:"))) u.fullName = fname;
+        if (uname && !u.username) u.username = uname;
+        const reg = String(r.region || "").trim().toUpperCase();
+        const dlr = String(r.dealer || "").trim().toUpperCase();
+        if (reg) u.regions.add(reg);
+        if (dlr) u.dealers.add(dlr);
+        if (reg && dlr) u.rds.add(`${reg}-${dlr}`);
+        u.totalSubmit++;
+        const isSum = (typeof isSummaryName === "function") && isSummaryName(r.outlet_name);
+        if (isSum) u.summaryCount++; else u.outlets++;
+        const ts = String(r._submittedAt || "");
+        if (ts && ts > u.lastSubmit) u.lastSubmit = ts;
+      });
+      return Array.from(byUser.values()).map(u => ({
+        ...u,
+        regionList: Array.from(u.regions).sort().join(", "),
+        dealerList: Array.from(u.dealers).sort().join(", "),
+        rdList: Array.from(u.rds),
+      })).sort((a, b) => (b.totalSubmit - a.totalSubmit) || a.regionList.localeCompare(b.regionList) || a.dealerList.localeCompare(b.dealerList));
+    }
+
+    function _fmtICTTime(iso) {
+      if (!iso) return "—";
+      try {
+        const d = new Date(iso.includes("T") ? iso : iso.replace(" ", "T") + "Z");
+        if (isNaN(d.getTime())) return iso;
+        const ict = new Date(d.getTime() + 7 * 3600 * 1000);
+        return ict.toISOString().slice(11, 16) + " ICT";
+      } catch (_) { return iso; }
+    }
+
+    function exportActiveUsersCSV() {
+      const q = (document.getElementById("sum-search-inp")?.value || "").trim().toLowerCase();
+      const users = computeActiveUsersSummary().filter(u => {
+        if (_summaryRegionFilter !== "ALL" && !u.regions.has(_summaryRegionFilter)) return false;
+        if (_summarySelectedDealers.size > 0 && !u.rdList.some(rd => _summarySelectedDealers.has(rd))) return false;
+        if (q && !u.fullName.toLowerCase().includes(q) && !u.username.toLowerCase().includes(q) && !String(u.userId).includes(q) && !u.dealerList.toLowerCase().includes(q) && !u.regionList.toLowerCase().includes(q)) return false;
+        return true;
+      });
+      const header = ["No", "Date", "Telegram User ID", "Full Name", "Username", "Region", "Dealer", "Total Submit", "Outlets", "Final Summary", "Last Submit (ICT)"];
+      const esc = v => '"' + String(v ?? "").replace(/"/g, '""') + '"';
+      const lines = [header.map(esc).join(",")].concat(users.map((u, i) => [
+        i + 1, u.date, u.userId || "", u.fullName, u.username ? "@" + u.username : "",
+        u.regionList, u.dealerList, u.totalSubmit, u.outlets, u.summaryCount > 0 ? "Yes" : "No", _fmtICTTime(u.lastSubmit)
+      ].map(esc).join(",")));
+      const blob = new Blob(["\uFEFF" + lines.join("\r\n")], { type: "text/csv;charset=utf-8;" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `CMFB_Active_Users_${users[0]?.date || "report"}.csv`;
+      a.click();
+    }
+
     function onSummaryKpiCardClick(mode) {
+      if (mode === "ACTIVE_USERS") {
+        _summaryUsersMode = !_summaryUsersMode;
+        renderSummaryStatusPage();
+        return;
+      }
+      _summaryUsersMode = false;
       if (mode === "ALL") {
         _summarySurveyFilter = "ALL";
         _summaryStatusFilter = "ALL";
@@ -1798,13 +1889,14 @@ def build() -> None:
 
     function _syncSummaryKpiActiveRings() {
       const ringMap = [
-        ["sum-card-total", _summarySurveyFilter === "ALL" && _summaryStatusFilter === "ALL", "ring-slate-400"],
-        ["sum-card-surveyed", _summarySurveyFilter === "DONE" && _summaryStatusFilter === "ALL", "ring-emerald-500"],
-        ["sum-card-notsurveyed", _summarySurveyFilter === "NOT_DONE" && _summaryStatusFilter === "ALL", "ring-rose-500"],
+        ["sum-card-total", !_summaryUsersMode && _summarySurveyFilter === "ALL" && _summaryStatusFilter === "ALL", "ring-slate-400"],
+        ["sum-card-surveyed", !_summaryUsersMode && _summarySurveyFilter === "DONE" && _summaryStatusFilter === "ALL", "ring-emerald-500"],
+        ["sum-card-notsurveyed", !_summaryUsersMode && _summarySurveyFilter === "NOT_DONE" && _summaryStatusFilter === "ALL", "ring-rose-500"],
         ["sum-card-submits", false, "ring-sky-500"],
-        ["sum-card-done", _summaryStatusFilter === "COMPLETED", "ring-emerald-500"],
-        ["sum-card-nosummary", _summarySurveyFilter === "DONE" && _summaryStatusFilter === "INCOMPLETE", "ring-orange-500"],
-        ["sum-card-incomplete", _summarySurveyFilter === "ALL" && (_summaryStatusFilter === "INCOMPLETE" || _summaryStatusFilter === "PARTIAL" || _summaryStatusFilter === "MISSING"), "ring-amber-500"],
+        ["sum-card-users", _summaryUsersMode, "ring-indigo-500"],
+        ["sum-card-done", !_summaryUsersMode && _summaryStatusFilter === "COMPLETED", "ring-emerald-500"],
+        ["sum-card-nosummary", !_summaryUsersMode && _summarySurveyFilter === "DONE" && _summaryStatusFilter === "INCOMPLETE", "ring-orange-500"],
+        ["sum-card-incomplete", !_summaryUsersMode && _summarySurveyFilter === "ALL" && (_summaryStatusFilter === "INCOMPLETE" || _summaryStatusFilter === "PARTIAL" || _summaryStatusFilter === "MISSING"), "ring-amber-500"],
       ];
       ringMap.forEach(([id, active, ringCls]) => {
         const el = document.getElementById(id);
@@ -1830,11 +1922,13 @@ def build() -> None:
       const missCnt = rows.filter(r => r.status === "MISSING").length;
       const pct = tot ? Math.round((surveyedCnt / tot) * 100) : 0;
 
+      const allUsers = computeActiveUsersSummary();
       const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
       setTxt("sum-kpi-total", tot);
       setTxt("sum-kpi-surveyed", surveyedCnt);
       setTxt("sum-kpi-notsurveyed", notSurveyedCnt);
       setTxt("sum-kpi-submits", totalSubmits);
+      setTxt("sum-kpi-users", allUsers.length);
       setTxt("sum-kpi-done", doneCnt);
       setTxt("sum-kpi-nosummary", surveyedNoSumCnt);
       setTxt("sum-kpi-partial", partCnt);
@@ -1842,6 +1936,46 @@ def build() -> None:
       setTxt("sum-kpi-pct", pct + "%");
       const bar = document.getElementById("sum-kpi-bar");
       if (bar) bar.style.width = pct + "%";
+
+      const dealerWrap = document.getElementById("sum-dealer-table-wrap");
+      const usersPanel = document.getElementById("sum-users-panel");
+      if (dealerWrap) dealerWrap.classList.toggle("hidden", _summaryUsersMode);
+      if (usersPanel) usersPanel.classList.toggle("hidden", !_summaryUsersMode);
+      if (_summaryUsersMode) {
+        const filteredUsers = allUsers.filter(u => {
+          if (_summaryRegionFilter !== "ALL" && !u.regions.has(_summaryRegionFilter)) return false;
+          if (_summarySelectedDealers.size > 0 && !u.rdList.some(rd => _summarySelectedDealers.has(rd))) return false;
+          if (q && !u.fullName.toLowerCase().includes(q) && !u.username.toLowerCase().includes(q) && !String(u.userId).includes(q) && !u.dealerList.toLowerCase().includes(q) && !u.regionList.toLowerCase().includes(q)) return false;
+          return true;
+        });
+        const uSub = filteredUsers.reduce((s, u) => s + u.totalSubmit, 0);
+        setTxt("sum-users-subtitle", `${filteredUsers.length} Active Users • ${uSub.toLocaleString()} Total Submits`);
+        const uTbody = document.getElementById("sum-users-tbody");
+        if (uTbody) {
+          if (!filteredUsers.length) {
+            uTbody.innerHTML = `<tr><td colspan="10" class="py-8 text-center text-xs text-slate-400">No active users found for this date/filter</td></tr>`;
+          } else {
+            const escH = s => String(s ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+            uTbody.innerHTML = filteredUsers.map((u, idx) => `
+              <tr class="border-b border-slate-100 hover:bg-indigo-50/40 transition-colors text-xs">
+                <td class="py-2.5 px-3 font-mono text-[11px] text-slate-400 tabular-nums">${idx + 1}</td>
+                <td class="py-2.5 px-3 font-mono text-[11px] text-slate-500">${escH(u.date)}</td>
+                <td class="py-2.5 px-3">
+                  <div class="font-bold text-slate-900">${escH(u.fullName)}</div>
+                  ${u.username ? `<div class="text-[10.5px] text-indigo-600 font-medium">@${escH(u.username)}</div>` : ""}
+                </td>
+                <td class="py-2.5 px-3 font-mono text-[11px] text-slate-500 tabular-nums">${u.userId || "—"}</td>
+                <td class="py-2.5 px-3 font-semibold text-slate-600">${escH(u.regionList || "—")}</td>
+                <td class="py-2.5 px-3 font-bold text-slate-900">${escH(u.dealerList || "—")}</td>
+                <td class="py-2.5 px-3 text-center font-bold text-indigo-700 tabular-nums">${u.totalSubmit}</td>
+                <td class="py-2.5 px-3 text-center font-semibold text-slate-700 tabular-nums">${u.outlets}</td>
+                <td class="py-2.5 px-3 text-center">${u.summaryCount > 0 ? `<span class="inline-flex items-center px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200 text-[10.5px] font-semibold">✓ Summary</span>` : `<span class="text-slate-300 text-[11px]">—</span>`}</td>
+                <td class="py-2.5 px-3 text-right font-mono text-[11px] text-slate-500">${escH(_fmtICTTime(u.lastSubmit))}</td>
+              </tr>`).join("");
+          }
+        }
+        return;
+      }
 
       const filtered = rows.filter(r => {
         if (_summaryRegionFilter !== "ALL" && r.region !== _summaryRegionFilter) return false;
@@ -2596,8 +2730,8 @@ def build() -> None:
           </div>
         </div>
 
-        <!-- 7 Clickable Executive KPI Cards -->
-        <div class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-3">
+        <!-- 8 Clickable Executive KPI Cards -->
+        <div class="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-8 gap-3">
           <div id="sum-card-total" onclick="onSummaryKpiCardClick('ALL')" title="Click to show all 65 dealers" class="cmfb-motion-card cmfb-stagger-1 bg-white rounded-2xl p-3.5 border border-slate-200/80 cursor-pointer hover:shadow-md transition-all select-none">
             <div class="flex items-center justify-between text-[10px] font-semibold uppercase tracking-wider text-slate-400"><span>Total Dealers</span><span class="w-2 h-2 rounded-full bg-slate-300"></span></div>
             <div id="sum-kpi-total" class="text-2xl font-bold text-slate-900 mt-1 tabular-nums">65</div>
@@ -2618,6 +2752,11 @@ def build() -> None:
             <div class="flex items-center justify-between text-[10px] font-semibold uppercase tracking-wider text-sky-700"><span>Total Submit</span><span class="w-2 h-2 rounded-full bg-sky-500"></span></div>
             <div id="sum-kpi-submits" class="text-2xl font-bold text-sky-700 mt-1 tabular-nums">0</div>
             <div class="text-[10px] text-slate-400 mt-1.5">សរុបការផ្ញើទាំងអស់</div>
+          </div>
+          <div id="sum-card-users" onclick="onSummaryKpiCardClick('ACTIVE_USERS')" title="Click to view all active Telegram users who submitted on this date" class="cmfb-motion-card cmfb-stagger-4 bg-white rounded-2xl p-3.5 border border-indigo-200/90 cursor-pointer hover:shadow-md transition-all select-none">
+            <div class="flex items-center justify-between text-[10px] font-semibold uppercase tracking-wider text-indigo-700"><span>Active Users</span><span class="w-2 h-2 rounded-full bg-indigo-500"></span></div>
+            <div id="sum-kpi-users" class="text-2xl font-bold text-indigo-700 mt-1 tabular-nums">0</div>
+            <div class="text-[10px] text-slate-400 mt-1.5">អ្នកប្រើប្រាស់បានផ្ញើ • Click</div>
           </div>
           <div id="sum-card-done" onclick="onSummaryKpiCardClick('SUMMARY_DONE')" title="Click to filter Completed Summary dealers" class="cmfb-motion-card cmfb-stagger-2 bg-white rounded-2xl p-3.5 border border-emerald-200/80 cursor-pointer hover:shadow-md transition-all select-none">
             <div class="flex items-center justify-between text-[10px] font-semibold uppercase tracking-wider text-[#006837]"><span>Summary Done</span><span class="w-2 h-2 rounded-full bg-emerald-500"></span></div>
@@ -2676,7 +2815,7 @@ def build() -> None:
         </div>
 
         <!-- Dealer Summary Table -->
-        <div class="bg-white rounded-2xl border border-slate-200/80 overflow-hidden shadow-2xs">
+        <div id="sum-dealer-table-wrap" class="bg-white rounded-2xl border border-slate-200/80 overflow-hidden shadow-2xs">
           <div class="overflow-x-auto">
             <table class="w-full border-collapse text-left">
               <thead>
@@ -2694,6 +2833,39 @@ def build() -> None:
                 </tr>
               </thead>
               <tbody id="sum-status-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Active Users Tracking Table (toggled by clicking Active Users KPI Card) -->
+        <div id="sum-users-panel" class="hidden bg-white rounded-2xl border border-indigo-200/90 overflow-hidden shadow-sm">
+          <div class="px-4 py-3 bg-indigo-50/70 border-b border-indigo-100 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-bold text-indigo-950">Active Telegram Users</h3>
+              <p id="sum-users-subtitle" class="text-[11px] text-indigo-700 font-medium">0 Active Users</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="exportActiveUsersCSV()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 cursor-pointer transition-colors">Export Users CSV</button>
+              <button type="button" onclick="onSummaryKpiCardClick('ALL')" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 cursor-pointer transition-colors">← Back to Dealers</button>
+            </div>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full border-collapse text-left">
+              <thead>
+                <tr class="bg-indigo-950 text-white text-[11px] font-semibold tracking-wide">
+                  <th class="py-2.5 px-3">#</th>
+                  <th class="py-2.5 px-3">Date</th>
+                  <th class="py-2.5 px-3">User Name</th>
+                  <th class="py-2.5 px-3">Telegram ID</th>
+                  <th class="py-2.5 px-3">Region</th>
+                  <th class="py-2.5 px-3">Dealer</th>
+                  <th class="py-2.5 px-3 text-center">Total Submit</th>
+                  <th class="py-2.5 px-3 text-center">Outlets</th>
+                  <th class="py-2.5 px-3 text-center">Final Summary</th>
+                  <th class="py-2.5 px-3 text-right">Last Submit</th>
+                </tr>
+              </thead>
+              <tbody id="sum-users-tbody"></tbody>
             </table>
           </div>
         </div>
@@ -5900,7 +6072,7 @@ def build() -> None:
               ""
             );
             if (!entered) { failed++; continue; }
-            const mTid = String(entered).trim().match(/(\d+)\s*$/);
+            const mTid = String(entered).trim().match(/(\\d+)\\s*$/);
             const tidNum = mTid ? Number(mTid[1]) : 0;
             if (tidNum > 0) res = await postOnce(tidNum);
           }
