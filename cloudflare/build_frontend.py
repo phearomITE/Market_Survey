@@ -4125,6 +4125,23 @@ def build() -> None:
                 <button type="button" data-rmap-filter="NORMAL" onclick="setReportMapRiskFilter('NORMAL')" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold cursor-pointer transition-colors text-white/90 hover:bg-white/15"><span class="w-2 h-2 rounded-xs bg-[#22c55e] inline-block"></span>Normal</button>
                 <button type="button" data-rmap-filter="NONE" onclick="setReportMapRiskFilter('NONE')" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold cursor-pointer transition-colors text-white/90 hover:bg-white/15">Hide Products</button>
               </div>
+              <div class="relative" id="rmap-main-prod-root">
+                <button type="button" id="rmap-main-prod-btn" onclick="toggleRmapMainProdDropdown(event)"
+                  class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-400/25 hover:bg-amber-400/35 text-amber-100 text-[10px] font-bold cursor-pointer transition-colors border border-amber-300/50">
+                  <span id="rmap-main-prod-lbl">Main Products</span>
+                  <svg class="w-3 h-3 opacity-85" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+                </button>
+                <div id="rmap-main-prod-pop" class="hidden absolute right-0 top-full mt-1.5 w-64 rounded-xl border border-amber-200 bg-white text-slate-800 shadow-2xl p-2 z-50">
+                  <div class="flex items-center justify-between gap-1.5 pb-1.5 mb-1.5 border-b border-slate-100">
+                    <span class="text-[10px] font-extrabold text-amber-800">Main Products (Always)</span>
+                    <div class="flex items-center gap-2">
+                      <button type="button" onclick="selectAllRmapMainProds()" class="text-[10px] font-bold text-[#006837] hover:underline cursor-pointer">All (5)</button>
+                      <button type="button" onclick="clearRmapMainProds()" class="text-[10px] font-bold text-red-600 hover:underline cursor-pointer">Clear</button>
+                    </div>
+                  </div>
+                  <div id="rmap-main-prod-list" class="space-y-0.5"></div>
+                </div>
+              </div>
               <div class="relative" id="rmap-prod-root">
                 <button type="button" id="rmap-prod-btn" onclick="toggleRmapProdDropdown(event)"
                   class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white/15 hover:bg-white/25 text-white text-[10px] font-bold cursor-pointer transition-colors border border-white/25">
@@ -4157,9 +4174,94 @@ def build() -> None:
         const mPop = document.getElementById("rmap-prod-pop");
         if (mPop) mPop.classList.add("hidden");
       }
+      const mpRoot = document.getElementById("rmap-main-prod-root");
+      if (mpRoot && !mpRoot.contains(e.target)) {
+        const mpPop = document.getElementById("rmap-main-prod-pop");
+        if (mpPop) mpPop.classList.add("hidden");
+      }
     });
+    const MAIN_MAP_PRODUCT_KEYS = ["cb_lite", "wurkz", "cambodia_water_500", "exprez_can", "cambodia_ed"];
+    const MAIN_MAP_PRODUCT_IDXS = new Set(["0", "4", "16", "5", "7"]);
+    function toggleRmapMainProdDropdown(e) {
+      if (e) e.stopPropagation();
+      const pop = document.getElementById("rmap-main-prod-pop");
+      const otherPop = document.getElementById("rmap-prod-pop");
+      if (otherPop) otherPop.classList.add("hidden");
+      if (pop) {
+        const willShow = pop.classList.contains("hidden");
+        pop.classList.toggle("hidden");
+        if (willShow) renderRmapMainProdList();
+      }
+    }
+    function renderRmapMainProdList() {
+      const host = document.getElementById("rmap-main-prod-list");
+      const lbl = document.getElementById("rmap-main-prod-lbl");
+      const btn = document.getElementById("rmap-main-prod-btn");
+      if (typeof ALL_CMFB_PRODUCTS === "undefined") return;
+      const mainProds = MAIN_MAP_PRODUCT_KEYS
+        .map(key => ALL_CMFB_PRODUCTS.find(p => p.key === key))
+        .filter(Boolean);
+      const selectedMainCnt = (typeof reportProductFilter !== "undefined")
+        ? mainProds.filter(p => reportProductFilter.has(String(p.idx))).length
+        : 0;
+      if (lbl) {
+        lbl.textContent = selectedMainCnt > 0 ? `Main Products (${selectedMainCnt})` : "Main Products";
+      }
+      if (btn) {
+        btn.classList.toggle("bg-amber-400", selectedMainCnt > 0);
+        btn.classList.toggle("text-slate-900", selectedMainCnt > 0);
+        btn.classList.toggle("bg-amber-400/25", selectedMainCnt === 0);
+        btn.classList.toggle("text-amber-100", selectedMainCnt === 0);
+      }
+      if (!host) return;
+      const ownMoves = typeof _getUnfilteredReportOwnMoves === "function" ? _getUnfilteredReportOwnMoves() : new Map();
+      host.innerHTML = mainProds.map(p => {
+        const k = String(p.idx);
+        const checked = typeof reportProductFilter !== "undefined" && reportProductFilter.has(k);
+        const mv = ownMoves.get(String(p.cmfb || "").trim().toLowerCase());
+        const mvBadge = mv !== undefined
+          ? `<span class="px-1.5 py-0.5 rounded text-[9px] font-extrabold shrink-0 ${mv < 5 ? "bg-red-100 text-red-700" : (mv <= 7 ? "bg-amber-100 text-amber-800" : "bg-emerald-100 text-emerald-700")}">${mv}/10</span>`
+          : `<span class="px-1.5 py-0.5 rounded text-[9px] font-bold shrink-0 bg-slate-100 text-slate-400">—</span>`;
+        return `
+          <label class="flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg text-[11px] cursor-pointer ${checked ? "bg-amber-50 text-amber-900 font-bold" : "text-slate-700 hover:bg-slate-50"}">
+            <span class="flex items-center gap-2 min-w-0">
+              <input type="checkbox" ${checked ? "checked" : ""} onchange="window._reportMapHideProducts=false; toggleReportProdItem('${k}'); renderRmapMainProdList(); renderRmapProdList();"
+                class="accent-amber-600 rounded w-3.5 h-3.5 cursor-pointer shrink-0" />
+              <span class="truncate">${p.cmfb}</span>
+            </span>
+            ${mvBadge}
+          </label>`;
+      }).join("");
+    }
+    function selectAllRmapMainProds() {
+      if (typeof reportProductFilter === "undefined" || typeof ALL_CMFB_PRODUCTS === "undefined") return;
+      window._reportMapHideProducts = false;
+      MAIN_MAP_PRODUCT_KEYS.forEach(key => {
+        const p = ALL_CMFB_PRODUCTS.find(x => x.key === key);
+        if (p) reportProductFilter.add(String(p.idx));
+      });
+      if (typeof updateReportProdButtonLabel === "function") updateReportProdButtonLabel();
+      if (typeof renderReportProdList === "function") renderReportProdList();
+      renderRmapMainProdList();
+      renderRmapProdList();
+      if (typeof refreshReportPreview === "function") refreshReportPreview();
+    }
+    function clearRmapMainProds() {
+      if (typeof reportProductFilter === "undefined" || typeof ALL_CMFB_PRODUCTS === "undefined") return;
+      MAIN_MAP_PRODUCT_KEYS.forEach(key => {
+        const p = ALL_CMFB_PRODUCTS.find(x => x.key === key);
+        if (p) reportProductFilter.delete(String(p.idx));
+      });
+      if (typeof updateReportProdButtonLabel === "function") updateReportProdButtonLabel();
+      if (typeof renderReportProdList === "function") renderReportProdList();
+      renderRmapMainProdList();
+      renderRmapProdList();
+      if (typeof refreshReportPreview === "function") refreshReportPreview();
+    }
     function toggleRmapProdDropdown(e) {
       if (e) e.stopPropagation();
+      const mpPop = document.getElementById("rmap-main-prod-pop");
+      if (mpPop) mpPop.classList.add("hidden");
       const pop = document.getElementById("rmap-prod-pop");
       if (pop) {
         const willShow = pop.classList.contains("hidden");
@@ -4276,6 +4378,8 @@ def build() -> None:
     function _afterSeverityFilterChanged() {
       _syncReportRiskFilterUI();
       if (typeof renderReportProdList === "function") renderReportProdList();
+      if (typeof renderRmapMainProdList === "function") renderRmapMainProdList();
+      if (typeof renderRmapProdList === "function") renderRmapProdList();
       if (typeof updateReportProdButtonLabel === "function") updateReportProdButtonLabel();
       if (typeof refreshReportPreview === "function") {
         refreshReportPreview();
@@ -4518,10 +4622,14 @@ def build() -> None:
       if (pLblEl && (!reportProductFilter || reportProductFilter.size === 0)) {
         pLblEl.textContent = filterBySev ? `Filtered Products (${sevFiltered.length})` : `All Products (${ALL_CMFB_PRODUCTS.length})`;
       }
-      // Prune selected product IDs that don't belong to the active severity
+      // Prune selected product IDs that don't belong to the active severity (ALWAYS keep selected Main Products!)
       if (filterBySev && typeof reportProductFilter !== "undefined" && reportProductFilter.size > 0) {
         const allowed = new Set(sevFiltered.map(p => String(p.idx)));
-        [...reportProductFilter].forEach(id => { if (!allowed.has(id)) reportProductFilter.delete(id); });
+        [...reportProductFilter].forEach(id => {
+          if (!allowed.has(id) && !(typeof MAIN_MAP_PRODUCT_IDXS !== "undefined" && MAIN_MAP_PRODUCT_IDXS.has(String(id)))) {
+            reportProductFilter.delete(id);
+          }
+        });
       }
       const list = sevFiltered.filter(p => !q || p.cmfb.toLowerCase().includes(q) || p.cat.toLowerCase().includes(q));
       if (!list.length) {
