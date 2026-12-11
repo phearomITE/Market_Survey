@@ -595,6 +595,8 @@ export default {
           } else if (cmd === "/check_summary" && isAdmin) {
             ctx.waitUntil(runMissingSummaryAlerts(env));
           } else if (cmd === "/stats" && isAdmin) {
+            const isGroup = msg.chat.type === "group" || msg.chat.type === "supergroup";
+            const threadId = msg.message_thread_id || null;
             const totRow = await env.DB.prepare("SELECT COUNT(*) AS cnt, MAX(report_date) AS latest FROM submissions").first();
             const topDealers = await env.DB.prepare(
               "SELECT region || '-' || dealer AS rd, COUNT(*) AS cnt FROM submissions WHERE report_date = ? GROUP BY region, dealer ORDER BY cnt DESC LIMIT 6"
@@ -605,17 +607,27 @@ export default {
               `• Total GT Submissions: <b>${totRow?.cnt || 0}</b>\n` +
               `• Latest Survey Date: <b>${totRow?.latest || "—"}</b>\n\n` +
               `<b>Top Active Dealers (${totRow?.latest || "latest"}):</b>\n${lines || "No rows yet"}`;
+            const statsBtn = isGroup
+              ? { text: "📊 Open Admin Report & Map", url: DIRECT_MINI_APP_LINK }
+              : { text: "📊 Open Admin Report & Map", web_app: { url: MINI_APP_URL } };
             ctx.waitUntil(sendTelegramMessage(env.TELEGRAM_BOT_TOKEN, chatId, summary, {
-              inline_keyboard: [[{ text: "📊 Open Admin Report & Map", web_app: { url: MINI_APP_URL } }]],
-            }));
+              inline_keyboard: [[statsBtn]],
+            }, threadId));
           } else if (cmd === "/start" || cmd === "/survey" || cmd === "/menu" || cmd === "/help") {
-            const greeting = isAdmin
-              ? `🛡️ <b>CMFB Market Survey — Admin Access (ID: ${fromId})</b>\n\nYou have full access to:\n• ⊕ New Survey\n• 🕒 Submission History\n• 📊 Generate Report (Sheet 1 + Map)\n• 🗺️ Map Dashboard\n\nTap below to launch:`
-              : `📋 <b>CMFB Market Survey (General Trade)</b>\n\nសូមចុចប៊ូតុងខាងក្រោមដើម្បីបើកទម្រង់ស្ទង់មតិ (New Survey) និងមើលប្រវត្តិ (Submission History)៖`;
-            const btnLabel = isAdmin ? "🛡️ Open CMFB Admin Platform" : "📋 Open CMFB Market Survey";
+            const isGroup = msg.chat.type === "group" || msg.chat.type === "supergroup";
+            const threadId = msg.message_thread_id || null;
+            const greeting = isGroup
+              ? `📋 <b>CMFB Market Survey (General Trade)</b>\n\nសូមចុចប៊ូតុងខាងក្រោមដើម្បីបើកទម្រង់ស្ទង់មតិ (New Survey) និងមើលប្រវត្តិ (Submission History)៖`
+              : (isAdmin
+                ? `🛡️ <b>CMFB Market Survey — Admin Access (ID: ${fromId})</b>\n\nYou have full access to:\n• ⊕ New Survey\n• 🕒 Submission History\n• 📊 Generate Report (Sheet 1 + Map)\n• 🗺️ Map Dashboard\n\nTap below to launch:`
+                : `📋 <b>CMFB Market Survey (General Trade)</b>\n\nសូមចុចប៊ូតុងខាងក្រោមដើម្បីបើកទម្រង់ស្ទង់មតិ (New Survey) និងមើលប្រវត្តិ (Submission History)៖`);
+            const btnLabel = (!isGroup && isAdmin) ? "🛡️ Open CMFB Admin Platform" : "📋 Open CMFB Market Survey";
+            const startBtn = isGroup
+              ? { text: btnLabel, url: DIRECT_MINI_APP_LINK }
+              : { text: btnLabel, web_app: { url: MINI_APP_URL } };
             ctx.waitUntil(sendTelegramMessage(env.TELEGRAM_BOT_TOKEN, chatId, greeting, {
-              inline_keyboard: [[{ text: btnLabel, web_app: { url: MINI_APP_URL } }]],
-            }));
+              inline_keyboard: [[startBtn]],
+            }, threadId));
           }
         }
         return jsonResponse({ ok: true });
