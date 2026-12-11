@@ -4182,6 +4182,13 @@ def build() -> None:
     });
     const MAIN_MAP_PRODUCT_KEYS = ["cb_lite", "wurkz", "cambodia_water_500", "exprez_can", "cambodia_ed"];
     const MAIN_MAP_PRODUCT_IDXS = new Set(["0", "4", "16", "5", "7"]);
+    function _hasActiveMainProdFilter() {
+      if (typeof reportProductFilter === "undefined" || !reportProductFilter.size) return false;
+      for (const id of reportProductFilter) {
+        if (MAIN_MAP_PRODUCT_IDXS.has(String(id))) return true;
+      }
+      return false;
+    }
     function toggleRmapMainProdDropdown(e) {
       if (e) e.stopPropagation();
       const pop = document.getElementById("rmap-main-prod-pop");
@@ -4417,6 +4424,8 @@ def build() -> None:
     function _matchesReportRiskFilter(st) {
       if (window._reportMapHideProducts) return false;
       if (!st) return false;
+      // When Main Products filter is active, ignore movement/severity and show ALL visited communes!
+      if (typeof _hasActiveMainProdFilter === "function" && _hasActiveMainProdFilter()) return true;
       const set = _getActiveSevSet();
       if (!set.size || set.size >= 3) return true;
       if (set.has("EMERGENCY") && st.status === "lose" && st.severity === "EMERGENCY") return true;
@@ -4683,13 +4692,16 @@ def build() -> None:
           prods.forEach((pl, pi) => {
             const py = cardY + 56 * sf + pi * (18 * sf);""",
         """          const _pSev = typeof _getActiveSevSet === "function" ? _getActiveSevSet() : new Set(["EMERGENCY", "CRITICAL"]);
-          const prods = s.prodLines.filter(pl => {
-            if (!_pSev.has("NORMAL") && pl.own >= 8) return false;
-            if (_pSev.size === 1 && _pSev.has("EMERGENCY")) return pl.own < 5 && pl.own < pl.compScore;
-            if (_pSev.size === 1 && _pSev.has("CRITICAL")) return pl.own >= 5 && pl.own <= 7 && pl.own < pl.compScore;
-            if (_pSev.size === 1 && _pSev.has("NORMAL")) return pl.own >= 8;
-            return pl.own < pl.compScore && pl.own <= 7;
-          }).slice(0, 3);
+          const _showAllMain = typeof _hasActiveMainProdFilter === "function" && _hasActiveMainProdFilter();
+          const prods = _showAllMain
+            ? s.prodLines.slice(0, 5)
+            : s.prodLines.filter(pl => {
+                if (!_pSev.has("NORMAL") && pl.own >= 8) return false;
+                if (_pSev.size === 1 && _pSev.has("EMERGENCY")) return pl.own < 5 && pl.own < pl.compScore;
+                if (_pSev.size === 1 && _pSev.has("CRITICAL")) return pl.own >= 5 && pl.own <= 7 && pl.own < pl.compScore;
+                if (_pSev.size === 1 && _pSev.has("NORMAL")) return pl.own >= 8;
+                return pl.own < pl.compScore && pl.own <= 7;
+              }).slice(0, 3);
           prods.forEach((pl, pi) => {
             const py = cardY + 56 * sf + pi * (18 * sf);""",
         1,
@@ -5319,11 +5331,12 @@ def build() -> None:
         const availH = H - 24 * sf;
         const cardH = Math.min(126 * sf, (availH - slotGap * (items.length - 1)) / items.length);""",
         """        const _repPng = !!useSatellite;
+        const _mainMaxH = (typeof _hasActiveMainProdFilter === "function" && _hasActiveMainProdFilter());
         const cardW = _repPng ? Math.min(W * 0.44, 740) : Math.min(W * 0.34, 385 * sf);
         const cardX = W - cardW - (_repPng ? 22 : 18 * sf);
         const slotGap = _repPng ? 18 : 10 * sf;
         const availH = H - 24 * sf;
-        const cardH = _repPng ? Math.min(265, (availH - slotGap * (items.length - 1)) / items.length) : Math.min(126 * sf, (availH - slotGap * (items.length - 1)) / items.length);""",
+        const cardH = _repPng ? Math.min(_mainMaxH ? 345 : 265, (availH - slotGap * (items.length - 1)) / items.length) : Math.min((_mainMaxH ? 162 : 126) * sf, (availH - slotGap * (items.length - 1)) / items.length);""",
     )
     html = html.replace(
         """          ctx.textAlign = "left";
