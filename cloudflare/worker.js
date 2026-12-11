@@ -414,80 +414,159 @@ function parsePresentationSchedule(text) {
 }
 
 async function runMissingSummaryAlerts(env, targetDate = null, alertTimeLabel = null) {
-  const sched = targetDate
-    ? await env.DB.prepare("SELECT * FROM presentation_schedules WHERE schedule_date = ?").bind(targetDate).first()
-    : await env.DB.prepare("SELECT * FROM presentation_schedules ORDER BY schedule_date DESC LIMIT 1").first();
-  if (!sched) return { ok: false, reason: "No presentation schedule saved yet." };
-
   const khNow = new Date(Date.now() + 7 * 3600 * 1000);
+  const khToday = khNow.toISOString().slice(0, 10);
   const hh = String(khNow.getUTCHours()).padStart(2, "0");
   const mm = String(khNow.getUTCMinutes()).padStart(2, "0");
-  const timeTag = alertTimeLabel || (Number(mm) >= 15 && Number(hh) === 11 ? "11:20 AM (2nd Alert)" : (Number(hh) === 11 && Number(mm) < 15 ? "11:00 AM (1st Alert)" : `${hh}:${mm}`));
+  const timeTag = alertTimeLabel || (Number(mm) >= 15 && Number(hh) === 11 ? "11:20 AM (2nd Alert)" : (Number(hh) === 11 && Number(mm) < 15 ? "11:00 AM (1st Alert)" : `${hh}:${mm} ICT`));
 
-  const dealers = JSON.parse(sched.dealers_json || "[]");
-  const dateStr = sched.schedule_date;
+  // Use targetDate if provided; otherwise today (Cambodia UTC+7), falling back to latest report_date if today has 0 rows (manual test on non-Saturday)
+  let dateStr = targetDate || khToday;
+  if (!targetDate) {
+    const todayCntRow = await env.DB.prepare("SELECT COUNT(*) AS cnt FROM submissions WHERE report_date = ?").bind(khToday).first();
+    if (!todayCntRow || Number(todayCntRow.cnt || 0) === 0) {
+      const latestRow = await env.DB.prepare("SELECT MAX(report_date) AS latest FROM submissions").first();
+      if (latestRow && latestRow.latest) dateStr = String(latestRow.latest).slice(0, 10);
+    }
+  }
+
+  // All 65 official dealers (1 random user per missing dealer -> up to 65 users)
+  const dealers = Object.keys(OFFICIAL_REGION_BY_DEALER);
+
+  // Fetch all submissions for dateStr in one query
+  const todayRes = await env.DB.prepare(
+    `SELECT UPPER(dealer) AS dealer, telegram_user_id, telegram_username, telegram_full_name, key_issues, suggestions
+     FROM submissions
+     WHERE report_date = ?`
+  ).bind(dateStr).all();
+  const byDealer = {};
+  for (const r of (todayRes.results || [])) {
+    const d = String(r.dealer || "").trim().toUpperCase();
+    if (!d) continue;
+    if (!byDealer[d]) byDealer[d] = [];
+    byDealer[d].push(r);
+  }
+
+  // Fallback pool: historical non-admin users per dealer (for dealers with 0 submits today)
+  const histRes = await env.DB.prepare(
+    `SELECT DISTINCT UPPER(dealer) AS dealer, telegram_user_id, telegram_username, telegram_full_name
+     FROM submissions
+     WHERE telegram_user_id IS NOT NULL AND telegram_user_id > 0 AND id NOT LIKE 'S28-%'`
+  ).all();
+  const histUsersByDealer = {};
+  for (const r of (histRes.results || [])) {
+    const d = String(r.dealer || "").trim().toUpperCase();
+    const uid = Number(r.telegram_user_id || 0);
+    if (!d || uid <= 0 || ADMIN_TELEGRAM_IDS.has(uid)) continue;
+    if (!histUsersByDealer[d]) histUsersByDealer[d] = [];
+    if (!histUsersByDealer[d].some(x => x.uid === uid)) {
+      histUsersByDealer[d].push({
+        uid,
+        label: r.telegram_full_name || (r.telegram_username ? `@${r.telegram_username}` : `ID:${uid}`),
+      });
+    }
+  }
+
   const ready = [];
   const missing = [];
   const alertedUsers = new Set();
+  let dmSentCount = 0;
 
   for (const dCode of dealers) {
-    const rows = await env.DB.prepare(
-      "SELECT DISTINCT telegram_user_id, telegram_username, telegram_full_name, key_issues, suggestions FROM submissions WHERE report_date = ? AND UPPER(dealer) = ?"
-    ).bind(dateStr, dCode).all();
-    const list = rows.results || [];
+    const list = byDealer[dCode] || [];
     const hasIssues = list.some(r => String(r.key_issues || "").trim().length > 0);
     const hasSugg = list.some(r => String(r.suggestions || "").trim().length > 0);
 
     if (hasIssues && hasSugg) {
       ready.push({ dealer: dCode, count: list.length });
-    } else {
-      const uids = [...new Set(list.map(r => Number(r.telegram_user_id || 0)).filter(id => id > 0 && !ADMIN_TELEGRAM_IDS.has(id)))];
-      // Randomly pick ONLY ONE user account among all groups/users who submitted for this dealer
-      const pickedUid = uids.length > 0 ? uids[Math.floor(Math.random() * uids.length)] : null;
-      const pickedRow = pickedUid ? list.find(r => Number(r.telegram_user_id || 0) === pickedUid) : null;
-      const pickedLabel = pickedRow
-        ? (pickedRow.telegram_full_name || (pickedRow.telegram_username ? `@${pickedRow.telegram_username}` : `ID:${pickedUid}`))
-        : "None";
-      let dmOk = false;
-      if (pickedUid) {
-        const missingParts = [!hasIssues ? "បញ្ហាទីផ្សារ (Key Issues)" : null, !hasSugg ? "បញ្ហាត្រូវដោះស្រាយ (Suggestions)" : null].filter(Boolean).join(" & ");
-        const userAlert =
-          `⚠️ <b>Missing Summary Alert [${timeTag}] — ${dCode} (${dateStr})</b>\n\n` +
-          `សួស្តីក្រុមការងារ <b>${dCode}</b>! ថ្ងៃនេះដេប៉ូ <b>${dCode}</b> មានឈ្មោះក្នុង <b>Schedule Presentation</b> ពេលរសៀល។\n` +
-          `ម៉ោង <b>${timeTag}</b> ហើយ ប៉ុន្តែមិនទាន់ឃើញបញ្ចូល៖\n` +
-          `• ❌ <b>${missingParts}</b>\n\n` +
-          `សូមមេត្តាចូលបំពេញ <b>សរុបចុងក្រោយ (Final Summary)</b> ជាបន្ទាន់តាម Mini App ខាងក្រោម (១ ដេប៉ូបំពេញតែ ១ ប៉ុណ្ណោះ)៖`;
-        alertedUsers.add(pickedUid);
-        const sent = await sendTelegramMessage(env.TELEGRAM_BOT_TOKEN, pickedUid, userAlert, {
-          inline_keyboard: [[{ text: "📋 Fill Missing Summary Now", web_app: { url: MINI_APP_URL } }]],
-        });
-        dmOk = Boolean(sent && sent.ok);
+      continue;
+    }
+
+    // Build today's unique non-admin user list for this dealer
+    const todayPool = [];
+    const seen = new Set();
+    for (const r of list) {
+      const uid = Number(r.telegram_user_id || 0);
+      if (uid <= 0 || ADMIN_TELEGRAM_IDS.has(uid) || seen.has(uid)) continue;
+      seen.add(uid);
+      todayPool.push({
+        uid,
+        label: r.telegram_full_name || (r.telegram_username ? `@${r.telegram_username}` : `ID:${uid}`),
+      });
+    }
+
+    const useHist = todayPool.length === 0;
+    const pool = useHist ? (histUsersByDealer[dCode] || []) : todayPool;
+    // Randomly pick ONLY ONE user for this dealer (1 dealer = 1 random user -> max 65 users across all 65 dealers)
+    const picked = pool.length > 0 ? pool[Math.floor(Math.random() * pool.length)] : null;
+    let dmOk = false;
+
+    if (picked) {
+      const missingParts = [!hasIssues ? "បញ្ហាទីផ្សារ (Key Issues)" : null, !hasSugg ? "បញ្ហាត្រូវដោះស្រាយ (Suggestions)" : null].filter(Boolean).join(" & ");
+      const userAlert =
+        `⚠️ <b>Missing Summary Alert [${timeTag}] — ${dCode} (${dateStr})</b>\n\n` +
+        `សួស្តីក្រុមការងារ <b>${dCode}</b>!\n` +
+        `ម៉ោង <b>${timeTag}</b> ហើយ ប៉ុន្តែដេប៉ូ <b>${dCode}</b> មិនទាន់ឃើញបញ្ចូល៖\n` +
+        `• ❌ <b>${missingParts}</b>\n\n` +
+        `សូមមេត្តាចូលបំពេញ <b>សរុបចុងក្រោយ (Final Summary)</b> ជាបន្ទាន់តាម Mini App ខាងក្រោម (ក្នុង ១ ដេប៉ូអាចផ្ញើបានតែ ១ ប៉ុណ្ណោះ)៖`;
+      alertedUsers.add(picked.uid);
+      const sent = await sendTelegramMessage(env.TELEGRAM_BOT_TOKEN, picked.uid, userAlert, {
+        inline_keyboard: [[{ text: "📋 Fill Missing Summary Now", web_app: { url: MINI_APP_URL } }]],
+      });
+      dmOk = Boolean(sent && sent.ok);
+      if (dmOk) dmSentCount++;
+    }
+
+    missing.push({
+      dealer: dCode,
+      didSurvey: list.length > 0,
+      hasIssues,
+      hasSugg,
+      poolSize: pool.length,
+      fromHist: useHist,
+      pickedUid: picked ? picked.uid : null,
+      pickedLabel: picked ? picked.label : "None",
+      dmOk,
+    });
+  }
+
+  // Send consolidated Summary Status Report to Admin (5400514256), auto-chunked under Telegram's 4096-char limit
+  const header =
+    `⏰ <b>${timeTag} — All 65 Dealers Summary Check (${dateStr})</b>\n` +
+    `Total Dealers: <b>${dealers.length}</b>\n` +
+    `✅ <b>Ready (${ready.length}):</b> ${ready.length ? ready.map(r => r.dealer).join(", ") : "None"}\n` +
+    `🔴 <b>Missing Summary (${missing.length})</b> | 📨 DM Sent: <b>${dmSentCount}/${missing.length}</b>\n`;
+
+  const lines = missing.map((m, i) => {
+    const missLbl = [!m.hasIssues ? "បញ្ហាទីផ្សារ" : null, !m.hasSugg ? "បញ្ហាត្រូវដោះស្រាយ" : null].filter(Boolean).join(", ");
+    const tag = m.didSurvey ? "" : "[Not Survey] ";
+    const srcTag = m.fromHist ? " prev" : "";
+    const who = m.poolSize > 0
+      ? `1/${m.poolSize}${srcTag}: ${m.pickedLabel} (${m.dmOk ? "✅" : "⚠️"})`
+      : "No user found";
+    return `${i + 1}. <b>${m.dealer}</b> ${tag}— ${missLbl} (${who})`;
+  });
+
+  const kb = { inline_keyboard: [[{ text: "📊 Open Admin Report", web_app: { url: MINI_APP_URL } }]] };
+  if (!lines.length) {
+    await sendTelegramMessage(env.TELEGRAM_BOT_TOKEN, 5400514256, header + "\n🎉 All 65 dealers completed their Summary!", kb);
+  } else {
+    const chunks = [];
+    let cur = header + "\n";
+    for (const ln of lines) {
+      if ((cur + ln + "\n").length > 3600) {
+        chunks.push(cur.trimEnd());
+        cur = "";
       }
-      missing.push({ dealer: dCode, hasIssues, hasSugg, userIds: uids, pickedUid, pickedLabel, dmOk });
+      cur += ln + "\n";
+    }
+    if (cur.trim()) chunks.push(cur.trimEnd());
+    for (let c = 0; c < chunks.length; c++) {
+      await sendTelegramMessage(env.TELEGRAM_BOT_TOKEN, 5400514256, chunks[c], c === chunks.length - 1 ? kb : null);
     }
   }
 
-  // Send consolidated Summary Status Report to Admin (5400514256)
-  const adminMsg =
-    `⏰ <b>${timeTag} Presentation Summary Check (${dateStr})</b>\n` +
-    `Scheduled Dealers: <b>${dealers.length}</b> (${dealers.join(", ")})\n\n` +
-    `✅ <b>Ready (${ready.length}):</b> ${ready.length ? ready.map(r => r.dealer).join(", ") : "None"}\n` +
-    `🔴 <b>Missing Summary (${missing.length}):</b>\n` +
-    (missing.length
-      ? missing.map((m, i) => {
-          const missLbl = [!m.hasIssues ? "បញ្ហាទីផ្សារ" : null, !m.hasSugg ? "បញ្ហាត្រូវដោះស្រាយ" : null].filter(Boolean).join(", ");
-          const who = m.userIds.length > 0
-            ? `Alerted 1/${m.userIds.length} user: ${m.pickedLabel} (${m.dmOk ? "✅ Sent" : "⚠️ User hasn't started bot"})`
-            : "No users submitted yet";
-          return `${i + 1}. <b>${m.dealer}</b> — Missing: ${missLbl} (${who})`;
-        }).join("\n")
-      : "🎉 All scheduled dealers completed their Summary!");
-
-  await sendTelegramMessage(env.TELEGRAM_BOT_TOKEN, 5400514256, adminMsg, {
-    inline_keyboard: [[{ text: "📊 Open Admin Report", web_app: { url: MINI_APP_URL } }]],
-  });
-  await env.DB.prepare("UPDATE presentation_schedules SET alert_sent_at = datetime('now') WHERE schedule_date = ?").bind(dateStr).run();
-  return { ok: true, date: dateStr, alertTime: timeTag, ready: ready.length, missing: missing.length, alertedUsers: alertedUsers.size };
+  return { ok: true, date: dateStr, alertTime: timeTag, totalDealers: dealers.length, ready: ready.length, missing: missing.length, alertedUsers: alertedUsers.size, dmSentCount };
 }
 
 export default {
